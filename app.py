@@ -12,62 +12,28 @@ from datetime import datetime
 
 st.set_page_config(
     page_title="StatementFlow",
-    page_icon="📊",
+    page_icon="📄",
     layout="wide"
 )
 
 # ==================================================
-# 2. CUSTOM CSS
+# 2. CUSTOM DESIGN
 # ==================================================
 
 st.markdown("""
 <style>
-html, body, [class*="css"] {
-    font-family: Arial, sans-serif !important;
+.main {
+    background-color: #f8fafc;
 }
-
-.stApp {
-    background-color: #f5f7fb;
-}
-
 .block-container {
-    max-width: 1150px;
     padding-top: 2rem;
 }
-
-.hero {
-    background: linear-gradient(120deg, #101d3a, #234b82);
-    padding: 30px;
-    border-radius: 16px;
-    color: white;
-    margin-bottom: 25px;
+h1 {
+    color: #172554;
 }
-
-.hero h1 {
-    color: white;
-    font-size: 36px;
-    margin-bottom: 5px;
-}
-
-.hero p {
-    color: #dce7ff;
-    font-size: 16px;
-}
-
-.stButton button {
-    background: #1f4e91;
-    color: white;
+.stButton button, .stDownloadButton button {
     border-radius: 8px;
-    border: none;
-    padding: 10px 22px;
-    font-weight: bold;
-}
-
-div[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #e3e8f0;
-    padding: 15px;
-    border-radius: 12px;
+    font-weight: 600;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -76,127 +42,98 @@ div[data-testid="stMetric"] {
 # 3. HEADER
 # ==================================================
 
-st.markdown("""
-<div class="hero">
-    <h1>StatementFlow 📊</h1>
-    <p>Smart PDF Statement Converter & Validator</p>
-</div>
-""", unsafe_allow_html=True)
+st.title("📄 StatementFlow")
+st.subheader("Smart PDF Bank Statement Converter")
+st.write(
+    "Convert supported text-based PDF statements "
+    "into Excel and CSV reports."
+)
+
+st.divider()
 
 # ==================================================
-# 4. HELPER FUNCTIONS
+# 4. AMOUNT CLEANER
 # ==================================================
-
-def normalize(value):
-    if value is None:
-        return ""
-
-    value = str(value).lower().strip()
-    value = re.sub(r"[^a-z0-9 ]", " ", value)
-
-    return re.sub(r"\s+", " ", value)
-
-
-def find_column(headers, keywords):
-    for index, header in enumerate(headers):
-        text = normalize(header)
-
-        for keyword in keywords:
-            if keyword in text:
-                return index
-
-    return None
-
 
 def clean_amount(value):
+
     if value is None:
         return None
 
-    text = str(value).strip()
+    value = str(value).strip()
 
-    if text.lower() in ["", "-", "—", "–", "none", "nan"]:
+    if value in ["", "-", "—", "–", "N/A", "n/a"]:
         return None
 
-    text = re.sub(
-        r"(?i)(INR|USD|RS\.?|₹|\$)",
-        "",
-        text
-    )
+    value = value.replace(",", "")
+    value = value.replace("$", "")
+    value = value.replace("₹", "")
+    value = value.replace("€", "")
+    value = value.replace("£", "")
 
-    text = text.replace(",", "").replace(" ", "")
-
-    negative = False
-
-    if text.startswith("(") and text.endswith(")"):
-        negative = True
-        text = text[1:-1]
-
-    if text.endswith("-"):
-        negative = True
-        text = text[:-1]
-
-    text = re.sub(r"[^0-9.]", "", text)
-
-    if not text or text.count(".") > 1:
-        return None
+    value = value.replace("(", "-")
+    value = value.replace(")", "")
 
     try:
-        number = float(text)
-
-        if negative:
-            number = -abs(number)
-
-        return number
-
-    except ValueError:
+        return float(value)
+    except (ValueError, TypeError):
         return None
-
-
-def parse_date(value):
-    if value is None:
-        return None
-
-    text = str(value).strip()
-
-    formats = [
-        "%d/%m/%Y",
-        "%d-%m-%Y",
-        "%d/%m/%y",
-        "%d-%m-%y",
-        "%Y-%m-%d",
-        "%d %b %Y",
-        "%d %B %Y"
-    ]
-
-    for fmt in formats:
-        try:
-            return datetime.strptime(text, fmt).date()
-        except ValueError:
-            pass
-
-    return None
-
-
-def get_cell(row, index):
-    if index is None:
-        return ""
-
-    if index >= len(row):
-        return ""
-
-    value = row[index]
-
-    return "" if value is None else str(value).strip()
 
 
 # ==================================================
-# 5. PDF EXTRACTION
+# 5. HEADER MAPPING
+# ==================================================
+
+def find_mapping(header):
+
+    headers = [
+        str(x).strip().lower()
+        if x is not None else ""
+        for x in header
+    ]
+
+    mapping = {}
+
+    for i, h in enumerate(headers):
+
+        if "date" in h and "date" not in mapping:
+            mapping["Date"] = i
+
+        elif any(x in h for x in [
+            "description", "narration",
+            "particular", "details", "transaction"
+        ]) and "Description" not in mapping:
+            mapping["Description"] = i
+
+        elif any(x in h for x in [
+            "debit", "withdrawal", "withdraw"
+        ]) and "Debit" not in mapping:
+            mapping["Debit"] = i
+
+        elif any(x in h for x in [
+            "credit", "deposit"
+        ]) and "Credit" not in mapping:
+            mapping["Credit"] = i
+
+        elif "balance" in h and "Balance" not in mapping:
+            mapping["Balance"] = i
+
+    if "Date" not in mapping:
+        return None
+
+    if "Description" not in mapping:
+        return None
+
+    return mapping
+
+
+# ==================================================
+# 6. PDF EXTRACTION
 # ==================================================
 
 def extract_statement(pdf_file):
 
-    records = []
-    mapping = None
+    transactions = []
 
     with pdfplumber.open(pdf_file) as pdf:
 
@@ -209,307 +146,228 @@ def extract_statement(pdf_file):
                 if not table:
                     continue
 
-                for row in table:
+                header_index = None
+                mapping = None
+
+                for i, row in enumerate(table):
+
+                    possible_mapping = find_mapping(row)
+
+                    if possible_mapping:
+                        header_index = i
+                        mapping = possible_mapping
+                        break
+
+                if mapping is None:
+                    continue
+
+                for row in table[header_index + 1:]:
 
                     if not row:
                         continue
 
-                    cells = [
-                        str(cell).strip() if cell is not None else ""
-                        for cell in row
-                    ]
+                    def get_value(column):
 
-                    if not any(cells):
+                        index = mapping.get(column)
+
+                        if index is None or index >= len(row):
+                            return None
+
+                        return row[index]
+
+                    date_value = get_value("Date")
+                    description = get_value("Description")
+
+                    if not date_value:
                         continue
 
-                    # Detect header
-
-                    if mapping is None:
-
-                        joined = " ".join(
-                            normalize(cell) for cell in cells
-                        )
-
-                        has_date = "date" in joined
-
-                        has_amount = any(
-                            word in joined
-                            for word in [
-                                "debit",
-                                "withdrawal",
-                                "credit",
-                                "deposit",
-                                "balance"
-                            ]
-                        )
-
-                        if has_date and has_amount:
-
-                            date_col = find_column(
-                                cells,
-                                ["transaction date", "date"]
-                            )
-
-                            desc_col = find_column(
-                                cells,
-                                [
-                                    "description",
-                                    "narration",
-                                    "particulars",
-                                    "transaction details",
-                                    "remarks"
-                                ]
-                            )
-
-                            debit_col = find_column(
-                                cells,
-                                [
-                                    "debit",
-                                    "withdrawal",
-                                    "withdrawn",
-                                    "paid out"
-                                ]
-                            )
-
-                            credit_col = find_column(
-                                cells,
-                                [
-                                    "credit",
-                                    "deposit",
-                                    "deposited",
-                                    "paid in"
-                                ]
-                            )
-
-                            balance_col = find_column(
-                                cells,
-                                ["running balance", "balance"]
-                            )
-
-                            if date_col is not None:
-
-                                mapping = {
-                                    "date": date_col,
-                                    "description": desc_col,
-                                    "debit": debit_col,
-                                    "credit": credit_col,
-                                    "balance": balance_col
-                                }
-
-                            continue
-
-                    if mapping is None:
+                    if str(date_value).strip().lower() == "date":
                         continue
 
-                    raw_date = get_cell(
-                        cells,
-                        mapping["date"]
-                    )
+                    raw_debit = get_value("Debit")
+                    raw_credit = get_value("Credit")
+                    raw_balance = get_value("Balance")
 
-                    description = get_cell(
-                        cells,
-                        mapping["description"]
-                    )
+                    debit = clean_amount(raw_debit)
+                    credit = clean_amount(raw_credit)
+                    balance = clean_amount(raw_balance)
 
-                    raw_debit = get_cell(
-                        cells,
-                        mapping["debit"]
-                    )
-
-                    raw_credit = get_cell(
-                        cells,
-                        mapping["credit"]
-                    )
-
-                    raw_balance = get_cell(
-                        cells,
-                        mapping["balance"]
-                    )
-
-                    if normalize(raw_date) == "date":
-                        continue
-
-                    if not any([
-                        raw_date,
-                        description,
-                        raw_debit,
-                        raw_credit,
-                        raw_balance
-                    ]):
-                        continue
-
-                    records.append({
-                        "Date": raw_date,
-                        "Description": description,
-                        "Debit": clean_amount(raw_debit),
-                        "Credit": clean_amount(raw_credit),
-                        "Balance": clean_amount(raw_balance),
+                    transactions.append({
+                        "Date": str(date_value).strip(),
+                        "Description": str(description or "").strip(),
+                        "Debit": debit,
+                        "Credit": credit,
+                        "Balance": balance,
                         "_RawDebit": raw_debit,
                         "_RawCredit": raw_credit,
                         "_RawBalance": raw_balance
                     })
 
-    if not records:
-        return None, "No supported transaction table found."
+    if not transactions:
+        raise ValueError(
+            "No supported transaction table found. "
+            "Please use a text-based PDF with recognizable column headers."
+        )
 
-    return pd.DataFrame(records), None
+    return pd.DataFrame(transactions)
 
 
 # ==================================================
-# 6. SMART VALIDATION
+# 7. VALIDATION ENGINE
 # ==================================================
 
 def validate_transactions(df):
 
-    result = df.copy()
-
-    statuses = []
-    issue_lists = []
-
-    duplicate_mask = result.duplicated(
-        subset=[
-            "Date",
-            "Description",
-            "Debit",
-            "Credit",
-            "Balance"
-        ],
-        keep=False
-    )
+    results = []
 
     previous_balance = None
 
-    for index, row in result.iterrows():
+    duplicate_mask = df.duplicated(
+        subset=["Date", "Description", "Debit", "Credit"],
+        keep=False
+    )
 
-        issues = []
+    for index, row in df.iterrows():
+
         errors = []
-
-        raw_date = str(row["Date"]).strip()
-        parsed_date = parse_date(raw_date)
-
-        description = str(row["Description"]).strip()
+        warnings = []
 
         # Date validation
 
-        if not raw_date:
-            errors.append("Missing date")
+        date_value = row["Date"]
 
-        elif parsed_date is None:
+        parsed_date = pd.to_datetime(
+            date_value,
+            errors="coerce",
+            dayfirst=True
+        )
+
+        if pd.isna(parsed_date):
             errors.append("Invalid date")
 
         # Description validation
 
+        description = str(row["Description"]).strip()
+
         if not description:
-            issues.append("Missing description")
+            errors.append("Missing description")
 
-        # Amount validation
-
-        amount_columns = [
-            ("Debit", "_RawDebit"),
-            ("Credit", "_RawCredit"),
-            ("Balance", "_RawBalance")
-        ]
-
-        blank_values = [
-            "",
-            "-",
-            "—",
-            "–",
-            "none",
-            "nan"
-        ]
-
-        for column, raw_column in amount_columns:
-
-            raw_value = str(row[raw_column]).strip()
-
-            if raw_value.lower() not in blank_values:
-
-                if clean_amount(raw_value) is None:
-                    errors.append(
-                        "Invalid " + column.lower()
-                    )
+        # Numeric values: NaN-safe checks
 
         debit = row["Debit"]
         credit = row["Credit"]
         balance = row["Balance"]
 
-        # Debit and credit conflict
+        debit_present = pd.notna(debit)
+        credit_present = pd.notna(credit)
+        balance_present = pd.notna(balance)
 
-        if debit is not None and credit is not None:
-            errors.append(
-                "Both debit and credit present"
-            )
+        # Check invalid raw amounts
 
-        # Duplicate detection
+        raw_debit = row["_RawDebit"]
+        raw_credit = row["_RawCredit"]
+        raw_balance = row["_RawBalance"]
 
-        if duplicate_mask.iloc[index]:
-            issues.append(
-                "Possible duplicate transaction"
-            )
+        if (
+            raw_debit is not None
+            and str(raw_debit).strip() not in ["", "-", "—", "–"]
+            and not debit_present
+        ):
+            errors.append("Invalid debit amount")
 
-        # Balance verification
+        if (
+            raw_credit is not None
+            and str(raw_credit).strip() not in ["", "-", "—", "–"]
+            and not credit_present
+        ):
+            errors.append("Invalid credit amount")
 
-        if balance is not None:
+        if (
+            raw_balance is not None
+            and str(raw_balance).strip() not in ["", "-", "—", "–"]
+            and not balance_present
+        ):
+            errors.append("Invalid balance amount")
 
-            if previous_balance is not None:
+        # Both debit and credit check
 
-                if debit is not None or credit is not None:
+        if debit_present and credit_present:
+            errors.append("Both debit and credit present")
 
-                    expected_balance = (
-                        previous_balance
-                        - (debit or 0)
-                        + (credit or 0)
+        # Duplicate check
+
+        if duplicate_mask.loc[index]:
+            warnings.append("Possible duplicate transaction")
+
+        # Balance validation
+
+        debit_value = float(debit) if debit_present else 0.0
+        credit_value = float(credit) if credit_present else 0.0
+
+        if balance_present:
+
+            current_balance = float(balance)
+
+            if previous_balance is None:
+
+                previous_balance = current_balance
+
+            else:
+
+                expected_balance = (
+                    previous_balance
+                    - debit_value
+                    + credit_value
+                )
+
+                if abs(expected_balance - current_balance) > 0.02:
+                    errors.append(
+                        "Balance mismatch: expected "
+                        f"{expected_balance:.2f}, "
+                        f"found {current_balance:.2f}"
                     )
 
-                    if abs(
-                        balance - expected_balance
-                    ) > 0.02:
+                previous_balance = current_balance
 
-                        errors.append("Balance mismatch")
+        status = "Error" if errors else "Warning" if warnings else "Valid"
 
-            previous_balance = balance
+        results.append({
+            "Status": status,
+            "Errors": "; ".join(errors),
+            "Warnings": "; ".join(warnings)
+        })
 
-        # Final status
+    result_df = pd.DataFrame(results)
 
-        if errors:
-            status = "Error"
-
-        elif issues:
-            status = "Warning"
-
-        else:
-            status = "Valid"
-
-        all_issues = errors + issues
-
-        statuses.append(status)
-
-        issue_lists.append(
-            "; ".join(all_issues)
-            if all_issues else "None"
-        )
-
-    result["Status"] = statuses
-    result["Validation Details"] = issue_lists
-
-    return result
+    return pd.concat(
+        [df.reset_index(drop=True), result_df],
+        axis=1
+    )
 
 
 # ==================================================
-# 7. EXCEL GENERATION
+# 8. EXCEL GENERATION
 # ==================================================
 
 def create_excel(df):
 
     output = io.BytesIO()
 
+    export_df = df.drop(
+        columns=[
+            "_RawDebit",
+            "_RawCredit",
+            "_RawBalance"
+        ],
+        errors="ignore"
+    )
+
     with pd.ExcelWriter(
         output,
         engine="openpyxl"
     ) as writer:
 
-        df.to_excel(
+        export_df.to_excel(
             writer,
             index=False,
             sheet_name="Transactions"
@@ -517,90 +375,92 @@ def create_excel(df):
 
     output.seek(0)
 
-    return output.getvalue()
+    return output
 
 
 # ==================================================
-# 8. PDF UPLOAD
+# 9. CSV GENERATION
 # ==================================================
 
-st.subheader("Upload Your Statement")
+def create_csv(df):
 
-st.info(
-    "For testing, use fictional or properly redacted PDF files only. "
-    "This prototype is not designed for sensitive financial documents."
-)
+    export_df = df.drop(
+        columns=[
+            "_RawDebit",
+            "_RawCredit",
+            "_RawBalance"
+        ],
+        errors="ignore"
+    )
+
+    return export_df.to_csv(index=False).encode("utf-8")
+
+
+# ==================================================
+# 10. PDF UPLOAD
+# ==================================================
+
+st.header("Upload Statement")
 
 uploaded_file = st.file_uploader(
-    "Choose your PDF statement",
+    "Choose a PDF statement",
     type=["pdf"],
     key="statement_upload"
 )
 
+if uploaded_file is not None:
 
-# ==================================================
-# 9. CONVERT BUTTON
-# ==================================================
+    st.success("PDF uploaded successfully!")
 
-if st.button(
-    "Convert Statement",
-    type="primary",
-    key="convert_statement"
-):
-
-    if uploaded_file is None:
-
-        st.warning("Please upload a PDF first.")
-
-    else:
+    if st.button("Convert Statement", type="primary"):
 
         try:
 
-            with st.spinner("Processing PDF..."):
+            with st.spinner("Processing your statement..."):
 
-                extracted_df, error = extract_statement(
-                    uploaded_file
-                )
+                extracted_df = extract_statement(uploaded_file)
 
-                if error:
+                result_df = validate_transactions(extracted_df)
 
-                    st.error(error)
+                st.session_state["result_df"] = result_df
 
-                    st.session_state.pop(
-                        "statement_data",
-                        None
-                    )
-
-                else:
-
-                    validated_df = validate_transactions(
-                        extracted_df
-                    )
-
-                    st.session_state["statement_data"] = (
-                        validated_df
-                    )
-
-                    st.success(
-                        "Statement converted successfully!"
-                    )
+            st.success("Statement processed successfully!")
 
         except Exception as e:
 
-            st.error("Unable to process this PDF.")
-
-            st.caption(str(e))
+            st.error(f"Processing error: {str(e)}")
 
 
 # ==================================================
-# 10. DISPLAY RESULTS
+# 11. RESULTS DASHBOARD
 # ==================================================
 
-if "statement_data" in st.session_state:
+if "result_df" in st.session_state:
 
-    df = st.session_state["statement_data"]
+    df = st.session_state["result_df"]
 
     st.divider()
+
+    st.header("Statement Analysis")
+
+    total_debit = df["Debit"].sum()
+    total_credit = df["Credit"].sum()
+
+    valid_count = (df["Status"] == "Valid").sum()
+    error_count = (df["Status"] == "Error").sum()
+    warning_count = (df["Status"] == "Warning").sum()
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Transactions", len(df))
+    col2.metric("Total Debit", f"{total_debit:,.2f}")
+    col3.metric("Total Credit", f"{total_credit:,.2f}")
+    col4.metric("Valid", int(valid_count))
+
+    col5, col6 = st.columns(2)
+
+    col5.metric("Errors", int(error_count))
+    col6.metric("Warnings", int(warning_count))
 
     st.subheader("Transaction Details")
 
@@ -619,112 +479,51 @@ if "statement_data" in st.session_state:
         hide_index=True
     )
 
-    # Validation summary
-
-    st.subheader("Smart Validation Summary")
-
-    total = len(df)
-
-    valid_count = int(
-        (df["Status"] == "Valid").sum()
-    )
-
-    warning_count = int(
-        (df["Status"] == "Warning").sum()
-    )
-
-    error_count = int(
-        (df["Status"] == "Error").sum()
-    )
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Transactions", total)
-    col2.metric("Valid", valid_count)
-    col3.metric("Warnings", warning_count)
-    col4.metric("Errors", error_count)
-
-    # Financial summary
-
-    st.divider()
-
-    st.subheader("Financial Summary")
-
-    debit_total = df["Debit"].fillna(0).sum()
-    credit_total = df["Credit"].fillna(0).sum()
-
-    col5, col6 = st.columns(2)
-
-    col5.metric(
-        "Total Debit",
-        f"{debit_total:,.2f}"
-    )
-
-    col6.metric(
-        "Total Credit",
-        f"{credit_total:,.2f}"
-    )
-
-    # Validation details
-
-    st.divider()
-
     st.subheader("Validation Details")
 
-    problems = df[df["Status"] != "Valid"]
+    problem_df = df[df["Status"] != "Valid"]
 
-    if problems.empty:
+    if problem_df.empty:
 
-        st.success("All extracted transactions passed the checks.")
+        st.success("No validation issues found!")
 
     else:
 
         st.dataframe(
-            problems[
-                [
-                    "Date",
-                    "Description",
-                    "Status",
-                    "Validation Details"
-                ]
+            problem_df[
+                ["Date", "Description", "Status", "Errors", "Warnings"]
             ],
             use_container_width=True,
             hide_index=True
         )
 
     # ==================================================
-    # 11. DOWNLOAD REPORTS
+    # 12. DOWNLOAD REPORTS
     # ==================================================
 
     st.divider()
 
     st.subheader("Download Reports")
 
-    excel_data = create_excel(display_df)
+    excel_data = create_excel(df)
+    csv_data = create_csv(df)
 
-    csv_data = display_df.to_csv(
-        index=False
-    ).encode("utf-8-sig")
+    col1, col2 = st.columns(2)
 
-    col7, col8 = st.columns(2)
-
-    with col7:
+    with col1:
 
         st.download_button(
-            "Download Excel",
+            "📥 Download Excel",
             data=excel_data,
             file_name="statementflow_report.xlsx",
-            mime=(
-                "application/vnd.openxmlformats-officedocument."
-                "spreadsheetml.sheet"
-            ),
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="download_excel"
         )
 
-    with col8:
+    with col2:
 
         st.download_button(
-            "Download CSV",
+            "📥 Download CSV",
             data=csv_data,
             file_name="statementflow_report.csv",
             mime="text/csv",
@@ -733,11 +532,11 @@ if "statement_data" in st.session_state:
 
 
 # ==================================================
-# 12. FOOTER
+# 13. FOOTER
 # ==================================================
 
 st.divider()
 
 st.caption(
-    "StatementFlow | Smart PDF Converter | Version 1.1"
+    "StatementFlow | Smart PDF Converter | Version 1.2"
 )
