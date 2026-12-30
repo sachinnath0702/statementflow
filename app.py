@@ -91,6 +91,17 @@ def extract_tables(pdf_bytes):
 
     return all_tables
 
+def debug_pdf(pdf_bytes):
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+        for page_number, page in enumerate(pdf.pages, start=1):
+            st.write(f"Page {page_number}")
+
+            tables = page.extract_tables()
+
+            for table_number, table in enumerate(tables, start=1):
+                st.write(f"Table {table_number}")
+                st.write(table)
+                
 def build_dataframe(rows):
     if not rows:
         return None, {}
@@ -168,6 +179,7 @@ if uploaded:
     if st.button("Convert Statement", type="primary"):
 
         try:
+            debug_pdf(uploaded.getvalue())
             with st.spinner("Reading statement..."):
                 rows = extract_tables(uploaded.getvalue())
                 df, mapping = build_dataframe(rows)
