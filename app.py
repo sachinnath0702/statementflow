@@ -537,12 +537,12 @@ if "result_df" in st.session_state:
         "Bank not confidently identified"
     )
 
-    if bank_name == "Generic Bank Statement":
-    st.info(
-        "Generic Format Detected — Bank name not available."
-    )
-else:
-    st.success(f"Detected bank: {bank_name}")
+        if bank_name == "Generic Bank Statement":
+        st.info(
+            "Generic Format Detected — Bank name not available."
+        )
+    else:
+        st.success(f"Detected bank: {bank_name}")
     # FINANCIAL OVERVIEW
 
     st.divider()
