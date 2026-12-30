@@ -1,7 +1,8 @@
 
 import logging
 from fastapi import UploadFile, File
-from backend.conversion import extract_pdf_text
+from backend.conversion import extract_pdf_text, extract_statement
+from io import BytesIO
 from datetime import datetime, timezone
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -288,6 +289,7 @@ def get_user_usage(
     finally:
         db.close()
 
+
 @app.post("/upload-pdf")
 async def upload_pdf(
     file: UploadFile = File(...),
@@ -323,19 +325,42 @@ async def upload_pdf(
         )
 
     try:
-        extracted_text = extract_pdf_text(pdf_bytes)
 
-        if not extracted_text.strip():
-            raise HTTPException(
-                status_code=422,
-                detail="No readable text found in PDF"
-            )
+        df = extract_statement(
+            BytesIO(pdf_bytes)
+        )
+
+        df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
+
+        df = df.astype(object).where(
+            pd.notna(df),
+            None
+        )
+
+        transactions = df.to_dict(
+            orient="records"
+        )
 
         return {
-            "message": "PDF uploaded and text extracted successfully",
-            "characters_extracted": len(extracted_text),
-            "status": "processed"
+            "message": "Transactions extracted successfully",
+            "status": "processed",
+            "total_transactions": len(transactions),
+            "transactions": transactions
         }
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+    except Exception:
+
+        raise HTTPException(
+            status_code=422,
+            detail="Unable to process this PDF."
+        )
 
     finally:
         await file.close()
