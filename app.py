@@ -231,7 +231,6 @@ def categorize_transaction(description):
 # ==================================================
 
 def find_mapping(header):
-
     headers = [
         str(x).strip().lower() if x is not None else ""
         for x in header
@@ -239,29 +238,53 @@ def find_mapping(header):
 
     mapping = {}
 
+    date_keywords = [
+        "date", "txn date", "transaction date",
+        "value date", "posting date"
+    ]
+
+    description_keywords = [
+        "description", "narration", "particular",
+        "details", "transaction details",
+        "transaction remarks", "remarks"
+    ]
+
+    debit_keywords = [
+        "debit", "withdrawal", "withdraw",
+        "dr amount", "debit amt", "withdrawal amt"
+    ]
+
+    credit_keywords = [
+        "credit", "deposit", "cr amount",
+        "credit amt", "deposit amt"
+    ]
+
+    balance_keywords = [
+        "balance", "closing balance",
+        "available balance", "running balance"
+    ]
+
     for i, h in enumerate(headers):
 
-        if "date" in h and "Date" not in mapping:
-            mapping["Date"] = i
+        if any(x in h for x in date_keywords):
+            if "Date" not in mapping:
+                mapping["Date"] = i
 
-        elif any(x in h for x in [
-            "description", "narration",
-            "particular", "details", "transaction"
-        ]) and "Description" not in mapping:
-            mapping["Description"] = i
+        elif any(x in h for x in description_keywords):
+            if "Description" not in mapping:
+                mapping["Description"] = i
 
-        elif any(x in h for x in [
-            "debit", "withdrawal", "withdraw"
-        ]) and "Debit" not in mapping:
-            mapping["Debit"] = i
+        elif any(x in h for x in debit_keywords):
+            if "Debit" not in mapping:
+                mapping["Debit"] = i
 
-        elif any(x in h for x in [
-            "credit", "deposit"
-        ]) and "Credit" not in mapping:
-            mapping["Credit"] = i
+        elif any(x in h for x in credit_keywords):
+            if "Credit" not in mapping:
+                mapping["Credit"] = i
 
-        elif "balance" in h and "Balance" not in mapping:
-            mapping["Balance"] = i
+        elif any(x in h for x in balance_keywords):
+            if "Balance" not in mapping:
+                mapping["Balance"] = i
 
     if "Date" not in mapping:
         return None
