@@ -13,53 +13,150 @@ st.set_page_config(
 
 st.title("📊 StatementFlow")
 st.subheader("Bank statements, simplified.")
-st.write("Convert PDF bank statements into organized Excel and CSV files.")
+st.write("Convert PDF bank statements into Excel and CSV.")
 
-st.info("Prototype: Use fictional or redacted statements only.")
+st.warning(
+    "Prototype only. Use fictional or redacted statements for testing."
+)
 
-def clean_name(name):
-    name = str(name).lower().strip()
-    name = re.sub(r"[^a-z0-9 ]", "", name)
-    return name
+ALIASES = {
+    "Date": [
+        "date", "transaction date", "txn date",
+        "value date", "posting date"
+    ],
+    "Description": [
+        "description", "narration", "details",
+        "particulars", "transaction details",
+        "remarks", "transaction description"
+    ],
+    "Debit": [
+        "debit", "withdrawal", "withdrawals",
+        "dr", "amount debited", "debit amount"
+    ],
+    "Credit": [
+        "credit", "deposit", "deposits",
+        "cr", "amount credited", "credit amount"
+    ],
+    "Balance": [
+        "balance", "closing balance",
+        "running balance", "available balance",
+        "ledger balance"
+    ]
+}
 
-def detect_columns(columns):
-    patterns = {
-        "Date": ["date", "transaction date", "txn date", "value date"],
-        "Description": ["description", "narration", "details", "particulars", "transaction details"],
-        "Debit": ["debit", "withdrawal", "withdrawals", "dr", "amount debited"],
-        "Credit": ["credit", "deposit", "deposits", "cr", "amount credited"],
-        "Balance": ["balance", "closing balance", "running balance"]
-    }
+def normalize(text):
+    text = str(text or "").lower()
+    text = re.sub(r"[^a-z0-9 ]", " ", text)
+    return " ".join(text.split())
 
+def find_mapping(headers):
     mapping = {}
 
-    for original in columns:
-        cleaned = clean_name(original)
+    for index, header in enumerate(headers):
+        cleaned = normalize(header)
 
-        for standard, names in patterns.items():
-            if cleaned in names and standard not in mapping:
-                mapping[standard] = original
+        for standard, aliases in ALIASES.items():
+            if standard in mapping:
+                continue
+
+            if cleaned in [normalize(x) for x in aliases]:
+                mapping[standard] = index
 
     return mapping
 
-def standardize_data(df):
-    mapping = detect_columns(df.columns)
+def clean_cell(value):
+    if value is None:
+        return ""
+    return str(value).strip().replace("\n", " ")
 
-    if "Date" not in mapping or "Description" not in mapping:
-        return None, mapping
+def extract_tables(pdf_bytes):
+    all_tables = []
 
-    result = pd.DataFrame()
+    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+        if len(pdf.pages) > 100:
+            raise ValueError("Maximum 100 pages supported.")
 
-    for column in ["Date", "Description", "Debit", "Credit", "Balance"]:
-        if column in mapping:
-            result[column] = df[mapping[column]]
-        else:
-            result[column] = ""
+        for page in pdf.pages:
+            tables = page.extract_tables()
 
-    return result, mapping
+            for table in tables:
+                if not table:
+                    continue
+
+                for row in table:
+                    cleaned = [clean_cell(x) for x in row]
+
+                    if any(cleaned):
+                        all_tables.append(cleaned)
+
+    return all_tables
+
+def build_dataframe(rows):
+    if not rows:
+        return None, {}
+
+    width = max(len(row) for row in rows)
+
+    rows = [
+        row + [""] * (width - len(row))
+        for row in rows
+    ]
+
+    # Find a likely header row rather than blindly using row one.
+    header_index = None
+    mapping = {}
+
+    for i, row in enumerate(rows[:30]):
+        candidate_mapping = find_mapping(row)
+
+        if "Date" in candidate_mapping and (
+            "Description" in candidate_mapping
+        ):
+            header_index = i
+            mapping = candidate_mapping
+            break
+
+    if header_index is None:
+        return None, {}
+
+    headers = rows[header_index]
+    data_rows = rows[header_index + 1:]
+
+    records = []
+
+    for row in data_rows:
+        if not any(row):
+            continue
+
+        # Skip repeated headings on later pages.
+        if find_mapping(row).get("Date") is not None:
+            continue
+
+        record = {}
+
+        for standard in [
+            "Date", "Description", "Debit", "Credit", "Balance"
+        ]:
+            if standard in mapping:
+                index = mapping[standard]
+                record[standard] = row[index] if index < len(row) else ""
+            else:
+                record[standard] = ""
+
+        # Keep rows with a date or description.
+        if record["Date"] or record["Description"]:
+            records.append(record)
+
+    if not records:
+        return None, {}
+
+    return pd.DataFrame(records), {
+        standard: headers[index]
+        for standard, index in mapping.items()
+    }
 
 uploaded = st.file_uploader(
-    "Upload your bank statement PDF",
+    "Upload PDF statement",
     type=["pdf"]
 )
 
@@ -71,78 +168,35 @@ if uploaded:
     if st.button("Convert Statement", type="primary"):
 
         try:
-            extracted_rows = []
+            with st.spinner("Reading statement..."):
+                rows = extract_tables(uploaded.getvalue())
+                df, mapping = build_dataframe(rows)
 
-            with pdfplumber.open(
-                io.BytesIO(uploaded.getvalue())
-            ) as pdf:
-
-                if len(pdf.pages) > 100:
-                    st.error("Maximum 100 pages supported.")
-                    st.stop()
-
-                for page in pdf.pages:
-                    tables = page.extract_tables()
-
-                    for table in tables:
-                        for row in table:
-                            if row and any(
-                                cell is not None and str(cell).strip()
-                                for cell in row
-                            ):
-                                extracted_rows.append(row)
-
-            if not extracted_rows:
-                st.error("No tables found in this PDF.")
-                st.stop()
-
-            width = max(len(row) for row in extracted_rows)
-
-            extracted_rows = [
-                list(row) + [None] * (width - len(row))
-                for row in extracted_rows
-            ]
-
-            raw_df = pd.DataFrame(extracted_rows)
-
-            headers = [
-                str(x).strip() if x else f"Column {i+1}"
-                for i, x in enumerate(raw_df.iloc[0])
-            ]
-
-            raw_df = raw_df.iloc[1:].copy()
-            raw_df.columns = headers
-            raw_df = raw_df.reset_index(drop=True)
-
-            standardized, mapping = standardize_data(raw_df)
-
-            if standardized is None:
+            if df is None:
                 st.error(
-                    "Date and Description columns could not be detected. "
-                    "This PDF layout may not be supported yet."
+                    "Could not identify the transaction table. "
+                    "This PDF layout may need a custom parser."
                 )
-                st.write("Detected headings:", list(raw_df.columns))
-                st.stop()
+            else:
+                st.session_state["statement_data"] = df
+                st.session_state["mapping"] = mapping
 
-            st.session_state["statement_data"] = standardized
-            st.session_state["column_mapping"] = mapping
-
-        except Exception as e:
-            st.error("Unable to process this PDF.")
-            st.caption(str(e))
+        except Exception as error:
+            st.error("PDF processing failed.")
+            st.caption(str(error))
 
 if "statement_data" in st.session_state:
 
     df = st.session_state["statement_data"]
 
-    st.success("Statement extracted successfully!")
+    st.success("Extraction completed.")
 
-    st.metric("Extracted transactions", len(df))
+    st.metric("Transactions found", len(df))
 
-    st.subheader("Detected column mapping")
-    st.json(st.session_state["column_mapping"])
+    st.subheader("Detected headings")
+    st.json(st.session_state["mapping"])
 
-    st.subheader("Review your transactions")
+    st.subheader("Review transactions")
 
     edited_df = st.data_editor(
         df,
@@ -167,7 +221,7 @@ if "statement_data" in st.session_state:
         index=False
     ).encode("utf-8-sig")
 
-    st.subheader("Download files")
+    st.subheader("Download")
 
     col1, col2 = st.columns(2)
 
@@ -188,4 +242,4 @@ if "statement_data" in st.session_state:
         )
 
 st.divider()
-st.caption("StatementFlow | Prototype Version")
+st.caption("StatementFlow | Prototype")
