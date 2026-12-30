@@ -298,7 +298,7 @@ def find_mapping(header):
 # 8. PDF EXTRACTION
 # ==================================================
 
-def extract_statement(pdf_file):
+def extract_statement(pdf_file, manual_mapping=None):
 
     transactions = []
 
@@ -320,7 +320,10 @@ def extract_statement(pdf_file):
 
                 for i, row in enumerate(table):
 
-                    possible_mapping = find_mapping(row)
+                    if manual_mapping:
+                        possible_mapping = manual_mapping
+                    else:
+                        possible_mapping = find_mapping(row)
 
                     if possible_mapping:
                         header_index = i
@@ -376,6 +379,7 @@ def extract_statement(pdf_file):
         )
 
     return pd.DataFrame(transactions)
+
 
 # ==================================================
 # 9. VALIDATION ENGINE
