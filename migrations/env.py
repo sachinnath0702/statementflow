@@ -19,7 +19,7 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 print("ALEMBIC DETECTED TABLES:", list(target_metadata.tables.keys()))
-
+print("MIGRATION FILES:", os.listdir("migrations/versions"))
 def get_database_url():
 
     database_url = os.getenv("DATABASE_URL")
