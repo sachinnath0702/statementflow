@@ -370,15 +370,133 @@ def extract_statement(
 
                 transactions.append({
 
+
+def extract_statement(
+    pdf_file,
+    manual_mapping=None,
+    selected_candidate=0,
+    header_row=0
+):
+
+    candidates = get_table_candidates(pdf_file)
+
+    if not candidates:
+        raise ValueError(
+            "No readable transaction table found in this PDF."
+        )
+
+    transactions = []
+
+    opening_balance = None
+    closing_balance = None
+
+    for candidate_index, candidate in enumerate(candidates):
+
+        rows = candidate["rows"]
+
+        if candidate_index == selected_candidate and manual_mapping:
+
+            current_header = min(
+                max(0, header_row),
+                len(rows) - 1
+            )
+
+            mapping = manual_mapping.copy()
+            start_row = current_header + 1
+
+        else:
+
+            mapping = None
+            start_row = 0
+
+            for row_index, row in enumerate(rows):
+
+                detected_mapping = find_mapping(row)
+
+                if detected_mapping:
+                    mapping = detected_mapping
+                    start_row = row_index + 1
+                    break
+
+        if not mapping:
+            continue
+
+        date_index = mapping.get("Date")
+        description_index = mapping.get("Description")
+        debit_index = mapping.get("Debit")
+        credit_index = mapping.get("Credit")
+        balance_index = mapping.get("Balance")
+
+        for row in rows[start_row:]:
+
+            try:
+
+                if date_index is None or description_index is None:
+                    continue
+
+                if max(date_index, description_index) >= len(row):
+                    continue
+
+                date_value = row[date_index]
+                description = row[description_index]
+
+                if not date_value or not description:
+                    continue
+
+                description = str(description).strip()
+                description_lower = description.lower()
+
+                if description_lower in [
+                    "description",
+                    "particulars",
+                    "transaction details"
+                ]:
+                    continue
+
+                debit_value = (
+                    row[debit_index]
+                    if debit_index is not None
+                    and debit_index < len(row)
+                    else None
+                )
+
+                credit_value = (
+                    row[credit_index]
+                    if credit_index is not None
+                    and credit_index < len(row)
+                    else None
+                )
+
+                balance_value = (
+                    row[balance_index]
+                    if balance_index is not None
+                    and balance_index < len(row)
+                    else None
+                )
+
+                debit = clean_amount(debit_value)
+                credit = clean_amount(credit_value)
+                balance = clean_amount(balance_value)
+
+                if "opening balance" in description_lower:
+                    opening_balance = balance
+                    continue
+
+                if "closing balance" in description_lower:
+                    closing_balance = balance
+                    continue
+
+                transactions.append({
+
                     "Date": str(date_value).strip(),
 
                     "Description": description,
 
-                    "Debit": clean_amount(debit_value),
+                    "Debit": debit,
 
-                    "Credit": clean_amount(credit_value),
+                    "Credit": credit,
 
-                    "Balance": clean_amount(balance_value),
+                    "Balance": balance,
 
                     "Category": categorize_transaction(description)
 
@@ -389,8 +507,7 @@ def extract_statement(
 
     if not transactions:
         raise ValueError(
-            "No transactions could be extracted. "
-            "Try manual header mapping or another text-based PDF."
+            "No transactions could be extracted."
         )
 
     df = pd.DataFrame(transactions)
@@ -417,4 +534,15 @@ def extract_statement(
             "No valid transaction dates or descriptions found."
         )
 
-    return df
+    if closing_balance is None:
+        last_balance = df.iloc[-1]["Balance"]
+
+        if pd.notna(last_balance):
+            closing_balance = float(last_balance)
+
+    summary = {
+        "opening_balance": opening_balance,
+        "closing_balance": closing_balance
+    }
+
+    return df, summary
