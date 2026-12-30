@@ -662,7 +662,87 @@ if "result_df" in st.session_state:
 
     else:
         st.info("Monthly chart is unavailable for these dates.")
+    # ==================================================
+    # ADVANCED ANALYTICS
+    # ==================================================
 
+    st.divider()
+
+    st.markdown(
+        '<div class="section-title">📊 Advanced Analytics</div>',
+        unsafe_allow_html=True
+    )
+
+    # CATEGORY WISE EXPENSES
+
+    st.subheader("💳 Category-wise Expenses")
+
+    category_expenses = (
+        df[df["Debit"].fillna(0) > 0]
+        .groupby("Category")["Debit"]
+        .sum()
+        .sort_values(ascending=False)
+    )
+
+    if not category_expenses.empty:
+
+        st.bar_chart(category_expenses)
+
+        highest_category = category_expenses.idxmax()
+        highest_amount = category_expenses.max()
+
+        st.success(
+            f"Highest Spending Category: {highest_category} "
+            f"(Amount: {highest_amount:,.2f})"
+        )
+
+        st.dataframe(
+            category_expenses.reset_index().rename(
+                columns={
+                    "Category": "Expense Category",
+                    "Debit": "Total Expense"
+                }
+            ),
+            use_container_width=True,
+            hide_index=True
+        )
+
+    else:
+
+        st.info("No expense category data available.")
+
+    # INCOME AND EXPENSE OVERVIEW
+
+    st.subheader("💰 Income vs Expenses")
+
+    income_expense_df = pd.DataFrame({
+        "Type": ["Income", "Expenses"],
+        "Amount": [total_income, total_expenses]
+    })
+
+    st.bar_chart(
+        income_expense_df.set_index("Type")
+    )
+
+    # NET CASH FLOW
+
+    st.subheader("💵 Savings Overview")
+
+    if net_cashflow > 0:
+
+        st.success(
+            f"Positive Net Cash Flow: {net_cashflow:,.2f}"
+        )
+
+    elif net_cashflow < 0:
+
+        st.warning(
+            f"Negative Net Cash Flow: {net_cashflow:,.2f}"
+        )
+
+    else:
+
+        st.info("Income and expenses are equal.")
     # VALIDATION SUMMARY
 
     st.divider()
