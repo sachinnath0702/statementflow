@@ -115,43 +115,19 @@ with st.sidebar:
 
     st.divider()
 
-    st.caption("Version 2.7")
     st.caption("Smart • Simple • Reliable")
 
+
+# ==================================================
 
 # ==================================================
 # 4. MAIN HEADER
 # ==================================================
 
-header_col1, header_col2 = st.columns(
-    [1, 8],
-    vertical_alignment="center"
+st.image(
+    "statementflow-brand.png",
+    use_container_width=True
 )
-
-with header_col1:
-
-    st.markdown(
-        """
-        <div class="brand-logo">
-            SF
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with header_col2:
-
-    st.markdown(
-        '<div class="main-title">StatementFlow</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<div class="subtitle">'
-        'Your smart PDF bank statement converter'
-        '</div>',
-        unsafe_allow_html=True
-    )
 
 st.divider()
 
