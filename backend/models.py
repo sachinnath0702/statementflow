@@ -20,7 +20,10 @@ class User(Base):
         index=True,
         nullable=False
     )
-
+    password_hash = Column(
+    String(255),
+    nullable=False
+    )
     is_active = Column(Boolean, default=True, nullable=False)
 
     created_at = Column(
