@@ -1,4 +1,7 @@
 
+from sqlalchemy import text
+from backend.database import get_database_engine
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -31,3 +34,24 @@ def health_check():
         "status": "healthy",
         "service": "StatementFlow API"
     }
+
+@app.get("/db-health")
+def database_health_check():
+
+    try:
+        engine = get_database_engine()
+
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "connected",
+            "database": "PostgreSQL"
+        }
+
+    except Exception:
+        return {
+            "status": "disconnected",
+            "message": "Database connection unavailable"
+        }
+        
