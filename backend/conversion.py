@@ -398,6 +398,34 @@ def extract_statement(
 
             current_header = min(
                 max(0, header_row),
+
+def extract_statement(
+    pdf_file,
+    manual_mapping=None,
+    selected_candidate=0,
+    header_row=0
+):
+
+    candidates = get_table_candidates(pdf_file)
+
+    if not candidates:
+        raise ValueError(
+            "No readable transaction table found in this PDF."
+        )
+
+    transactions = []
+
+    opening_balance = None
+    closing_balance = None
+
+    for candidate_index, candidate in enumerate(candidates):
+
+        rows = candidate["rows"]
+
+        if candidate_index == selected_candidate and manual_mapping:
+
+            current_header = min(
+                max(0, header_row),
                 len(rows) - 1
             )
 
