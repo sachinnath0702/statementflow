@@ -4,12 +4,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="StatementFlow API",
-    description="Secure bank statement processing API",
+    description="StatementFlow Backend API",
     version="1.0.0"
 )
 
-# CORS will be restricted to the production
-# frontend domain before public launch.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
@@ -21,7 +19,6 @@ app.add_middleware(
 
 @app.get("/")
 def home():
-
     return {
         "message": "Welcome to StatementFlow API",
         "status": "running"
@@ -30,9 +27,7 @@ def home():
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
         "service": "StatementFlow API"
     }
-
