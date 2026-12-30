@@ -1,5 +1,7 @@
 
 import logging
+from fastapi import UploadFile, File
+from backend.conversion import extract_pdf_text
 from datetime import datetime, timezone
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -285,3 +287,55 @@ def get_user_usage(
 
     finally:
         db.close()
+
+@app.post("/upload-pdf")
+async def upload_pdf(
+    file: UploadFile = File(...),
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+):
+
+    user_id = verify_access_token(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    if file.content_type != "application/pdf":
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed"
+        )
+
+    pdf_bytes = await file.read()
+
+    if not pdf_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Empty PDF file"
+        )
+
+    if len(pdf_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail="PDF file is too large. Maximum size is 5 MB."
+        )
+
+    try:
+        extracted_text = extract_pdf_text(pdf_bytes)
+
+        if not extracted_text.strip():
+            raise HTTPException(
+                status_code=422,
+                detail="No readable text found in PDF"
+            )
+
+        return {
+            "message": "PDF uploaded and text extracted successfully",
+            "characters_extracted": len(extracted_text),
+            "status": "processed"
+        }
+
+    finally:
+        await file.close()
