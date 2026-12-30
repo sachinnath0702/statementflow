@@ -37,6 +37,7 @@ def health_check():
         "service": "StatementFlow API"
     }
 
+
 @app.get("/db-health")
 def database_health_check():
 
@@ -51,9 +52,11 @@ def database_health_check():
             "database": "PostgreSQL"
         }
 
-    except Exception:
-    logger.exception("Database connection failed")
-    return {
-        "status": "disconnected",
-        "message": "Database connection unavailable"
-    }
+    except Exception: 
+             logger.exception("Database connection failed")
+
+             return {
+            "status": "disconnected",
+            "message": "Database connection unavailable"
+        }
+        
