@@ -1,6 +1,12 @@
 
 import logging
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 
+from backend.models import User
+from backend.schemas import UserLogin, TokenResponse
+from backend.database import get_database_session
+from backend.security import verify_password, create_access_token
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
@@ -119,6 +125,44 @@ def register_user(user_data: UserRegister):
             status_code=409,
             detail="Email already registered"
         )
+        @app.post(
+    "/login",
+    response_model=TokenResponse
+)
+def login_user(user_data: UserLogin):
+
+    db = get_database_session()
+
+    try:
+
+        user = db.query(User).filter(
+            User.email == str(user_data.email)
+        ).first()
+
+        if not user or not verify_password(
+            user_data.password,
+            user.password_hash
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid email or password"
+            )
+
+        if not user.is_active:
+            raise HTTPException(
+                status_code=403,
+                detail="Account is inactive"
+            )
+
+        access_token = create_access_token(user.id)
+
+        return {
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
+
+    finally:
+        db.close()
 
     finally:
 
