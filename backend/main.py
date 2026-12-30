@@ -1,5 +1,9 @@
 
 import logging
+from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from backend.security import verify_access_token
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
@@ -159,6 +163,40 @@ def login_user(user_data: UserLogin):
             "access_token": access_token,
             "token_type": "bearer"
         }
+
+    finally:
+        db.close()
+
+auth_scheme = HTTPBearer()
+
+
+@app.get("/me", response_model=UserPublic)
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+):
+
+    user_id = verify_access_token(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_database_session()
+
+    try:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user or not user.is_active:
+            raise HTTPException(
+                status_code=401,
+                detail="User not found or inactive"
+            )
+
+        return user
 
     finally:
         db.close()
