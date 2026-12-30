@@ -108,7 +108,6 @@ st.divider()
 # ==================================================
 # 5. BANK FORMAT DETECTION
 # ==================================================
-
 def detect_bank_format(pdf_file):
 
     bank_keywords = {
@@ -170,7 +169,7 @@ def detect_bank_format(pdf_file):
             return bank_name
 
     pdf_file.seek(0)
-    return "Bank not confidently identified"
+    return "Generic Bank Statement"
 
 # ==================================================
 # 6. AMOUNT CLEANER
@@ -538,14 +537,12 @@ if "result_df" in st.session_state:
         "Bank not confidently identified"
     )
 
-    if bank_name == "Bank not confidently identified":
-        st.warning(
-            "Bank name could not be confidently identified. "
-            "Transaction extraction was attempted using table headers."
-        )
-    else:
-        st.success(f"Detected bank: {bank_name}")
-
+    if bank_name == "Generic Bank Statement":
+    st.info(
+        "Generic Format Detected — Bank name not available."
+    )
+else:
+    st.success(f"Detected bank: {bank_name}")
     # FINANCIAL OVERVIEW
 
     st.divider()
