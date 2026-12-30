@@ -1,5 +1,6 @@
 
 import logging
+import pandas as pd
 from fastapi import UploadFile, File
 from backend.conversion import extract_pdf_text, extract_statement
 from io import BytesIO
