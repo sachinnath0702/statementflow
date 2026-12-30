@@ -1,11 +1,15 @@
-import logging
 
-logger = logging.getLogger(__name__)
-from sqlalchemy import text
-from backend.database import get_database_engine
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from backend.database import get_database_engine
+
+
+logger = logging.getLogger(__name__)
+
 
 app = FastAPI(
     title="StatementFlow API",
@@ -13,17 +17,19 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
-    allow_credentials=True,
-    allow_methods=["GET"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
 @app.get("/")
 def home():
+
     return {
         "message": "Welcome to StatementFlow API",
         "status": "running"
@@ -32,6 +38,7 @@ def home():
 
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy",
         "service": "StatementFlow API"
@@ -42,6 +49,7 @@ def health_check():
 def database_health_check():
 
     try:
+
         engine = get_database_engine()
 
         with engine.connect() as connection:
@@ -52,11 +60,11 @@ def database_health_check():
             "database": "PostgreSQL"
         }
 
-    except Exception: 
-             logger.exception("Database connection failed")
+    except Exception:
 
-             return {
+        logger.exception("Database connection failed")
+
+        return {
             "status": "disconnected",
             "message": "Database connection unavailable"
         }
-        
