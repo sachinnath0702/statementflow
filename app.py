@@ -6,6 +6,56 @@ import io
 import re
 
 st.set_page_config(
+    
+st.markdown("""
+<style>
+
+/* Main font */
+html, body, [class*="st-"] {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Main headings */
+h1, h2, h3 {
+    font-family: Arial, sans-serif !important;
+    font-weight: 700 !important;
+}
+
+/* Normal text */
+p, label, span, div {
+    font-family: Arial, sans-serif;
+}
+
+/* Consistent text weight */
+.stMarkdown p {
+    font-weight: 400;
+}
+
+/* Buttons */
+.stButton button,
+.stDownloadButton button {
+    font-family: Arial, sans-serif !important;
+    font-weight: 600 !important;
+}
+
+/* Metrics */
+[data-testid="stMetricLabel"] {
+    font-weight: 600 !important;
+}
+
+[data-testid="stMetricValue"] {
+    font-weight: 700 !important;
+}
+
+/* Data table */
+[data-testid="stDataFrame"],
+[data-testid="stDataEditor"] {
+    font-family: Arial, sans-serif !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
     page_title="StatementFlow",
     page_icon="📊",
     layout="wide"
