@@ -13,36 +13,13 @@ st.set_page_config(
 
 st.title("📊 StatementFlow")
 st.subheader("Bank statements, simplified.")
-st.write("Convert PDF bank statements into Excel and CSV.")
+st.write("Convert PDF statements into organized Excel and CSV files.")
 
-st.warning(
-    "Prototype only. Use fictional or redacted statements for testing."
-)
+st.warning("Prototype only. Use fictional or redacted statements.")
 
-ALIASES = {
-    "Date": [
-        "date", "transaction date", "txn date",
-        "value date", "posting date"
-    ],
-    "Description": [
-        "description", "narration", "details",
-        "particulars", "transaction details",
-        "remarks", "transaction description"
-    ],
-    "Debit": [
-        "debit", "withdrawal", "withdrawals",
-        "dr", "amount debited", "debit amount"
-    ],
-    "Credit": [
-        "credit", "deposit", "deposits",
-        "cr", "amount credited", "credit amount"
-    ],
-    "Balance": [
-        "balance", "closing balance",
-        "running balance", "available balance",
-        "ledger balance"
-    ]
-}
+# -----------------------------
+# COLUMN DETECTION
+# -----------------------------
 
 def normalize(text):
     text = str(text or "").lower()
@@ -56,13 +33,11 @@ def find_mapping(headers):
     for index, header in enumerate(headers):
         cleaned = normalize(header)
 
-        if "Date" not in mapping and (
-            "date" in cleaned
-        ):
+        if "Date" not in mapping and "date" in cleaned:
             mapping["Date"] = index
 
         elif "Description" not in mapping and any(
-            word in cleaned for word in [
+            x in cleaned for x in [
                 "description", "narration",
                 "details", "particulars", "remarks"
             ]
@@ -70,66 +45,102 @@ def find_mapping(headers):
             mapping["Description"] = index
 
         elif "Debit" not in mapping and any(
-            word in cleaned for word in [
-                "debit", "withdrawal"
-            ]
+            x in cleaned for x in ["debit", "withdrawal"]
         ):
             mapping["Debit"] = index
 
         elif "Credit" not in mapping and any(
-            word in cleaned for word in [
-                "credit", "deposit"
-            ]
+            x in cleaned for x in ["credit", "deposit"]
         ):
             mapping["Credit"] = index
 
-        elif "Balance" not in mapping and (
-            "balance" in cleaned
-        ):
+        elif "Balance" not in mapping and "balance" in cleaned:
             mapping["Balance"] = index
 
     return mapping
 
 
-def clean_cell(value):
+# -----------------------------
+# AMOUNT CLEANING
+# -----------------------------
+
+def clean_amount(value):
     if value is None:
-        return ""
-    return str(value).strip().replace("\n", " ")
+        return None
+
+    value = str(value).strip()
+
+    if value in ["", "-", "—", "–", "None", "nan"]:
+        return None
+
+    negative = (
+        value.startswith("(") and value.endswith(")")
+    )
+
+    value = value.replace(",", "")
+    value = value.replace("$", "")
+    value = value.replace("₹", "")
+    value = value.replace("€", "")
+    value = value.replace("£", "")
+    value = value.replace("USD", "")
+    value = value.replace("INR", "")
+    value = value.replace(" ", "")
+    value = value.replace("(", "")
+    value = value.replace(")", "")
+
+    value = re.sub(r"[^0-9.\-]", "", value)
+
+    if not value:
+        return None
+
+    try:
+        number = float(value)
+
+        if negative:
+            number = -abs(number)
+
+        return number
+
+    except ValueError:
+        return None
+
+
+# -----------------------------
+# PDF EXTRACTION
+# -----------------------------
 
 def extract_tables(pdf_bytes):
-    all_tables = []
+    all_rows = []
 
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+
         if len(pdf.pages) > 100:
             raise ValueError("Maximum 100 pages supported.")
 
         for page in pdf.pages:
-            tables = page.extract_tables()
+            for table in page.extract_tables():
 
-            for table in tables:
                 if not table:
                     continue
 
                 for row in table:
-                    cleaned = [clean_cell(x) for x in row]
+                    cleaned = [
+                        str(cell).strip() if cell is not None else ""
+                        for cell in row
+                    ]
 
                     if any(cleaned):
-                        all_tables.append(cleaned)
+                        all_rows.append(cleaned)
 
-    return all_tables
+    return all_rows
 
-def debug_pdf(pdf_bytes):
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        for page_number, page in enumerate(pdf.pages, start=1):
-            st.write(f"Page {page_number}")
 
-            tables = page.extract_tables()
+# -----------------------------
+# BUILD STANDARD DATA
+# -----------------------------
 
-            for table_number, table in enumerate(tables, start=1):
-                st.write(f"Table {table_number}")
-                st.write(table)
-                
 def build_dataframe(rows):
+
     if not rows:
         return None, {}
 
@@ -140,58 +151,67 @@ def build_dataframe(rows):
         for row in rows
     ]
 
-    # Find a likely header row rather than blindly using row one.
     header_index = None
     mapping = {}
 
     for i, row in enumerate(rows[:30]):
-        candidate_mapping = find_mapping(row)
 
-        if "Date" in candidate_mapping and (
-            "Description" in candidate_mapping
-        ):
+        candidate = find_mapping(row)
+
+        if "Date" in candidate and "Description" in candidate:
             header_index = i
-            mapping = candidate_mapping
+            mapping = candidate
             break
 
     if header_index is None:
         return None, {}
 
     headers = rows[header_index]
-    data_rows = rows[header_index + 1:]
-
     records = []
 
-    for row in data_rows:
+    for row in rows[header_index + 1:]:
+
         if not any(row):
             continue
 
-        # Skip repeated headings on later pages.
-        if find_mapping(row).get("Date") is not None:
+        # Skip repeated table headers.
+        if "Date" in find_mapping(row):
             continue
 
         record = {}
 
-        for standard in [
-            "Date", "Description", "Debit", "Credit", "Balance"
+        for column in [
+            "Date", "Description",
+            "Debit", "Credit", "Balance"
         ]:
-            if standard in mapping:
-                index = mapping[standard]
-                record[standard] = row[index] if index < len(row) else ""
-            else:
-                record[standard] = ""
 
-        # Keep rows with a date or description.
+            if column in mapping:
+                index = mapping[column]
+                record[column] = (
+                    row[index] if index < len(row) else ""
+                )
+            else:
+                record[column] = ""
+
         if record["Date"] or record["Description"]:
             records.append(record)
 
     if not records:
         return None, {}
 
-    return pd.DataFrame(records), {
-        standard: headers[index]
-        for standard, index in mapping.items()
+    df = pd.DataFrame(records)
+
+    detected = {
+        name: headers[index]
+        for name, index in mapping.items()
     }
+
+    return df, detected
+
+
+# -----------------------------
+# APP INTERFACE
+# -----------------------------
 
 uploaded = st.file_uploader(
     "Upload PDF statement",
@@ -199,6 +219,7 @@ uploaded = st.file_uploader(
 )
 
 if uploaded:
+
     if uploaded.size > 10 * 1024 * 1024:
         st.error("Maximum file size is 10 MB.")
         st.stop()
@@ -206,36 +227,47 @@ if uploaded:
     if st.button("Convert Statement", type="primary"):
 
         try:
-            debug_pdf(uploaded.getvalue())
-            with st.spinner("Reading statement..."):
-                rows = extract_tables(uploaded.getvalue())
-                df, mapping = build_dataframe(rows)
 
-            if df is None:
-                st.error(
-                    "Could not identify the transaction table. "
-                    "This PDF layout may need a custom parser."
-                )
-            else:
+            with st.spinner("Processing statement..."):
+
+                rows = extract_tables(uploaded.getvalue())
+
+                df, detected = build_dataframe(rows)
+
+                if df is None:
+                    st.error("Unable to detect transaction table.")
+                    st.stop()
+
+                # Convert monetary columns into numeric values.
+                for column in ["Debit", "Credit", "Balance"]:
+
+                    df[column] = df[column].apply(clean_amount)
+
                 st.session_state["statement_data"] = df
-                st.session_state["mapping"] = mapping
+                st.session_state["detected_columns"] = detected
 
         except Exception as error:
-            st.error("PDF processing failed.")
+
+            st.error("Processing failed.")
             st.caption(str(error))
+
+
+# -----------------------------
+# RESULTS
+# -----------------------------
 
 if "statement_data" in st.session_state:
 
     df = st.session_state["statement_data"]
 
-    st.success("Extraction completed.")
+    st.success("Statement processed successfully!")
 
-    st.metric("Transactions found", len(df))
+    st.metric("Transactions", len(df))
 
-    st.subheader("Detected headings")
-    st.json(st.session_state["mapping"])
+    st.subheader("Detected columns")
+    st.json(st.session_state["detected_columns"])
 
-    st.subheader("Review transactions")
+    st.subheader("Transaction data")
 
     edited_df = st.data_editor(
         df,
@@ -244,27 +276,42 @@ if "statement_data" in st.session_state:
         num_rows="dynamic"
     )
 
+    # Validation summary
+    st.subheader("Amount validation")
+
+    for column in ["Debit", "Credit", "Balance"]:
+
+        valid_count = edited_df[column].notna().sum()
+
+        st.write(
+            f"**{column}:** {valid_count} numeric values found"
+        )
+
+    # Excel export
     excel_buffer = io.BytesIO()
 
     with pd.ExcelWriter(
         excel_buffer,
         engine="openpyxl"
     ) as writer:
+
         edited_df.to_excel(
             writer,
             index=False,
             sheet_name="Statement"
         )
 
+    # CSV export
     csv_data = edited_df.to_csv(
         index=False
     ).encode("utf-8-sig")
 
-    st.subheader("Download")
+    st.subheader("Download files")
 
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.download_button(
             "📗 Download Excel",
             data=excel_buffer.getvalue(),
@@ -273,6 +320,7 @@ if "statement_data" in st.session_state:
         )
 
     with col2:
+
         st.download_button(
             "📄 Download CSV",
             data=csv_data,
@@ -281,4 +329,6 @@ if "statement_data" in st.session_state:
         )
 
 st.divider()
-st.caption("StatementFlow | Prototype")
+
+st.caption("StatementFlow | Version 0.5 | Prototype")
+ 
