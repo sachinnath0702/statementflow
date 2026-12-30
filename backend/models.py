@@ -1,5 +1,12 @@
 
-from sqlalchemy import Column, Integer, String, DateTime, Boolean
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    DateTime,
+    Boolean,
+    UniqueConstraint
+)
 from sqlalchemy.sql import func
 from sqlalchemy.orm import declarative_base
 
@@ -35,7 +42,13 @@ class User(Base):
 class Usage(Base):
 
     __tablename__ = "usage"
-
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "month",
+            name="uq_usage_user_month"
+        ),
+    )
     id = Column(Integer, primary_key=True, index=True)
 
     user_id = Column(
