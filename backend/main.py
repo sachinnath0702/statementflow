@@ -200,3 +200,43 @@ def get_current_user(
 
     finally:
         db.close()
+
+@app.get("/dashboard")
+def user_dashboard(
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+):
+
+    user_id = verify_access_token(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_database_session()
+
+    try:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user or not user.is_active:
+            raise HTTPException(
+                status_code=401,
+                detail="User not found or inactive"
+            )
+
+        return {
+            "message": "Welcome to StatementFlow Dashboard",
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "email": user.email
+            },
+            "account_status": "active",
+            "subscription": "free"
+        }
+
+    finally:
+        db.close()
