@@ -415,25 +415,27 @@ def validate_transactions(df):
 
         # Amount validation
 
-        for column, raw_column in [
-            ("Debit", "_RawDebit"),
-            ("Credit", "_RawCredit"),
-            ("Balance", "_RawBalance")
-        ]:
+for column, raw_column in [
+    ("Debit", "_RawDebit"),
+    ("Credit", "_RawCredit"),
+    ("Balance", "_RawBalance")
+]:
 
-            raw_value = str(row[raw_column]).strip()
+    raw_value = str(row[raw_column]).strip()
 
-            if raw_value and clean_amount(raw_value) is None:
-                errors.append("Invalid " + column.lower())
+    blank_values = [
+        "",
+        "-",
+        "—",
+        "–",
+        "None",
+        "nan"
+    ]
 
-        debit = row["Debit"]
-        credit = row["Credit"]
-        balance = row["Balance"]
+    if raw_value not in blank_values:
 
-        # Debit and credit conflict
-
-        if debit is not None and credit is not None:
-            errors.append("Both debit and credit present")
+        if clean_amount(raw_value) is None:
+            errors.append("Invalid " + column.lower())
 
         # Duplicate check
 
