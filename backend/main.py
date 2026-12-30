@@ -125,7 +125,7 @@ def register_user(user_data: UserRegister):
             status_code=409,
             detail="Email already registered"
         )
-        @app.post(
+@app.post(
     "/login",
     response_model=TokenResponse
 )
@@ -134,7 +134,6 @@ def login_user(user_data: UserLogin):
     db = get_database_session()
 
     try:
-
         user = db.query(User).filter(
             User.email == str(user_data.email)
         ).first()
@@ -163,8 +162,3 @@ def login_user(user_data: UserLogin):
 
     finally:
         db.close()
-
-    finally:
-
-        db.close()
-
