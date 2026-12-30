@@ -5,40 +5,80 @@ import pandas as pd
 import io
 import re
 
+# =====================================
+# PAGE CONFIGURATION
+# =====================================
+
 st.set_page_config(
-    
+    page_title="StatementFlow",
+    page_icon="📊",
+    layout="wide"
+)
+
+# =====================================
+# CUSTOM DESIGN AND FONTS
+# =====================================
+
 st.markdown("""
 <style>
 
-/* Main font */
 html, body, [class*="st-"] {
     font-family: Arial, sans-serif !important;
 }
 
-/* Main headings */
+.stApp {
+    background-color: #f5f7fb;
+}
+
+.block-container {
+    max-width: 1150px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
 h1, h2, h3 {
     font-family: Arial, sans-serif !important;
     font-weight: 700 !important;
+    color: #142b43 !important;
 }
 
-/* Normal text */
-p, label, span, div {
-    font-family: Arial, sans-serif;
-}
-
-/* Consistent text weight */
-.stMarkdown p {
-    font-weight: 400;
-}
-
-/* Buttons */
-.stButton button,
-.stDownloadButton button {
+p, label {
     font-family: Arial, sans-serif !important;
-    font-weight: 600 !important;
+    font-weight: 400 !important;
 }
 
-/* Metrics */
+.hero {
+    background: #142b43;
+    padding: 30px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    color: white !important;
+    font-size: 36px;
+}
+
+.hero p {
+    color: #d6e1ec !important;
+    font-size: 16px;
+}
+
+.stButton button {
+    background: #142b43;
+    color: white;
+    font-weight: 600;
+    border-radius: 8px;
+    border: none;
+    min-height: 42px;
+}
+
+.stDownloadButton button {
+    font-weight: 600;
+    border-radius: 8px;
+    min-height: 42px;
+}
+
 [data-testid="stMetricLabel"] {
     font-weight: 600 !important;
 }
@@ -47,40 +87,48 @@ p, label, span, div {
     font-weight: 700 !important;
 }
 
-/* Data table */
-[data-testid="stDataFrame"],
-[data-testid="stDataEditor"] {
-    font-family: Arial, sans-serif !important;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
-    page_title="StatementFlow",
-    page_icon="📊",
-    layout="wide"
+# =====================================
+# HEADER
+# =====================================
+
+st.markdown("""
+<div class="hero">
+    <h1>📊 StatementFlow</h1>
+    <p>Bank statements, simplified.</p>
+    <p>Convert PDF bank statements into organized Excel and CSV files.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.warning(
+    "Prototype version. Use fictional or redacted statements only."
 )
 
-st.title("📊 StatementFlow")
-st.subheader("Bank statements, simplified.")
-st.write("Convert PDF statements into organized Excel and CSV.")
-
-st.warning("Prototype only. Use fictional or redacted statements.")
-
-# -----------------------------
+# =====================================
 # COLUMN DETECTION
-# -----------------------------
+# =====================================
 
 def normalize(text):
+
     text = str(text or "").lower()
-    text = re.sub(r"[^a-z0-9 ]", " ", text)
+
+    text = re.sub(
+        r"[^a-z0-9 ]",
+        " ",
+        text
+    )
+
     return " ".join(text.split())
 
 
 def find_mapping(headers):
+
     mapping = {}
 
     for index, header in enumerate(headers):
+
         cleaned = normalize(header)
 
         if "Date" not in mapping and "date" in cleaned:
@@ -88,19 +136,28 @@ def find_mapping(headers):
 
         elif "Description" not in mapping and any(
             x in cleaned for x in [
-                "description", "narration",
-                "details", "particulars", "remarks"
+                "description",
+                "narration",
+                "details",
+                "particulars",
+                "remarks"
             ]
         ):
             mapping["Description"] = index
 
         elif "Debit" not in mapping and any(
-            x in cleaned for x in ["debit", "withdrawal"]
+            x in cleaned for x in [
+                "debit",
+                "withdrawal"
+            ]
         ):
             mapping["Debit"] = index
 
         elif "Credit" not in mapping and any(
-            x in cleaned for x in ["credit", "deposit"]
+            x in cleaned for x in [
+                "credit",
+                "deposit"
+            ]
         ):
             mapping["Credit"] = index
 
@@ -110,28 +167,45 @@ def find_mapping(headers):
     return mapping
 
 
-# -----------------------------
+# =====================================
 # AMOUNT CLEANING
-# -----------------------------
+# =====================================
 
 def clean_amount(value):
+
     if value is None:
         return None
 
     value = str(value).strip()
 
-    if value in ["", "-", "—", "–", "None", "nan"]:
+    if value.lower() in [
+        "",
+        "-",
+        "—",
+        "–",
+        "none",
+        "nan"
+    ]:
         return None
 
-    negative = value.startswith("(") and value.endswith(")")
+    negative = (
+        value.startswith("(")
+        and value.endswith(")")
+    )
 
     value = value.replace(",", "")
-    value = re.sub(r"[^0-9.\-]", "", value)
+
+    value = re.sub(
+        r"[^0-9.\-]",
+        "",
+        value
+    )
 
     if not value:
         return None
 
     try:
+
         number = float(value)
 
         if negative:
@@ -143,21 +217,28 @@ def clean_amount(value):
         return None
 
 
-# -----------------------------
+# =====================================
 # PDF EXTRACTION
-# -----------------------------
+# =====================================
 
 def extract_tables(pdf_bytes):
+
     all_rows = []
 
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+    with pdfplumber.open(
+        io.BytesIO(pdf_bytes)
+    ) as pdf:
 
         if len(pdf.pages) > 100:
-            raise ValueError("Maximum 100 pages supported.")
+            raise ValueError(
+                "Maximum 100 pages supported."
+            )
 
         for page in pdf.pages:
 
-            for table in page.extract_tables():
+            tables = page.extract_tables()
+
+            for table in tables:
 
                 if not table:
                     continue
@@ -165,7 +246,8 @@ def extract_tables(pdf_bytes):
                 for row in table:
 
                     cleaned = [
-                        str(cell).strip() if cell is not None else ""
+                        str(cell).strip()
+                        if cell is not None else ""
                         for cell in row
                     ]
 
@@ -175,16 +257,18 @@ def extract_tables(pdf_bytes):
     return all_rows
 
 
-# -----------------------------
-# BUILD DATAFRAME
-# -----------------------------
+# =====================================
+# BUILD STANDARD DATAFRAME
+# =====================================
 
 def build_dataframe(rows):
 
     if not rows:
         return None, {}
 
-    width = max(len(row) for row in rows)
+    width = max(
+        len(row) for row in rows
+    )
 
     rows = [
         row + [""] * (width - len(row))
@@ -198,7 +282,11 @@ def build_dataframe(rows):
 
         candidate = find_mapping(row)
 
-        if "Date" in candidate and "Description" in candidate:
+        if (
+            "Date" in candidate
+            and "Description" in candidate
+        ):
+
             header_index = i
             mapping = candidate
             break
@@ -207,6 +295,7 @@ def build_dataframe(rows):
         return None, {}
 
     headers = rows[header_index]
+
     records = []
 
     for row in rows[header_index + 1:]:
@@ -214,23 +303,40 @@ def build_dataframe(rows):
         if not any(row):
             continue
 
-        if "Date" in find_mapping(row):
+        # Ignore repeated table headings.
+        if (
+            "Date" in find_mapping(row)
+            and "Description" in find_mapping(row)
+        ):
             continue
 
         record = {}
 
         for column in [
-            "Date", "Description",
-            "Debit", "Credit", "Balance"
+            "Date",
+            "Description",
+            "Debit",
+            "Credit",
+            "Balance"
         ]:
 
             if column in mapping:
+
                 index = mapping[column]
-                record[column] = row[index]
+
+                record[column] = (
+                    row[index]
+                    if index < len(row)
+                    else ""
+                )
+
             else:
                 record[column] = ""
 
-        if record["Date"] or record["Description"]:
+        if (
+            record["Date"]
+            or record["Description"]
+        ):
             records.append(record)
 
     if not records:
@@ -246,18 +352,26 @@ def build_dataframe(rows):
     return df, detected
 
 
-# -----------------------------
-# BALANCE VALIDATION
-# -----------------------------
+# =====================================
+# VALIDATION ENGINE
+# =====================================
 
 def validate_statement(df):
 
     result = df.copy()
 
-    for column in ["Debit", "Credit", "Balance"]:
-        result[column] = result[column].apply(clean_amount)
+    for column in [
+        "Debit",
+        "Credit",
+        "Balance"
+    ]:
+
+        result[column] = result[column].apply(
+            clean_amount
+        )
 
     total_debit = result["Debit"].sum()
+
     total_credit = result["Credit"].sum()
 
     valid_balances = result["Balance"].dropna()
@@ -266,18 +380,29 @@ def validate_statement(df):
     closing_balance = None
     expected_balance = None
     difference = None
+
     status = "Unable to validate"
 
     if len(valid_balances) >= 2:
 
-        opening_balance = float(valid_balances.iloc[0])
-        closing_balance = float(valid_balances.iloc[-1])
-
-        expected_balance = (
-            opening_balance - total_debit + total_credit
+        opening_balance = float(
+            valid_balances.iloc[0]
         )
 
-        difference = closing_balance - expected_balance
+        closing_balance = float(
+            valid_balances.iloc[-1]
+        )
+
+        expected_balance = (
+            opening_balance
+            - total_debit
+            + total_credit
+        )
+
+        difference = (
+            closing_balance
+            - expected_balance
+        )
 
         if abs(difference) < 0.01:
             status = "Balance matched"
@@ -296,83 +421,138 @@ def validate_statement(df):
     }
 
 
-# -----------------------------
-# APP INTERFACE
-# -----------------------------
+# =====================================
+# FILE UPLOAD
+# =====================================
+
+st.subheader("Convert your statement")
+
+st.write(
+    "Upload a text-based PDF bank statement."
+)
 
 uploaded = st.file_uploader(
-    "Upload PDF statement",
+    "Choose your PDF statement",
     type=["pdf"]
 )
 
 if uploaded:
 
     if uploaded.size > 10 * 1024 * 1024:
-        st.error("Maximum file size is 10 MB.")
+
+        st.error(
+            "Maximum file size is 10 MB."
+        )
+
         st.stop()
 
-    if st.button("Convert Statement", type="primary"):
+    if st.button(
+        "Convert Statement",
+        type="primary"
+    ):
 
         try:
 
-            with st.spinner("Processing statement..."):
+            with st.spinner(
+                "Processing your statement..."
+            ):
 
-                rows = extract_tables(uploaded.getvalue())
+                rows = extract_tables(
+                    uploaded.getvalue()
+                )
 
-                df, detected = build_dataframe(rows)
+                df, detected = build_dataframe(
+                    rows
+                )
 
                 if df is None:
-                    st.error("Unable to detect transaction table.")
+
+                    st.error(
+                        "Unable to detect the transaction table."
+                    )
+
                     st.stop()
 
                 validation = validate_statement(df)
 
-                st.session_state["statement_data"] = validation["data"]
+                st.session_state["statement_data"] = (
+                    validation["data"]
+                )
+
                 st.session_state["validation"] = validation
+
                 st.session_state["detected_columns"] = detected
 
-        except Exception as error:
+        except Exception:
 
-            st.error("Processing failed.")
-            st.caption(str(error))
+            st.error(
+                "Unable to process this PDF. "
+                "Please try another supported text-based PDF."
+            )
 
 
-# -----------------------------
-# RESULTS
-# -----------------------------
+# =====================================
+# RESULTS DASHBOARD
+# =====================================
 
 if "statement_data" in st.session_state:
 
     df = st.session_state["statement_data"]
+
     validation = st.session_state["validation"]
 
-    st.success("Statement processed successfully!")
+    st.divider()
 
-    st.subheader("Transaction summary")
+    st.success(
+        "Statement processed successfully!"
+    )
+
+    st.subheader("Transaction Summary")
 
     c1, c2, c3 = st.columns(3)
 
-    c1.metric("Transactions", len(df))
-    c2.metric("Total Debit", f"{validation['total_debit']:,.2f}")
-    c3.metric("Total Credit", f"{validation['total_credit']:,.2f}")
+    c1.metric(
+        "Transactions",
+        len(df)
+    )
 
-    st.subheader("Balance validation")
+    c2.metric(
+        "Total Debit",
+        f"{validation['total_debit']:,.2f}"
+    )
+
+    c3.metric(
+        "Total Credit",
+        f"{validation['total_credit']:,.2f}"
+    )
+
+    # =================================
+    # BALANCE VALIDATION
+    # =================================
+
+    st.subheader("Balance Validation")
 
     c1, c2 = st.columns(2)
 
     with c1:
+
+        value = validation["opening_balance"]
+
         st.metric(
             "Opening Balance",
-            f"{validation['opening_balance']:,.2f}"
-            if validation["opening_balance"] is not None
+            f"{value:,.2f}"
+            if value is not None
             else "Unavailable"
         )
 
     with c2:
+
+        value = validation["closing_balance"]
+
         st.metric(
             "Closing Balance",
-            f"{validation['closing_balance']:,.2f}"
-            if validation["closing_balance"] is not None
+            f"{value:,.2f}"
+            if value is not None
             else "Unavailable"
         )
 
@@ -389,19 +569,39 @@ if "statement_data" in st.session_state:
         )
 
         if validation["status"] == "Balance matched":
-            st.success("Balance matched successfully.")
+
+            st.success(
+                "Balance matched successfully."
+            )
+
         else:
+
             st.warning(
-                "Balance mismatch detected. Review the statement."
+                "Balance mismatch detected. "
+                "Please review the extracted statement."
             )
 
     else:
-        st.info("Not enough balance values for validation.")
 
-    st.subheader("Detected columns")
-    st.json(st.session_state["detected_columns"])
+        st.info(
+            "Not enough balance values for validation."
+        )
 
-    st.subheader("Review transactions")
+    # =================================
+    # DETECTED COLUMNS
+    # =================================
+
+    st.subheader("Detected Bank Columns")
+
+    st.json(
+        st.session_state["detected_columns"]
+    )
+
+    # =================================
+    # DATA EDITOR
+    # =================================
+
+    st.subheader("Review Transactions")
 
     edited_df = st.data_editor(
         df,
@@ -409,6 +609,10 @@ if "statement_data" in st.session_state:
         hide_index=True,
         num_rows="dynamic"
     )
+
+    # =================================
+    # EXPORT EXCEL
+    # =================================
 
     excel_buffer = io.BytesIO()
 
@@ -423,31 +627,49 @@ if "statement_data" in st.session_state:
             sheet_name="Statement"
         )
 
+    # =================================
+    # EXPORT CSV
+    # =================================
+
     csv_data = edited_df.to_csv(
         index=False
     ).encode("utf-8-sig")
 
-    st.subheader("Download files")
+    # =================================
+    # DOWNLOAD BUTTONS
+    # =================================
 
-    c1, c2 = st.columns(2)
+    st.subheader("Download Your Files")
 
-    with c1:
+    col1, col2 = st.columns(2)
+
+    with col1:
 
         st.download_button(
             "📗 Download Excel",
             data=excel_buffer.getvalue(),
             file_name="StatementFlow.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True
         )
 
-    with c2:
+    with col2:
 
         st.download_button(
             "📄 Download CSV",
             data=csv_data,
             file_name="StatementFlow.csv",
-            mime="text/csv"
+            mime="text/csv",
+            use_container_width=True
         )
 
+
+# =====================================
+# FOOTER
+# =====================================
+
 st.divider()
-st.caption("StatementFlow | Version 0.6 | Prototype")
+
+st.caption(
+    "StatementFlow | Version 0.7 | Prototype"
+)
