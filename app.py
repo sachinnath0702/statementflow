@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pdfplumber
 import pandas as pd
@@ -9,13 +8,13 @@ import io
 # ==================================================
 
 st.set_page_config(
-    page_title="StatementFlow | Dashboard",
+    page_title="StatementFlow",
     page_icon="📊",
     layout="wide"
 )
 
 # ==================================================
-# 2. PROFESSIONAL CSS
+# 2. CUSTOM CSS
 # ==================================================
 
 st.markdown("""
@@ -26,9 +25,9 @@ st.markdown("""
 }
 
 .block-container {
-    padding-top: 3rem;
+    padding-top: 2rem;
     padding-bottom: 3rem;
-    overflow: visible;
+    max-width: 1500px;
 }
 
 .main-title {
@@ -37,21 +36,6 @@ st.markdown("""
     color: #172554;
     line-height: 1.5;
     padding: 8px 0;
-    overflow: visible;
-}
-
-.subtitle {
-    color: #64748b;
-    font-size: 15px;
-    line-height: 1.6;
-    padding-bottom: 8px;
-}
-}
-
-.main-title {
-    font-size: 34px;
-    font-weight: 800;
-    color: #172554;
 }
 
 .subtitle {
@@ -64,7 +48,6 @@ st.markdown("""
     padding: 20px;
     border-radius: 14px;
     border: 1px solid #e2e8f0;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
 }
 
 .metric-label {
@@ -81,20 +64,8 @@ st.markdown("""
 
 .section-title {
     color: #172554;
-    font-size: 21px;
-    font-weight: 700;
-}
-
-.stButton button {
-    border-radius: 9px;
-    font-weight: 600;
-    height: 45px;
-}
-
-.stDownloadButton button {
-    border-radius: 9px;
-    font-weight: 600;
-    width: 100%;
+    font-size: 22px;
+    font-weight: 750;
 }
 
 </style>
@@ -102,7 +73,7 @@ st.markdown("""
 
 
 # ==================================================
-# 3. BRAND HEADER
+# 3. SIDEBAR BRANDING
 # ==================================================
 
 with st.sidebar:
@@ -130,38 +101,29 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("### MAIN MENU")
+    st.markdown("### WORKSPACE")
+    st.caption("All-in-One Dashboard")
+    st.divider()
+    st.caption("Version 2.1")
+    st.caption("PDF to Excel & CSV")
 
-    navigation = st.radio(
-        "Navigation",
-        [
-            "Dashboard",
-            "Upload Statement",
-            "Transactions",
-            "Export Reports"
-        ],
-        label_visibility="collapsed"
-    )
+
+# ==================================================
+# 4. HEADER
+# ==================================================
 
 st.markdown("""
-<div style="
-    padding:12px 0 18px 0;
-">
-    <h1 style="
-        color:#172554;
-        margin:0;
-        line-height:1.4;
-    ">📊 StatementFlow</h1>
-    <p style="color:#64748b;">
-        Smart Bank Statement Analytics & PDF Converter
-    </p>
+<div class="main-title">📊 StatementFlow</div>
+<div class="subtitle">
+Smart Bank Statement Analytics & PDF Converter
 </div>
 """, unsafe_allow_html=True)
 
 st.divider()
 
+
 # ==================================================
-# 4. AMOUNT CLEANER
+# 5. AMOUNT CLEANER
 # ==================================================
 
 def clean_amount(value):
@@ -185,6 +147,7 @@ def clean_amount(value):
     value = value.replace(")", "")
 
     try:
+
         amount = float(value)
 
         if negative:
@@ -193,11 +156,12 @@ def clean_amount(value):
         return amount
 
     except (ValueError, TypeError):
+
         return None
 
 
 # ==================================================
-# 5. HEADER MAPPING
+# 6. HEADER MAPPING
 # ==================================================
 
 def find_mapping(header):
@@ -244,7 +208,7 @@ def find_mapping(header):
 
 
 # ==================================================
-# 6. PDF EXTRACTION
+# 7. PDF EXTRACTION
 # ==================================================
 
 def extract_statement(pdf_file):
@@ -319,21 +283,19 @@ def extract_statement(pdf_file):
 
         raise ValueError(
             "No supported transaction table found. "
-            "This prototype supports text-based PDFs "
-            "with recognizable table headers."
+            "Use a text-based PDF with recognizable headers."
         )
 
     return pd.DataFrame(transactions)
 
 
 # ==================================================
-# 7. VALIDATION ENGINE
+# 8. VALIDATION ENGINE
 # ==================================================
 
 def validate_transactions(df):
 
     results = []
-
     previous_balance = None
 
     duplicate_mask = df.duplicated(
@@ -399,16 +361,13 @@ def validate_transactions(df):
             else:
 
                 expected_balance = (
-                    previous_balance
-                    - debit_value
-                    + credit_value
+                    previous_balance - debit_value + credit_value
                 )
 
                 if abs(expected_balance - current_balance) > 0.02:
 
                     errors.append(
-                        f"Balance mismatch: expected "
-                        f"{expected_balance:.2f}, "
+                        f"Balance mismatch: expected {expected_balance:.2f}, "
                         f"found {current_balance:.2f}"
                     )
 
@@ -436,14 +395,12 @@ def validate_transactions(df):
 
 
 # ==================================================
-# 8. EXCEL EXPORT
+# 9. EXPORT FUNCTIONS
 # ==================================================
 
-def create_excel(df):
+def clean_export_df(df):
 
-    output = io.BytesIO()
-
-    export_df = df.drop(
+    return df.drop(
         columns=[
             "_RawDebit",
             "_RawCredit",
@@ -451,6 +408,13 @@ def create_excel(df):
         ],
         errors="ignore"
     )
+
+
+def create_excel(df):
+
+    output = io.BytesIO()
+
+    export_df = clean_export_df(df)
 
     with pd.ExcelWriter(
         output,
@@ -468,306 +432,339 @@ def create_excel(df):
     return output
 
 
-# ==================================================
-# 9. CSV EXPORT
-# ==================================================
-
 def create_csv(df):
 
-    export_df = df.drop(
-        columns=[
-            "_RawDebit",
-            "_RawCredit",
-            "_RawBalance"
-        ],
-        errors="ignore"
-    )
-
-    return export_df.to_csv(
+    return clean_export_df(df).to_csv(
         index=False
     ).encode("utf-8")
 
 
 # ==================================================
-# 10. PAGE NAVIGATION
+# 10. UPLOAD SECTION
 # ==================================================
 
-if navigation == "Upload Statement":
+st.markdown(
+    '<div class="section-title">📤 Upload Statement</div>',
+    unsafe_allow_html=True
+)
 
-    st.header("📤 Upload Bank Statement")
+uploaded_file = st.file_uploader(
+    "Choose your PDF bank statement",
+    type=["pdf"],
+    key="statement_upload"
+)
 
-    st.write("Upload a supported text-based PDF statement.")
+if uploaded_file is not None:
 
-    uploaded_file = st.file_uploader(
-        "Choose PDF statement",
-        type=["pdf"],
-        key="statement_upload"
+    st.success("PDF uploaded successfully!")
+
+    if st.button(
+        "⚡ Convert Statement",
+        type="primary",
+        key="convert_statement"
+    ):
+
+        try:
+
+            with st.spinner("Processing statement..."):
+
+                extracted_df = extract_statement(uploaded_file)
+
+                result_df = validate_transactions(extracted_df)
+
+                st.session_state["result_df"] = result_df
+
+            st.success("Statement converted successfully!")
+
+        except Exception as e:
+
+            st.error(f"Processing error: {str(e)}")
+
+
+# ==================================================
+# 11. ALL-IN-ONE DASHBOARD
+# ==================================================
+
+if "result_df" in st.session_state:
+
+    df = st.session_state["result_df"].copy()
+
+    st.divider()
+
+    st.markdown(
+        '<div class="section-title">📊 Financial Overview</div>',
+        unsafe_allow_html=True
     )
 
-    if uploaded_file is not None:
+    total_transactions = len(df)
+    total_income = df["Credit"].sum()
+    total_expenses = df["Debit"].sum()
+    net_cashflow = total_income - total_expenses
 
-        st.success("PDF uploaded successfully!")
+    valid_count = (df["Status"] == "Valid").sum()
+    error_count = (df["Status"] == "Error").sum()
+    warning_count = (df["Status"] == "Warning").sum()
 
-        if st.button("⚡ Convert Statement", type="primary"):
+    # KPI CARDS
 
-            try:
+    c1, c2, c3, c4 = st.columns(4)
 
-                with st.spinner("Processing statement..."):
+    with c1:
 
-                    extracted_df = extract_statement(uploaded_file)
-                    result_df = validate_transactions(extracted_df)
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Total Transactions</div>
+                <div class="metric-value">{total_transactions}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                    st.session_state["result_df"] = result_df
+    with c2:
 
-                st.success("Conversion completed successfully!")
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Total Income</div>
+                <div class="metric-value">₹{total_income:,.2f}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-            except Exception as e:
+    with c3:
 
-                st.error(f"Processing error: {str(e)}")
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Total Expenses</div>
+                <div class="metric-value">₹{total_expenses:,.2f}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
+    with c4:
 
-# ==================================================
-# 11. LOAD SAVED RESULTS
-# ==================================================
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Net Cash Flow</div>
+                <div class="metric-value">₹{net_cashflow:,.2f}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-result_available = "result_df" in st.session_state
+    # MONTHLY CHART
 
-if navigation == "Dashboard":
+    st.divider()
 
-    st.header("📊 Financial Dashboard")
+    st.markdown(
+        '<div class="section-title">📈 Monthly Financial Analysis</div>',
+        unsafe_allow_html=True
+    )
 
-    if not result_available:
+    chart_df = df.copy()
 
-        st.info("Upload a PDF statement first to view your dashboard.")
+    chart_df["ParsedDate"] = pd.to_datetime(
+        chart_df["Date"],
+        errors="coerce",
+        dayfirst=True
+    )
+
+    chart_df = chart_df.dropna(
+        subset=["ParsedDate"]
+    )
+
+    if not chart_df.empty:
+
+        chart_df["Month"] = (
+            chart_df["ParsedDate"].dt.to_period("M").astype(str)
+        )
+
+        monthly_data = chart_df.groupby("Month")[
+            ["Credit", "Debit"]
+        ].sum()
+
+        monthly_data = monthly_data.rename(
+            columns={
+                "Credit": "Income",
+                "Debit": "Expenses"
+            }
+        )
+
+        st.bar_chart(monthly_data)
 
     else:
 
-        df = st.session_state["result_df"].copy()
+        st.info("Monthly chart is unavailable for these dates.")
 
-        total_transactions = len(df)
-        total_income = df["Credit"].sum()
-        total_expenses = df["Debit"].sum()
-        net_cashflow = total_income - total_expenses
+    # VALIDATION SUMMARY
 
-        valid_count = (df["Status"] == "Valid").sum()
-        error_count = (df["Status"] == "Error").sum()
-        warning_count = (df["Status"] == "Warning").sum()
+    st.divider()
 
-        st.subheader("Financial Overview")
+    st.markdown(
+        '<div class="section-title">✅ Validation Summary</div>',
+        unsafe_allow_html=True
+    )
 
-        c1, c2, c3, c4 = st.columns(4)
+    v1, v2, v3 = st.columns(3)
 
-        c1.metric("Transactions", total_transactions)
-        c2.metric("Total Income", f"₹{total_income:,.2f}")
-        c3.metric("Total Expenses", f"₹{total_expenses:,.2f}")
-        c4.metric("Net Cash Flow", f"₹{net_cashflow:,.2f}")
+    v1.metric("Valid Transactions", int(valid_count))
+    v2.metric("Errors", int(error_count))
+    v3.metric("Warnings", int(warning_count))
 
-        st.divider()
+    if error_count == 0 and warning_count == 0:
 
-        st.subheader("Monthly Income vs Expenses")
-
-        chart_df = df.copy()
-
-        chart_df["ParsedDate"] = pd.to_datetime(
-            chart_df["Date"],
-            errors="coerce",
-            dayfirst=True
-        )
-
-        chart_df = chart_df.dropna(subset=["ParsedDate"])
-
-        if not chart_df.empty:
-
-            chart_df["Month"] = (
-                chart_df["ParsedDate"].dt.to_period("M").astype(str)
-            )
-
-            monthly = chart_df.groupby("Month")[
-                ["Credit", "Debit"]
-            ].sum()
-
-            monthly = monthly.rename(
-                columns={
-                    "Credit": "Income",
-                    "Debit": "Expenses"
-                }
-            )
-
-            st.bar_chart(monthly)
-
-        else:
-
-            st.info("Monthly chart is unavailable for these dates.")
-
-        st.divider()
-
-        st.subheader("Validation Overview")
-
-        a, b, c = st.columns(3)
-
-        a.metric("Valid", int(valid_count))
-        b.metric("Errors", int(error_count))
-        c.metric("Warnings", int(warning_count))
-
-
-# ==================================================
-# 12. TRANSACTIONS PAGE
-# ==================================================
-
-elif navigation == "Transactions":
-
-    st.header("📋 Transaction Management")
-
-    if not result_available:
-
-        st.info("No transactions available. Upload a PDF first.")
+        st.success("No validation issues detected.")
 
     else:
 
-        df = st.session_state["result_df"].copy()
+        st.warning("Please review the validation details below.")
 
-        search_text = st.text_input(
-            "Search transactions",
-            placeholder="Search description or date..."
-        )
+    # TRANSACTIONS
 
-        status_filter = st.selectbox(
-            "Filter by status",
-            ["All", "Valid", "Error", "Warning"]
-        )
+    st.divider()
 
-        filtered_df = df.copy()
+    st.markdown(
+        '<div class="section-title">📋 Transaction Details</div>',
+        unsafe_allow_html=True
+    )
 
-        if search_text:
+    search_text = st.text_input(
+        "Search transactions",
+        placeholder="Search date or description..."
+    )
 
-            search_mask = (
-                filtered_df["Description"].astype(str).str.contains(
-                    search_text,
-                    case=False,
-                    na=False
-                )
-                |
-                filtered_df["Date"].astype(str).str.contains(
-                    search_text,
-                    case=False,
-                    na=False
-                )
+    status_filter = st.selectbox(
+        "Filter transactions",
+        ["All", "Valid", "Error", "Warning"]
+    )
+
+    filtered_df = df.copy()
+
+    if search_text:
+
+        search_mask = (
+            filtered_df["Description"].astype(str).str.contains(
+                search_text,
+                case=False,
+                na=False
             )
-
-            filtered_df = filtered_df[search_mask]
-
-        if status_filter != "All":
-
-            filtered_df = filtered_df[
-                filtered_df["Status"] == status_filter
-            ]
-
-        display_df = filtered_df.drop(
-            columns=[
-                "_RawDebit",
-                "_RawCredit",
-                "_RawBalance"
-            ],
-            errors="ignore"
+            |
+            filtered_df["Date"].astype(str).str.contains(
+                search_text,
+                case=False,
+                na=False
+            )
         )
 
-        st.write(f"Showing {len(filtered_df)} transactions")
+        filtered_df = filtered_df[search_mask]
+
+    if status_filter != "All":
+
+        filtered_df = filtered_df[
+            filtered_df["Status"] == status_filter
+        ]
+
+    st.caption(
+        f"Showing {len(filtered_df)} of {len(df)} transactions"
+    )
+
+    st.dataframe(
+        clean_export_df(filtered_df),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # VALIDATION DETAILS
+
+    st.subheader("Validation Details")
+
+    issues = filtered_df[
+        filtered_df["Status"] != "Valid"
+    ]
+
+    if issues.empty:
+
+        st.success("No issues in the selected transactions.")
+
+    else:
 
         st.dataframe(
-            display_df,
+            issues[
+                [
+                    "Date",
+                    "Description",
+                    "Status",
+                    "Errors",
+                    "Warnings"
+                ]
+            ],
             use_container_width=True,
             hide_index=True
         )
 
-        st.subheader("Validation Issues")
+    # EXPORT REPORTS
 
-        issues = filtered_df[
-            filtered_df["Status"] != "Valid"
-        ]
+    st.divider()
 
-        if issues.empty:
+    st.markdown(
+        '<div class="section-title">📥 Export Reports</div>',
+        unsafe_allow_html=True
+    )
 
-            st.success("No validation issues in the filtered results.")
+    excel_data = create_excel(df)
+    csv_data = create_csv(df)
 
-        else:
+    d1, d2 = st.columns(2)
 
-            st.dataframe(
-                issues[
-                    [
-                        "Date",
-                        "Description",
-                        "Status",
-                        "Errors",
-                        "Warnings"
-                    ]
-                ],
-                use_container_width=True,
-                hide_index=True
-            )
+    with d1:
 
+        st.download_button(
+            "📊 Download Excel Report",
+            data=excel_data,
+            file_name="statementflow_report.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="download_excel"
+        )
 
-# ==================================================
-# 13. EXPORT REPORTS PAGE
-# ==================================================
+    with d2:
 
-elif navigation == "Export Reports":
-
-    st.header("📥 Export Financial Reports")
-
-    if not result_available:
-
-        st.info("Upload and convert a PDF before exporting reports.")
-
-    else:
-
-        df = st.session_state["result_df"].copy()
-
-        st.success("Your reports are ready.")
-
-        excel_data = create_excel(df)
-        csv_data = create_csv(df)
-
-        st.subheader("Download your files")
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.download_button(
-                "📊 Download Excel",
-                data=excel_data,
-                file_name="statementflow_report.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="download_excel"
-            )
-
-        with col2:
-
-            st.download_button(
-                "📄 Download CSV",
-                data=csv_data,
-                file_name="statementflow_report.csv",
-                mime="text/csv",
-                key="download_csv"
-            )
-
-        st.caption(
-            "Review exported figures before relying on them."
+        st.download_button(
+            "📄 Download CSV Report",
+            data=csv_data,
+            file_name="statementflow_report.csv",
+            mime="text/csv",
+            key="download_csv"
         )
 
 
+# ==================================================
+# 12. EMPTY DASHBOARD MESSAGE
+# ==================================================
+
+else:
+
+    st.info(
+        "Upload a fictional or fully redacted PDF statement "
+        "to display your financial dashboard, transactions "
+        "and export reports."
+    )
 
 
 # ==================================================
-# 17. FOOTER
+# 13. FOOTER
 # ==================================================
 
 st.divider()
 
 st.caption(
-    "StatementFlow | Smart PDF Converter | Version 2.0"
+    "StatementFlow | Smart PDF Converter | Version 2.1"
 )
 
 st.caption(
-    "Prototype version | Results should be independently verified."
+    "Prototype version | Independently verify extracted figures."
 )
