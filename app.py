@@ -102,21 +102,63 @@ st.markdown("""
 
 
 # ==================================================
-# 3. HEADER
+# 3. BRAND HEADER
 # ==================================================
 
-st.markdown(
-    '<div class="main-title">📊 StatementFlow</div>',
-    unsafe_allow_html=True
-)
+with st.sidebar:
 
-st.markdown(
-    '<div class="subtitle">Smart Bank Statement Analytics & PDF Converter</div>',
-    unsafe_allow_html=True
-)
+    st.markdown("""
+    <div style="
+        background:#172554;
+        padding:20px 12px;
+        border-radius:12px;
+        text-align:center;
+        margin-bottom:20px;
+    ">
+        <div style="font-size:30px;">🏦</div>
+        <div style="
+            color:white;
+            font-size:22px;
+            font-weight:800;
+            line-height:1.5;
+        ">StatementFlow</div>
+        <div style="
+            color:#bfdbfe;
+            font-size:10px;
+            letter-spacing:1px;
+        ">SMART FINANCIAL ANALYTICS</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### MAIN MENU")
+
+    navigation = st.radio(
+        "Navigation",
+        [
+            "Dashboard",
+            "Upload Statement",
+            "Transactions",
+            "Export Reports"
+        ],
+        label_visibility="collapsed"
+    )
+
+st.markdown("""
+<div style="
+    padding:12px 0 18px 0;
+">
+    <h1 style="
+        color:#172554;
+        margin:0;
+        line-height:1.4;
+    ">📊 StatementFlow</h1>
+    <p style="color:#64748b;">
+        Smart Bank Statement Analytics & PDF Converter
+    </p>
+</div>
+""", unsafe_allow_html=True)
 
 st.divider()
-
 
 # ==================================================
 # 4. AMOUNT CLEANER
