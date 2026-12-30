@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pdfplumber
 import pandas as pd
@@ -19,17 +20,14 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
 .stApp {
     background: #f5f7fb;
 }
-
 .block-container {
     padding-top: 2rem;
     padding-bottom: 3rem;
     max-width: 1500px;
 }
-
 .main-title {
     font-size: 34px;
     font-weight: 800;
@@ -37,47 +35,39 @@ st.markdown("""
     line-height: 1.5;
     padding: 8px 0;
 }
-
 .subtitle {
     color: #64748b;
     font-size: 15px;
 }
-
 .metric-card {
     background: white;
     padding: 20px;
     border-radius: 14px;
     border: 1px solid #e2e8f0;
 }
-
 .metric-label {
     color: #64748b;
     font-size: 13px;
 }
-
 .metric-value {
     color: #172554;
     font-size: 25px;
     font-weight: 750;
     margin-top: 8px;
 }
-
 .section-title {
     color: #172554;
     font-size: 22px;
     font-weight: 750;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
-
 # ==================================================
-# 3. SIDEBAR BRANDING
+# 3. SIDEBAR
 # ==================================================
 
 with st.sidebar:
-
     st.markdown("""
     <div style="
         background:#172554;
@@ -87,26 +77,20 @@ with st.sidebar:
         margin-bottom:20px;
     ">
         <div style="font-size:30px;">🏦</div>
-        <div style="
-            color:white;
-            font-size:22px;
-            font-weight:800;
-            line-height:1.5;
-        ">StatementFlow</div>
-        <div style="
-            color:#bfdbfe;
-            font-size:10px;
-            letter-spacing:1px;
-        ">SMART FINANCIAL ANALYTICS</div>
+        <div style="color:white;font-size:22px;font-weight:800;">
+            StatementFlow
+        </div>
+        <div style="color:#bfdbfe;font-size:10px;letter-spacing:1px;">
+            SMART FINANCIAL ANALYTICS
+        </div>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("### WORKSPACE")
     st.caption("All-in-One Dashboard")
     st.divider()
-    st.caption("Version 2.1")
+    st.caption("Version 2.2")
     st.caption("PDF to Excel & CSV")
-
 
 # ==================================================
 # 4. HEADER
@@ -121,9 +105,75 @@ Smart Bank Statement Analytics & PDF Converter
 
 st.divider()
 
+# ==================================================
+# 5. BANK FORMAT DETECTION
+# ==================================================
+
+def detect_bank_format(pdf_file):
+
+    bank_keywords = {
+        "State Bank of India (SBI)": [
+            "state bank of india",
+            "sbi bank",
+            "sbi.co.in"
+        ],
+        "HDFC Bank": [
+            "hdfc bank",
+            "hdfcbank.com"
+        ],
+        "ICICI Bank": [
+            "icici bank",
+            "icicibank.com"
+        ],
+        "Axis Bank": [
+            "axis bank",
+            "axisbank.com"
+        ],
+        "Punjab National Bank (PNB)": [
+            "punjab national bank",
+            "pnbindia.in"
+        ],
+        "Kotak Mahindra Bank": [
+            "kotak mahindra",
+            "kotak.com"
+        ],
+        "Bank of Baroda": [
+            "bank of baroda",
+            "bankofbaroda.in"
+        ],
+        "Canara Bank": [
+            "canara bank",
+            "canarabank.com"
+        ],
+        "Union Bank of India": [
+            "union bank of india",
+            "unionbankofindia.co.in"
+        ],
+        "IDFC FIRST Bank": [
+            "idfc first bank",
+            "idfcfirstbank.com"
+        ]
+    }
+
+    pdf_file.seek(0)
+    all_text = ""
+
+    with pdfplumber.open(pdf_file) as pdf:
+        for page in pdf.pages[:3]:
+            all_text += " " + (page.extract_text() or "")
+
+    text_lower = all_text.lower()
+
+    for bank_name, keywords in bank_keywords.items():
+        if any(keyword in text_lower for keyword in keywords):
+            pdf_file.seek(0)
+            return bank_name
+
+    pdf_file.seek(0)
+    return "Bank not confidently identified"
 
 # ==================================================
-# 5. AMOUNT CLEANER
+# 6. AMOUNT CLEANER
 # ==================================================
 
 def clean_amount(value):
@@ -139,15 +189,10 @@ def clean_amount(value):
     negative = value.startswith("(") and value.endswith(")")
 
     value = value.replace(",", "")
-    value = value.replace("$", "")
-    value = value.replace("₹", "")
-    value = value.replace("€", "")
-    value = value.replace("£", "")
-    value = value.replace("(", "")
-    value = value.replace(")", "")
+    for symbol in ["$", "₹", "€", "£", "(", ")"]:
+        value = value.replace(symbol, "")
 
     try:
-
         amount = float(value)
 
         if negative:
@@ -156,19 +201,16 @@ def clean_amount(value):
         return amount
 
     except (ValueError, TypeError):
-
         return None
 
-
 # ==================================================
-# 6. HEADER MAPPING
+# 7. HEADER MAPPING
 # ==================================================
 
 def find_mapping(header):
 
     headers = [
-        str(x).strip().lower()
-        if x is not None else ""
+        str(x).strip().lower() if x is not None else ""
         for x in header
     ]
 
@@ -206,14 +248,15 @@ def find_mapping(header):
 
     return mapping
 
-
 # ==================================================
-# 7. PDF EXTRACTION
+# 8. PDF EXTRACTION
 # ==================================================
 
 def extract_statement(pdf_file):
 
     transactions = []
+
+    pdf_file.seek(0)
 
     with pdfplumber.open(pdf_file) as pdf:
 
@@ -280,7 +323,6 @@ def extract_statement(pdf_file):
                     })
 
     if not transactions:
-
         raise ValueError(
             "No supported transaction table found. "
             "Use a text-based PDF with recognizable headers."
@@ -288,9 +330,8 @@ def extract_statement(pdf_file):
 
     return pd.DataFrame(transactions)
 
-
 # ==================================================
-# 8. VALIDATION ENGINE
+# 9. VALIDATION ENGINE
 # ==================================================
 
 def validate_transactions(df):
@@ -355,7 +396,6 @@ def validate_transactions(df):
             current_balance = float(balance)
 
             if previous_balance is None:
-
                 previous_balance = current_balance
 
             else:
@@ -365,7 +405,6 @@ def validate_transactions(df):
                 )
 
                 if abs(expected_balance - current_balance) > 0.02:
-
                     errors.append(
                         f"Balance mismatch: expected {expected_balance:.2f}, "
                         f"found {current_balance:.2f}"
@@ -393,9 +432,8 @@ def validate_transactions(df):
         axis=1
     )
 
-
 # ==================================================
-# 9. EXPORT FUNCTIONS
+# 10. EXPORT FUNCTIONS
 # ==================================================
 
 def clean_export_df(df):
@@ -414,21 +452,18 @@ def create_excel(df):
 
     output = io.BytesIO()
 
-    export_df = clean_export_df(df)
-
     with pd.ExcelWriter(
         output,
         engine="openpyxl"
     ) as writer:
 
-        export_df.to_excel(
+        clean_export_df(df).to_excel(
             writer,
             index=False,
             sheet_name="Transactions"
         )
 
     output.seek(0)
-
     return output
 
 
@@ -438,9 +473,8 @@ def create_csv(df):
         index=False
     ).encode("utf-8")
 
-
 # ==================================================
-# 10. UPLOAD SECTION
+# 11. UPLOAD SECTION
 # ==================================================
 
 st.markdown(
@@ -466,28 +500,53 @@ if uploaded_file is not None:
 
         try:
 
-            with st.spinner("Processing statement..."):
+            with st.spinner("Detecting bank and processing statement..."):
+
+                bank_name = detect_bank_format(uploaded_file)
+
+                uploaded_file.seek(0)
 
                 extracted_df = extract_statement(uploaded_file)
 
                 result_df = validate_transactions(extracted_df)
 
                 st.session_state["result_df"] = result_df
+                st.session_state["bank_name"] = bank_name
 
             st.success("Statement converted successfully!")
 
         except Exception as e:
-
             st.error(f"Processing error: {str(e)}")
 
-
 # ==================================================
-# 11. ALL-IN-ONE DASHBOARD
+# 12. ALL-IN-ONE DASHBOARD
 # ==================================================
 
 if "result_df" in st.session_state:
 
     df = st.session_state["result_df"].copy()
+
+    st.divider()
+
+    st.markdown(
+        '<div class="section-title">🏦 Bank Detection</div>',
+        unsafe_allow_html=True
+    )
+
+    bank_name = st.session_state.get(
+        "bank_name",
+        "Bank not confidently identified"
+    )
+
+    if bank_name == "Bank not confidently identified":
+        st.warning(
+            "Bank name could not be confidently identified. "
+            "Transaction extraction was attempted using table headers."
+        )
+    else:
+        st.success(f"Detected bank: {bank_name}")
+
+    # FINANCIAL OVERVIEW
 
     st.divider()
 
@@ -505,57 +564,12 @@ if "result_df" in st.session_state:
     error_count = (df["Status"] == "Error").sum()
     warning_count = (df["Status"] == "Warning").sum()
 
-    # KPI CARDS
-
     c1, c2, c3, c4 = st.columns(4)
 
-    with c1:
-
-        st.markdown(
-            f"""
-            <div class="metric-card">
-                <div class="metric-label">Total Transactions</div>
-                <div class="metric-value">{total_transactions}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    with c2:
-
-        st.markdown(
-            f"""
-            <div class="metric-card">
-                <div class="metric-label">Total Income</div>
-                <div class="metric-value">₹{total_income:,.2f}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    with c3:
-
-        st.markdown(
-            f"""
-            <div class="metric-card">
-                <div class="metric-label">Total Expenses</div>
-                <div class="metric-value">₹{total_expenses:,.2f}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    with c4:
-
-        st.markdown(
-            f"""
-            <div class="metric-card">
-                <div class="metric-label">Net Cash Flow</div>
-                <div class="metric-value">₹{net_cashflow:,.2f}</div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+    c1.metric("Total Transactions", total_transactions)
+    c2.metric("Total Income", f"{total_income:,.2f}")
+    c3.metric("Total Expenses", f"{total_expenses:,.2f}")
+    c4.metric("Net Cash Flow", f"{net_cashflow:,.2f}")
 
     # MONTHLY CHART
 
@@ -574,9 +588,7 @@ if "result_df" in st.session_state:
         dayfirst=True
     )
 
-    chart_df = chart_df.dropna(
-        subset=["ParsedDate"]
-    )
+    chart_df = chart_df.dropna(subset=["ParsedDate"])
 
     if not chart_df.empty:
 
@@ -598,7 +610,6 @@ if "result_df" in st.session_state:
         st.bar_chart(monthly_data)
 
     else:
-
         st.info("Monthly chart is unavailable for these dates.")
 
     # VALIDATION SUMMARY
@@ -617,14 +628,11 @@ if "result_df" in st.session_state:
     v3.metric("Warnings", int(warning_count))
 
     if error_count == 0 and warning_count == 0:
-
         st.success("No validation issues detected.")
-
     else:
-
         st.warning("Please review the validation details below.")
 
-    # TRANSACTIONS
+    # TRANSACTION DETAILS
 
     st.divider()
 
@@ -664,7 +672,6 @@ if "result_df" in st.session_state:
         filtered_df = filtered_df[search_mask]
 
     if status_filter != "All":
-
         filtered_df = filtered_df[
             filtered_df["Status"] == status_filter
         ]
@@ -688,11 +695,8 @@ if "result_df" in st.session_state:
     ]
 
     if issues.empty:
-
         st.success("No issues in the selected transactions.")
-
     else:
-
         st.dataframe(
             issues[
                 [
@@ -722,7 +726,6 @@ if "result_df" in st.session_state:
     d1, d2 = st.columns(2)
 
     with d1:
-
         st.download_button(
             "📊 Download Excel Report",
             data=excel_data,
@@ -732,7 +735,6 @@ if "result_df" in st.session_state:
         )
 
     with d2:
-
         st.download_button(
             "📄 Download CSV Report",
             data=csv_data,
@@ -740,11 +742,6 @@ if "result_df" in st.session_state:
             mime="text/csv",
             key="download_csv"
         )
-
-
-# ==================================================
-# 12. EMPTY DASHBOARD MESSAGE
-# ==================================================
 
 else:
 
@@ -754,7 +751,6 @@ else:
         "and export reports."
     )
 
-
 # ==================================================
 # 13. FOOTER
 # ==================================================
@@ -762,7 +758,7 @@ else:
 st.divider()
 
 st.caption(
-    "StatementFlow | Smart PDF Converter | Version 2.1"
+    "StatementFlow | Smart PDF Converter | Version 2.2"
 )
 
 st.caption(
