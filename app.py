@@ -946,11 +946,19 @@ if uploaded_file is not None:
         st.error(f"PDF preview error: {error}")
 
 
+
 # ==================================================
 # 13. CONVERT STATEMENT
 # ==================================================
 
 if uploaded_file is not None:
+
+    # Detect bank format
+    bank_name = detect_bank_format(uploaded_file)
+
+    st.success(
+        f"🏦 Detected Bank Format: {bank_name}"
+    )
 
     if st.button(
         "🚀 Convert Statement",
@@ -964,10 +972,6 @@ if uploaded_file is not None:
                 "Analyzing and converting statement..."
             ):
 
-                bank_name = detect_bank_format(
-                    uploaded_file
-                )
-
                 result_df = extract_statement(
                     uploaded_file,
                     manual_mapping=manual_mapping,
@@ -980,10 +984,12 @@ if uploaded_file is not None:
                 )
 
                 st.session_state["result_df"] = result_df
+
                 st.session_state["bank_name"] = bank_name
 
                 st.success(
-                    "Statement converted successfully!"
+                    f"Statement converted successfully! "
+                    f"Bank: {bank_name}"
                 )
 
         except Exception as error:
