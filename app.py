@@ -955,7 +955,9 @@ if "result_df" in st.session_state:
             hide_index=True
         )
 
-    # EXPORT REPORTS
+        # ==========================================
+    # EXPORT REPORTS - VERSION 2.6
+    # ==========================================
 
     st.divider()
 
@@ -964,36 +966,61 @@ if "result_df" in st.session_state:
         unsafe_allow_html=True
     )
 
-    excel_data = create_excel(df)
-    csv_data = create_csv(df)
+    st.subheader("Complete Report")
 
-    d1, d2 = st.columns(2)
+    full_excel_data = create_excel(df)
+    full_csv_data = create_csv(df)
 
-    with d1:
+    col1, col2 = st.columns(2)
+
+    with col1:
         st.download_button(
-            "📊 Download Excel Report",
-            data=excel_data,
-            file_name="statementflow_report.xlsx",
+            "📊 Full Excel",
+            data=full_excel_data,
+            file_name="statementflow_full_report.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="download_excel"
+            key="full_excel_download",
+            use_container_width=True
         )
 
-    with d2:
+    with col2:
         st.download_button(
-            "📄 Download CSV Report",
-            data=csv_data,
-            file_name="statementflow_report.csv",
+            "📄 Full CSV",
+            data=full_csv_data,
+            file_name="statementflow_full_report.csv",
             mime="text/csv",
-            key="download_csv"
+            key="full_csv_download",
+            use_container_width=True
         )
 
-else:
+    st.divider()
 
-    st.info(
-        "Upload a fictional or fully redacted PDF statement "
-        "to display your financial dashboard, transactions "
-        "and export reports."
-    )
+    st.subheader("Filtered Report")
+
+    filtered_excel_data = create_excel(filtered_df)
+    filtered_csv_data = create_csv(filtered_df)
+
+    col3, col4 = st.columns(2)
+
+    with col3:
+        st.download_button(
+            "📊 Filtered Excel",
+            data=filtered_excel_data,
+            file_name="statementflow_filtered_report.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="filtered_excel_download",
+            use_container_width=True
+        )
+
+    with col4:
+        st.download_button(
+            "📄 Filtered CSV",
+            data=filtered_csv_data,
+            file_name="statementflow_filtered_report.csv",
+            mime="text/csv",
+            key="filtered_csv_download",
+            use_container_width=True
+        )
 
 # ==================================================
 # 13. FOOTER
