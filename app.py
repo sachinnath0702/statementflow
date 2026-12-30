@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 
 # ==================================================
-# PAGE CONFIG
+# 1. PAGE CONFIGURATION
 # ==================================================
 
 st.set_page_config(
@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 # ==================================================
-# DESIGN
+# 2. CUSTOM CSS
 # ==================================================
 
 st.markdown("""
@@ -72,15 +72,19 @@ div[data-testid="stMetric"] {
 </style>
 """, unsafe_allow_html=True)
 
+# ==================================================
+# 3. HEADER
+# ==================================================
+
 st.markdown("""
 <div class="hero">
     <h1>StatementFlow 📊</h1>
-    <p>Smart PDF Bank Statement Converter & Validator</p>
+    <p>Smart PDF Statement Converter & Validator</p>
 </div>
 """, unsafe_allow_html=True)
 
 # ==================================================
-# HELPER FUNCTIONS
+# 4. HELPER FUNCTIONS
 # ==================================================
 
 def normalize(value):
@@ -94,13 +98,10 @@ def normalize(value):
 
 
 def find_column(headers, keywords):
-
     for index, header in enumerate(headers):
-
         text = normalize(header)
 
         for keyword in keywords:
-
             if keyword in text:
                 return index
 
@@ -108,13 +109,12 @@ def find_column(headers, keywords):
 
 
 def clean_amount(value):
-
     if value is None:
         return None
 
     text = str(value).strip()
 
-    if text in ["", "-", "—", "–"]:
+    if text.lower() in ["", "-", "—", "–", "none", "nan"]:
         return None
 
     text = re.sub(
@@ -123,8 +123,7 @@ def clean_amount(value):
         text
     )
 
-    text = text.replace(",", "")
-    text = text.replace(" ", "")
+    text = text.replace(",", "").replace(" ", "")
 
     negative = False
 
@@ -138,7 +137,7 @@ def clean_amount(value):
 
     text = re.sub(r"[^0-9.]", "", text)
 
-    if not text:
+    if not text or text.count(".") > 1:
         return None
 
     try:
@@ -154,7 +153,6 @@ def clean_amount(value):
 
 
 def parse_date(value):
-
     if value is None:
         return None
 
@@ -171,18 +169,15 @@ def parse_date(value):
     ]
 
     for fmt in formats:
-
         try:
             return datetime.strptime(text, fmt).date()
-
         except ValueError:
-            continue
+            pass
 
     return None
 
 
 def get_cell(row, index):
-
     if index is None:
         return ""
 
@@ -195,7 +190,7 @@ def get_cell(row, index):
 
 
 # ==================================================
-# PDF EXTRACTION
+# 5. PDF EXTRACTION
 # ==================================================
 
 def extract_statement(pdf_file):
@@ -227,7 +222,7 @@ def extract_statement(pdf_file):
                     if not any(cells):
                         continue
 
-                    # Find transaction header
+                    # Detect header
 
                     if mapping is None:
 
@@ -331,12 +326,8 @@ def extract_statement(pdf_file):
                         mapping["balance"]
                     )
 
-                    # Ignore repeated header rows
-
                     if normalize(raw_date) == "date":
                         continue
-
-                    # Ignore completely empty transaction rows
 
                     if not any([
                         raw_date,
@@ -365,7 +356,7 @@ def extract_statement(pdf_file):
 
 
 # ==================================================
-# SMART VALIDATION
+# 6. SMART VALIDATION
 # ==================================================
 
 def validate_transactions(df):
@@ -374,8 +365,6 @@ def validate_transactions(df):
 
     statuses = []
     issue_lists = []
-
-    # Duplicate identification
 
     duplicate_mask = result.duplicated(
         subset=[
@@ -415,34 +404,51 @@ def validate_transactions(df):
 
         # Amount validation
 
-for column, raw_column in [
-    ("Debit", "_RawDebit"),
-    ("Credit", "_RawCredit"),
-    ("Balance", "_RawBalance")
-]:
+        amount_columns = [
+            ("Debit", "_RawDebit"),
+            ("Credit", "_RawCredit"),
+            ("Balance", "_RawBalance")
+        ]
 
-    raw_value = str(row[raw_column]).strip()
+        blank_values = [
+            "",
+            "-",
+            "—",
+            "–",
+            "none",
+            "nan"
+        ]
 
-    blank_values = [
-        "",
-        "-",
-        "—",
-        "–",
-        "None",
-        "nan"
-    ]
+        for column, raw_column in amount_columns:
 
-    if raw_value not in blank_values:
+            raw_value = str(row[raw_column]).strip()
 
-        if clean_amount(raw_value) is None:
-            errors.append("Invalid " + column.lower())
+            if raw_value.lower() not in blank_values:
 
-        # Duplicate check
+                if clean_amount(raw_value) is None:
+                    errors.append(
+                        "Invalid " + column.lower()
+                    )
+
+        debit = row["Debit"]
+        credit = row["Credit"]
+        balance = row["Balance"]
+
+        # Debit and credit conflict
+
+        if debit is not None and credit is not None:
+            errors.append(
+                "Both debit and credit present"
+            )
+
+        # Duplicate detection
 
         if duplicate_mask.iloc[index]:
-            issues.append("Possible duplicate transaction")
+            issues.append(
+                "Possible duplicate transaction"
+            )
 
-        # Sequential balance check
+        # Balance verification
 
         if balance is not None:
 
@@ -450,18 +456,21 @@ for column, raw_column in [
 
                 if debit is not None or credit is not None:
 
-                    expected = (
+                    expected_balance = (
                         previous_balance
                         - (debit or 0)
                         + (credit or 0)
                     )
 
-                    if abs(balance - expected) > 0.02:
+                    if abs(
+                        balance - expected_balance
+                    ) > 0.02:
+
                         errors.append("Balance mismatch")
 
             previous_balance = balance
 
-        # Status
+        # Final status
 
         if errors:
             status = "Error"
@@ -477,7 +486,8 @@ for column, raw_column in [
         statuses.append(status)
 
         issue_lists.append(
-            "; ".join(all_issues) if all_issues else "None"
+            "; ".join(all_issues)
+            if all_issues else "None"
         )
 
     result["Status"] = statuses
@@ -487,7 +497,7 @@ for column, raw_column in [
 
 
 # ==================================================
-# EXCEL EXPORT
+# 7. EXCEL GENERATION
 # ==================================================
 
 def create_excel(df):
@@ -511,10 +521,10 @@ def create_excel(df):
 
 
 # ==================================================
-# UPLOAD
+# 8. PDF UPLOAD
 # ==================================================
 
-st.subheader("Upload Statement")
+st.subheader("Upload Your Statement")
 
 st.info(
     "For testing, use fictional or properly redacted PDF files only. "
@@ -527,8 +537,9 @@ uploaded_file = st.file_uploader(
     key="statement_upload"
 )
 
+
 # ==================================================
-# CONVERT
+# 9. CONVERT BUTTON
 # ==================================================
 
 if st.button(
@@ -545,7 +556,7 @@ if st.button(
 
         try:
 
-            with st.spinner("Processing statement..."):
+            with st.spinner("Processing PDF..."):
 
                 extracted_df, error = extract_statement(
                     uploaded_file
@@ -571,7 +582,7 @@ if st.button(
                     )
 
                     st.success(
-                        "Statement converted and validated!"
+                        "Statement converted successfully!"
                     )
 
         except Exception as e:
@@ -582,7 +593,7 @@ if st.button(
 
 
 # ==================================================
-# RESULTS
+# 10. DISPLAY RESULTS
 # ==================================================
 
 if "statement_data" in st.session_state:
@@ -591,41 +602,51 @@ if "statement_data" in st.session_state:
 
     st.divider()
 
-    st.subheader("Transaction Results")
+    st.subheader("Transaction Details")
+
+    display_df = df.drop(
+        columns=[
+            "_RawDebit",
+            "_RawCredit",
+            "_RawBalance"
+        ],
+        errors="ignore"
+    )
 
     st.dataframe(
-        df.drop(
-            columns=[
-                "_RawDebit",
-                "_RawCredit",
-                "_RawBalance"
-            ],
-            errors="ignore"
-        ),
+        display_df,
         use_container_width=True,
         hide_index=True
     )
 
-    # Summary
+    # Validation summary
 
-    st.subheader("Validation Summary")
+    st.subheader("Smart Validation Summary")
 
     total = len(df)
 
-    valid_count = (df["Status"] == "Valid").sum()
-    warning_count = (df["Status"] == "Warning").sum()
-    error_count = (df["Status"] == "Error").sum()
+    valid_count = int(
+        (df["Status"] == "Valid").sum()
+    )
+
+    warning_count = int(
+        (df["Status"] == "Warning").sum()
+    )
+
+    error_count = int(
+        (df["Status"] == "Error").sum()
+    )
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("Transactions", total)
-    col2.metric("Valid", int(valid_count))
-    col3.metric("Warnings", int(warning_count))
-    col4.metric("Errors", int(error_count))
-
-    st.divider()
+    col2.metric("Valid", valid_count)
+    col3.metric("Warnings", warning_count)
+    col4.metric("Errors", error_count)
 
     # Financial summary
+
+    st.divider()
 
     st.subheader("Financial Summary")
 
@@ -644,26 +665,44 @@ if "statement_data" in st.session_state:
         f"{credit_total:,.2f}"
     )
 
+    # Validation details
+
+    st.divider()
+
+    st.subheader("Validation Details")
+
+    problems = df[df["Status"] != "Valid"]
+
+    if problems.empty:
+
+        st.success("All extracted transactions passed the checks.")
+
+    else:
+
+        st.dataframe(
+            problems[
+                [
+                    "Date",
+                    "Description",
+                    "Status",
+                    "Validation Details"
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True
+        )
+
     # ==================================================
-    # EXPORT
+    # 11. DOWNLOAD REPORTS
     # ==================================================
 
     st.divider()
 
     st.subheader("Download Reports")
 
-    export_df = df.drop(
-        columns=[
-            "_RawDebit",
-            "_RawCredit",
-            "_RawBalance"
-        ],
-        errors="ignore"
-    )
+    excel_data = create_excel(display_df)
 
-    excel_data = create_excel(export_df)
-
-    csv_data = export_df.to_csv(
+    csv_data = display_df.to_csv(
         index=False
     ).encode("utf-8-sig")
 
@@ -694,11 +733,11 @@ if "statement_data" in st.session_state:
 
 
 # ==================================================
-# FOOTER
+# 12. FOOTER
 # ==================================================
 
 st.divider()
 
 st.caption(
-    "StatementFlow | Smart PDF Converter | Version 1.0"
+    "StatementFlow | Smart PDF Converter | Version 1.1"
 )
