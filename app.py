@@ -26,8 +26,26 @@ st.markdown("""
 }
 
 .block-container {
-    padding-top: 2rem;
+    padding-top: 3rem;
     padding-bottom: 3rem;
+    overflow: visible;
+}
+
+.main-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: #172554;
+    line-height: 1.5;
+    padding: 8px 0;
+    overflow: visible;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.6;
+    padding-bottom: 8px;
+}
 }
 
 .main-title {
