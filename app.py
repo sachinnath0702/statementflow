@@ -49,20 +49,47 @@ def normalize(text):
     text = re.sub(r"[^a-z0-9 ]", " ", text)
     return " ".join(text.split())
 
+
 def find_mapping(headers):
     mapping = {}
 
     for index, header in enumerate(headers):
         cleaned = normalize(header)
 
-        for standard, aliases in ALIASES.items():
-            if standard in mapping:
-                continue
+        if "Date" not in mapping and (
+            "date" in cleaned
+        ):
+            mapping["Date"] = index
 
-            if cleaned in [normalize(x) for x in aliases]:
-                mapping[standard] = index
+        elif "Description" not in mapping and any(
+            word in cleaned for word in [
+                "description", "narration",
+                "details", "particulars", "remarks"
+            ]
+        ):
+            mapping["Description"] = index
+
+        elif "Debit" not in mapping and any(
+            word in cleaned for word in [
+                "debit", "withdrawal"
+            ]
+        ):
+            mapping["Debit"] = index
+
+        elif "Credit" not in mapping and any(
+            word in cleaned for word in [
+                "credit", "deposit"
+            ]
+        ):
+            mapping["Credit"] = index
+
+        elif "Balance" not in mapping and (
+            "balance" in cleaned
+        ):
+            mapping["Balance"] = index
 
     return mapping
+
 
 def clean_cell(value):
     if value is None:
