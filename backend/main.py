@@ -1,4 +1,6 @@
+import logging
 
+logger = logging.getLogger(__name__)
 from sqlalchemy import text
 from backend.database import get_database_engine
 
@@ -50,8 +52,8 @@ def database_health_check():
         }
 
     except Exception:
-        return {
-            "status": "disconnected",
-            "message": "Database connection unavailable"
-        }
-        
+    logger.exception("Database connection failed")
+    return {
+        "status": "disconnected",
+        "message": "Database connection unavailable"
+    }
