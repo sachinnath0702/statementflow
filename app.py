@@ -3,14 +3,15 @@ import streamlit as st
 import pdfplumber
 import pandas as pd
 import io
+import re
 
 # ==================================================
-# 1. PAGE CONFIG
+# 1. PAGE CONFIGURATION
 # ==================================================
 
 st.set_page_config(
     page_title="StatementFlow",
-    page_icon="📊",
+    page_icon="📄",
     layout="wide"
 )
 
@@ -20,132 +21,169 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+
 .stApp {
-    background: #f5f7fb;
+    background-color: #f6f8fc;
 }
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-    max-width: 1500px;
-}
+
 .main-title {
-    font-size: 34px;
+    font-size: 32px;
     font-weight: 800;
     color: #172554;
-    line-height: 1.5;
-    padding: 8px 0;
 }
+
 .subtitle {
     color: #64748b;
     font-size: 15px;
 }
-.metric-card {
-    background: white;
-    padding: 20px;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
-}
-.metric-label {
-    color: #64748b;
-    font-size: 13px;
-}
-.metric-value {
-    color: #172554;
-    font-size: 25px;
-    font-weight: 750;
-    margin-top: 8px;
-}
+
 .section-title {
-    color: #172554;
     font-size: 22px;
     font-weight: 750;
+    color: #1e293b;
 }
+
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 15px;
+    border-radius: 12px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 # ==================================================
-# 3. SIDEBAR
+# 3. SIDEBAR BRANDING
 # ==================================================
 
 with st.sidebar:
-    st.markdown("""
-    <div style="
-        background:#172554;
-        padding:20px 12px;
-        border-radius:12px;
-        text-align:center;
-        margin-bottom:20px;
-    ">
-        <div style="font-size:30px;">🏦</div>
-        <div style="color:white;font-size:22px;font-weight:800;">
-            StatementFlow
-        </div>
-        <div style="color:#bfdbfe;font-size:10px;letter-spacing:1px;">
-            SMART FINANCIAL ANALYTICS
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
 
-    st.markdown("### WORKSPACE")
-    st.caption("All-in-One Dashboard")
+    st.markdown("## 📄 StatementFlow")
+
+    st.caption("Smart PDF Statement Converter")
+
     st.divider()
-    st.caption("Version 2.2")
-    st.caption("PDF to Excel & CSV")
+
+    st.info(
+        "Convert PDF bank statements "
+        "into Excel and CSV reports."
+    )
+
+    st.caption("Version 2.7")
 
 # ==================================================
-# 4. HEADER
+# 4. MAIN HEADER
 # ==================================================
 
-st.markdown("""
-<div class="main-title">📊 StatementFlow</div>
-<div class="subtitle">
-Smart Bank Statement Analytics & PDF Converter
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="main-title">StatementFlow</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="subtitle">'
+    'Convert PDF statements into clean reports.'
+    '</div>',
+    unsafe_allow_html=True
+)
 
 st.divider()
 
 # ==================================================
-# 5. BANK FORMAT DETECTION
+# 5. BANK DETECTION
 # ==================================================
+
+BANK_KEYWORDS = {
+
+    "State Bank of India": [
+        "STATE BANK OF INDIA",
+        "SBI"
+    ],
+
+    "HDFC Bank": [
+        "HDFC BANK",
+        "HDFC"
+    ],
+
+    "ICICI Bank": [
+        "ICICI BANK",
+        "ICICI"
+    ],
+
+    "Punjab National Bank": [
+        "PUNJAB NATIONAL BANK",
+        "PNB"
+    ],
+
+    "Axis Bank": [
+        "AXIS BANK",
+        "AXIS"
+    ],
+
+    "Bank of Baroda": [
+        "BANK OF BARODA",
+        "BOB"
+    ],
+
+    "Canara Bank": [
+        "CANARA BANK",
+        "CANARA"
+    ],
+
+    "Union Bank of India": [
+        "UNION BANK OF INDIA",
+        "UNION BANK"
+    ],
+
+    "Kotak Mahindra Bank": [
+        "KOTAK MAHINDRA BANK",
+        "KOTAK BANK"
+    ],
+
+    "IDFC FIRST Bank": [
+        "IDFC FIRST BANK",
+        "IDFC BANK"
+    ]
+
+}
+
+
 def detect_bank_format(pdf_file):
-    import pdfplumber
 
-    bank_keywords = {
-        "State Bank of India": ["STATE BANK OF INDIA", "SBI"],
-        "HDFC Bank": ["HDFC BANK"],
-        "ICICI Bank": ["ICICI BANK"],
-        "Punjab National Bank": ["PUNJAB NATIONAL BANK", "PNB"],
-        "Axis Bank": ["AXIS BANK"],
-        "Bank of Baroda": ["BANK OF BARODA", "BOB"],
-        "Canara Bank": ["CANARA BANK"],
-        "Union Bank of India": ["UNION BANK OF INDIA"],
-        "Kotak Mahindra Bank": ["KOTAK MAHINDRA BANK", "KOTAK BANK"],
-        "IDFC FIRST Bank": ["IDFC FIRST BANK", "IDFC BANK"]
-    }
+    text = ""
 
-    try:
-        with pdfplumber.open(pdf_file) as pdf:
-            text = ""
+    pdf_file.seek(0)
 
-            for page in pdf.pages[:3]:
-                page_text = page.extract_text()
+    with pdfplumber.open(pdf_file) as pdf:
 
-                if page_text:
-                    text += page_text.upper() + "\n"
+        for page in pdf.pages[:3]:
 
-        for bank_name, keywords in bank_keywords.items():
-            for keyword in keywords:
-                if keyword in text:
-                    return bank_name
+            text += page.extract_text() or ""
 
-        return "Generic Bank Statement"
+    pdf_file.seek(0)
 
-    except Exception:
-        return "Generic Bank Statement"
+    text = text.upper()
+
+    for bank, keywords in BANK_KEYWORDS.items():
+
+        for keyword in keywords:
+
+            pattern = (
+                r"(?<![A-Z0-9])"
+                + re.escape(keyword)
+                + r"(?![A-Z0-9])"
+            )
+
+            if re.search(pattern, text):
+
+                return bank
+
+    return "Generic Bank Statement"
+
 
 # ==================================================
-# 6. AMOUNT CLEANER
+# 6. AMOUNT CLEANING
 # ==================================================
 
 def clean_amount(value):
@@ -153,29 +191,52 @@ def clean_amount(value):
     if value is None:
         return None
 
-    value = str(value).strip()
-
-    if value in ["", "-", "—", "–", "N/A", "n/a"]:
+    if pd.isna(value):
         return None
 
-    negative = value.startswith("(") and value.endswith(")")
+    text = str(value).strip()
 
-    value = value.replace(",", "")
-    for symbol in ["$", "₹", "€", "£", "(", ")"]:
-        value = value.replace(symbol, "")
+    if text in ["", "-", "—", "NA", "N/A"]:
+        return None
+
+    negative = (
+        text.startswith("(")
+        and text.endswith(")")
+    )
+
+    text = text.replace(",", "")
+
+    text = re.sub(
+        r"[₹$€£]",
+        "",
+        text
+    )
+
+    text = text.replace("(", "")
+    text = text.replace(")", "")
+
+    text = re.sub(
+        r"(?i)\b(dr|cr)\b",
+        "",
+        text
+    ).strip()
 
     try:
-        amount = float(value)
+
+        number = float(text)
 
         if negative:
-            amount = -abs(amount)
+            return -abs(number)
 
-        return amount
+        return number
 
     except (ValueError, TypeError):
+
         return None
+
+
 # ==================================================
-# AUTOMATIC TRANSACTION CATEGORIZATION
+# 7. TRANSACTION CATEGORIES
 # ==================================================
 
 def categorize_transaction(description):
@@ -183,130 +244,206 @@ def categorize_transaction(description):
     text = str(description).lower()
 
     categories = {
+
         "Salary & Income": [
-            "salary", "payroll", "wages", "income"
+            "salary",
+            "payroll",
+            "income"
         ],
+
         "Food & Dining": [
-            "restaurant", "food", "grocery",
-            "supermarket", "cafe", "pizza"
+            "restaurant",
+            "cafe",
+            "coffee",
+            "food",
+            "grocery",
+            "swiggy",
+            "zomato"
         ],
+
         "Shopping": [
-            "amazon", "flipkart", "shopping",
-            "mall", "store", "purchase"
+            "amazon",
+            "flipkart",
+            "shopping",
+            "store",
+            "bookstore"
         ],
+
         "Bills & Utilities": [
-            "electricity", "water bill", "mobile bill",
-            "internet", "recharge", "gas bill"
+            "electricity",
+            "water bill",
+            "mobile",
+            "recharge",
+            "internet"
         ],
+
         "Travel & Transport": [
-            "uber", "ola", "taxi", "fuel",
-            "petrol", "train", "bus", "flight"
+            "uber",
+            "ola",
+            "fuel",
+            "petrol",
+            "train",
+            "flight"
         ],
+
         "Healthcare": [
-            "hospital", "medical", "pharmacy",
-            "doctor", "medicine", "clinic"
+            "hospital",
+            "pharmacy",
+            "medical",
+            "clinic"
         ],
+
         "Education": [
-            "school", "college", "university",
-            "course", "books", "tuition"
+            "school",
+            "college",
+            "course",
+            "university"
         ],
+
         "Entertainment": [
-            "movie", "cinema", "netflix",
-            "spotify", "entertainment"
+            "movie",
+            "cinema",
+            "music",
+            "game",
+            "subscription"
         ],
+
         "Bank Charges": [
-            "bank charge", "service charge",
-            "maintenance fee", "atm fee"
+            "charge",
+            "fee",
+            "maintenance",
+            "interest"
         ]
+
     }
 
     for category, keywords in categories.items():
 
-        if any(keyword in text for keyword in keywords):
-            return category
+        for keyword in keywords:
+
+            if keyword in text:
+
+                return category
 
     return "Other"
+
+
 # ==================================================
-# 7. HEADER MAPPING
+# 8. HEADER KEYWORDS
+# ==================================================
+
+HEADER_KEYWORDS = {
+
+    "Date": [
+        "date",
+        "txn date",
+        "transaction date",
+        "value date",
+        "posting date"
+    ],
+
+    "Description": [
+        "description",
+        "narration",
+        "particular",
+        "details",
+        "transaction details",
+        "remarks"
+    ],
+
+    "Debit": [
+        "debit",
+        "withdrawal",
+        "withdraw",
+        "dr amount",
+        "debit amt"
+    ],
+
+    "Credit": [
+        "credit",
+        "deposit",
+        "cr amount",
+        "credit amt"
+    ],
+
+    "Balance": [
+        "balance",
+        "closing balance",
+        "available balance",
+        "running balance"
+    ]
+
+}
+
+
+# ==================================================
+# 9. HEADER NORMALIZATION
+# ==================================================
+
+def normalize_header(value):
+
+    return re.sub(
+        r"[^a-z0-9 ]",
+        " ",
+        str(value).lower()
+    ).strip()
+
+
+# ==================================================
+# 10. AUTOMATIC HEADER MAPPING
 # ==================================================
 
 def find_mapping(header):
-    headers = [
-        str(x).strip().lower() if x is not None else ""
-        for x in header
-    ]
 
     mapping = {}
 
-    date_keywords = [
-        "date", "txn date", "transaction date",
-        "value date", "posting date"
+    normalized = [
+        normalize_header(item)
+        for item in header
     ]
 
-    description_keywords = [
-        "description", "narration", "particular",
-        "details", "transaction details",
-        "transaction remarks", "remarks"
-    ]
+    for field, keywords in HEADER_KEYWORDS.items():
 
-    debit_keywords = [
-        "debit", "withdrawal", "withdraw",
-        "dr amount", "debit amt", "withdrawal amt"
-    ]
+        for index, cell in enumerate(normalized):
 
-    credit_keywords = [
-        "credit", "deposit", "cr amount",
-        "credit amt", "deposit amt"
-    ]
+            for keyword in keywords:
 
-    balance_keywords = [
-        "balance", "closing balance",
-        "available balance", "running balance"
-    ]
+                keyword = normalize_header(keyword)
 
-    for i, h in enumerate(headers):
+                if (
+                    cell == keyword
+                    or keyword in cell
+                ):
 
-        if any(x in h for x in date_keywords):
-            if "Date" not in mapping:
-                mapping["Date"] = i
+                    mapping[field] = index
+                    break
 
-        elif any(x in h for x in description_keywords):
-            if "Description" not in mapping:
-                mapping["Description"] = i
+            if field in mapping:
+                break
 
-        elif any(x in h for x in debit_keywords):
-            if "Debit" not in mapping:
-                mapping["Debit"] = i
+    if (
+        "Date" in mapping
+        and "Description" in mapping
+    ):
 
-        elif any(x in h for x in credit_keywords):
-            if "Credit" not in mapping:
-                mapping["Credit"] = i
+        return mapping
 
-        elif any(x in h for x in balance_keywords):
-            if "Balance" not in mapping:
-                mapping["Balance"] = i
+    return None
 
-    if "Date" not in mapping:
-        return None
-
-    if "Description" not in mapping:
-        return None
-
-    return mapping
 
 # ==================================================
-# 8. PDF EXTRACTION
+# 7. PDF TABLE DETECTION
 # ==================================================
 
-def extract_statement(pdf_file, manual_mapping=None):
+def get_table_candidates(pdf_file):
 
-    transactions = []
+    candidates = []
 
     pdf_file.seek(0)
 
     with pdfplumber.open(pdf_file) as pdf:
 
-        for page in pdf.pages:
+        for page_number, page in enumerate(pdf.pages, start=1):
 
             tables = page.extract_tables()
 
@@ -315,173 +452,250 @@ def extract_statement(pdf_file, manual_mapping=None):
                 if not table:
                     continue
 
-                header_index = None
-                mapping = None
+                cleaned_rows = []
 
-                for i, row in enumerate(table):
-
-                    if manual_mapping:
-                        possible_mapping = manual_mapping
-                    else:
-                        possible_mapping = find_mapping(row)
-
-                    if possible_mapping:
-                        header_index = i
-                        mapping = possible_mapping
-                        break
-
-                if mapping is None:
-                    continue
-
-                for row in table[header_index + 1:]:
+                for row in table:
 
                     if not row:
                         continue
 
-                    def get_value(column):
+                    cleaned_row = [
+                        str(cell).strip() if cell is not None else ""
+                        for cell in row
+                    ]
 
-                        index = mapping.get(column)
+                    if any(cleaned_row):
+                        cleaned_rows.append(cleaned_row)
 
-                        if index is None or index >= len(row):
-                            return None
+                if len(cleaned_rows) >= 2:
 
-                        return row[index]
-
-                    date_value = get_value("Date")
-                    description = get_value("Description")
-
-                    if not date_value:
-                        continue
-
-                    if str(date_value).strip().lower() == "date":
-                        continue
-
-                    raw_debit = get_value("Debit")
-                    raw_credit = get_value("Credit")
-                    raw_balance = get_value("Balance")
-
-                    transactions.append({
-                        "Date": str(date_value).strip(),
-                        "Description": str(description or "").strip(),
-                        "Category": categorize_transaction(description),
-                        "Debit": clean_amount(raw_debit),
-                        "Credit": clean_amount(raw_credit),
-                        "Balance": clean_amount(raw_balance),
-                        "_RawDebit": raw_debit,
-                        "_RawCredit": raw_credit,
-                        "_RawBalance": raw_balance
+                    candidates.append({
+                        "page": page_number,
+                        "table": len(candidates) + 1,
+                        "rows": cleaned_rows
                     })
 
-    if not transactions:
-        raise ValueError(
-            "No supported transaction table found. "
-            "Use a text-based PDF with recognizable headers."
-        )
-
-    return pd.DataFrame(transactions)
+    return candidates
 
 
 # ==================================================
-# 9. VALIDATION ENGINE
+# 8. STATEMENT EXTRACTION
+# ==================================================
+
+def extract_statement(
+    pdf_file,
+    manual_mapping=None,
+    selected_candidate=0,
+    header_row=0
+):
+
+    candidates = get_table_candidates(pdf_file)
+
+    if not candidates:
+        raise ValueError(
+            "No readable transaction table found in this PDF."
+        )
+
+    transactions = []
+
+    for candidate_index, candidate in enumerate(candidates):
+
+        rows = candidate["rows"]
+
+        if candidate_index == selected_candidate and manual_mapping:
+
+            current_header = min(
+                max(0, header_row),
+                len(rows) - 1
+            )
+
+            mapping = manual_mapping.copy()
+
+            start_row = current_header + 1
+
+        else:
+
+            mapping = None
+            start_row = 0
+
+            for row_index, row in enumerate(rows):
+
+                detected_mapping = find_mapping(row)
+
+                if detected_mapping:
+
+                    mapping = detected_mapping
+                    start_row = row_index + 1
+                    break
+
+        if not mapping:
+            continue
+
+        date_index = mapping.get("Date")
+        description_index = mapping.get("Description")
+        debit_index = mapping.get("Debit")
+        credit_index = mapping.get("Credit")
+        balance_index = mapping.get("Balance")
+
+        for row in rows[start_row:]:
+
+            try:
+
+                if date_index is None or description_index is None:
+                    continue
+
+                if max(
+                    date_index,
+                    description_index
+                ) >= len(row):
+                    continue
+
+                date_value = row[date_index]
+                description = row[description_index]
+
+                if not date_value or not description:
+                    continue
+
+                description = str(description).strip()
+
+                if description.lower() in [
+                    "description",
+                    "particulars",
+                    "transaction details"
+                ]:
+                    continue
+
+                debit_value = (
+                    row[debit_index]
+                    if debit_index is not None
+                    and debit_index < len(row)
+                    else None
+                )
+
+                credit_value = (
+                    row[credit_index]
+                    if credit_index is not None
+                    and credit_index < len(row)
+                    else None
+                )
+
+                balance_value = (
+                    row[balance_index]
+                    if balance_index is not None
+                    and balance_index < len(row)
+                    else None
+                )
+
+                transactions.append({
+
+                    "Date": str(date_value).strip(),
+
+                    "Description": description,
+
+                    "Debit": clean_amount(debit_value),
+
+                    "Credit": clean_amount(credit_value),
+
+                    "Balance": clean_amount(balance_value),
+
+                    "Category": categorize_transaction(
+                        description
+                    )
+
+                })
+
+            except (IndexError, TypeError, ValueError):
+                continue
+
+    if not transactions:
+
+        raise ValueError(
+            "No transactions could be extracted. "
+            "Try manual header mapping or another text-based PDF."
+        )
+
+    df = pd.DataFrame(transactions)
+
+    df["Date"] = pd.to_datetime(
+        df["Date"],
+        dayfirst=True,
+        errors="coerce"
+    )
+
+    for column in ["Debit", "Credit", "Balance"]:
+
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
+
+    df = df.dropna(
+        subset=["Date", "Description"]
+    ).reset_index(drop=True)
+
+    if df.empty:
+
+        raise ValueError(
+            "No valid transaction dates or descriptions found."
+        )
+
+    return df
+
+# ==================================================
+# 9. TRANSACTION VALIDATION
 # ==================================================
 
 def validate_transactions(df):
 
-    results = []
-    previous_balance = None
+    df = df.copy()
 
-    duplicate_mask = df.duplicated(
-        subset=["Date", "Description", "Debit", "Credit"],
-        keep=False
-    ).tolist()
+    validation_status = []
+    validation_notes = []
 
-    for position, (_, row) in enumerate(df.iterrows()):
+    for _, row in df.iterrows():
 
-        errors = []
-        warnings = []
+        issues = []
 
-        parsed_date = pd.to_datetime(
-            row["Date"],
-            errors="coerce",
-            dayfirst=True
-        )
-
-        if pd.isna(parsed_date):
-            errors.append("Invalid date")
-
-        if not str(row["Description"]).strip():
-            errors.append("Missing description")
+        date_value = row["Date"]
+        description = row["Description"]
 
         debit = row["Debit"]
         credit = row["Credit"]
         balance = row["Balance"]
 
-        debit_present = pd.notna(debit)
-        credit_present = pd.notna(credit)
-        balance_present = pd.notna(balance)
+        if pd.isna(date_value):
+            issues.append("Invalid date")
 
-        if debit_present and credit_present:
-            errors.append("Both debit and credit present")
+        if pd.isna(description) or not str(description).strip():
+            issues.append("Missing description")
 
-        for raw, amount, name in [
-            (row["_RawDebit"], debit, "Debit"),
-            (row["_RawCredit"], credit, "Credit"),
-            (row["_RawBalance"], balance, "Balance")
-        ]:
+        if pd.notna(debit) and pd.notna(credit):
+            if debit != 0 and credit != 0:
+                issues.append("Both debit and credit present")
 
-            if (
-                raw is not None
-                and str(raw).strip() not in ["", "-", "—", "–"]
-                and not pd.notna(amount)
-            ):
-                errors.append(f"Invalid {name.lower()} amount")
+        if pd.notna(debit) and debit < 0:
+            issues.append("Negative debit")
 
-        if duplicate_mask[position]:
-            warnings.append("Possible duplicate transaction")
+        if pd.notna(credit) and credit < 0:
+            issues.append("Negative credit")
 
-        debit_value = float(debit) if debit_present else 0.0
-        credit_value = float(credit) if credit_present else 0.0
+        if issues:
+            validation_status.append("Issue")
+            validation_notes.append("; ".join(issues))
 
-        if balance_present:
+        elif pd.isna(balance):
+            validation_status.append("Review")
+            validation_notes.append("Balance not available")
 
-            current_balance = float(balance)
+        else:
+            validation_status.append("Valid")
+            validation_notes.append("No basic validation issue")
 
-            if previous_balance is None:
-                previous_balance = current_balance
+    df["Status"] = validation_status
+    df["Validation Notes"] = validation_notes
 
-            else:
+    return df
 
-                expected_balance = (
-                    previous_balance - debit_value + credit_value
-                )
-
-                if abs(expected_balance - current_balance) > 0.02:
-                    errors.append(
-                        f"Balance mismatch: expected {expected_balance:.2f}, "
-                        f"found {current_balance:.2f}"
-                    )
-
-                previous_balance = current_balance
-
-        status = (
-            "Error" if errors
-            else "Warning" if warnings
-            else "Valid"
-        )
-
-        results.append({
-            "Status": status,
-            "Errors": "; ".join(errors),
-            "Warnings": "; ".join(warnings)
-        })
-
-    return pd.concat(
-        [
-            df.reset_index(drop=True),
-            pd.DataFrame(results)
-        ],
-        axis=1
-    )
 
 # ==================================================
 # 10. EXPORT FUNCTIONS
@@ -489,371 +703,356 @@ def validate_transactions(df):
 
 def clean_export_df(df):
 
-    return df.drop(
-        columns=[
-            "_RawDebit",
-            "_RawCredit",
-            "_RawBalance"
-        ],
-        errors="ignore"
-    )
+    export_df = df.copy()
+
+    if "Date" in export_df.columns:
+
+        export_df["Date"] = pd.to_datetime(
+            export_df["Date"],
+            errors="coerce"
+        ).dt.strftime("%d-%m-%Y")
+
+    return export_df
 
 
 def create_excel(df):
 
     output = io.BytesIO()
 
+    export_df = clean_export_df(df)
+
     with pd.ExcelWriter(
         output,
         engine="openpyxl"
     ) as writer:
 
-        clean_export_df(df).to_excel(
+        export_df.to_excel(
             writer,
             index=False,
             sheet_name="Transactions"
         )
 
     output.seek(0)
-    return output
+
+    return output.getvalue()
 
 
 def create_csv(df):
 
-    return clean_export_df(df).to_csv(
+    export_df = clean_export_df(df)
+
+    return export_df.to_csv(
         index=False
-    ).encode("utf-8")
+    ).encode("utf-8-sig")
 
 # ==================================================
-# 11. UPLOAD SECTION
+# 11. MAIN APPLICATION
 # ==================================================
 
-st.markdown(
-    '<div class="section-title">📤 Upload Statement</div>',
-    unsafe_allow_html=True
+st.divider()
+
+st.subheader("📄 Upload Bank Statement")
+
+st.info(
+    "Testing ke liye sirf fictional ya fully redacted "
+    "sample statements use karein. Scanned PDFs aur "
+    "image-only PDFs abhi supported nahi hain."
 )
 
 uploaded_file = st.file_uploader(
-    "Choose your PDF bank statement",
+    "Upload PDF Statement",
     type=["pdf"],
     key="statement_upload"
 )
 
+
+# ==================================================
+# 12. MANUAL HEADER MAPPING
+# ==================================================
+
+manual_mapping = None
+selected_candidate = 0
+header_row = 0
+
 if uploaded_file is not None:
 
-    st.success("PDF uploaded successfully!")
+    try:
+
+        candidates = get_table_candidates(uploaded_file)
+
+        if candidates:
+
+            with st.expander(
+                "⚙️ Advanced Import | Manual Header Mapping"
+            ):
+
+                candidate_options = [
+                    f"Table {i + 1} | Page {item['page']}"
+                    for i, item in enumerate(candidates)
+                ]
+
+                selected_candidate = st.selectbox(
+                    "Select transaction table",
+                    range(len(candidates)),
+                    format_func=lambda x: candidate_options[x]
+                )
+
+                selected_rows = candidates[
+                    selected_candidate
+                ]["rows"]
+
+                header_row = st.selectbox(
+                    "Select header row",
+                    range(len(selected_rows)),
+                    format_func=lambda x: (
+                        f"Row {x + 1}: "
+                        + " | ".join(selected_rows[x][:5])
+                    )
+                )
+
+                header_values = selected_rows[header_row]
+
+                st.caption("Map each transaction column:")
+
+                column_options = [
+                    "Not Mapped"
+                ] + [
+                    f"Column {i + 1}: {value[:35]}"
+                    for i, value in enumerate(header_values)
+                ]
+
+                mapping_selections = {}
+
+                for field in [
+                    "Date",
+                    "Description",
+                    "Debit",
+                    "Credit",
+                    "Balance"
+                ]:
+
+                    selected_column = st.selectbox(
+                        field,
+                        column_options,
+                        key=f"mapping_{field}"
+                    )
+
+                    if selected_column != "Not Mapped":
+
+                        mapping_selections[field] = (
+                            column_options.index(
+                                selected_column
+                            ) - 1
+                        )
+
+                if (
+                    "Date" in mapping_selections
+                    and "Description" in mapping_selections
+                ):
+
+                    manual_mapping = mapping_selections
+
+                else:
+
+                    st.caption(
+                        "Date and Description mapping "
+                        "are required for manual import."
+                    )
+
+        else:
+
+            st.warning(
+                "No readable tables detected in this PDF."
+            )
+
+    except Exception as error:
+
+        st.error(f"PDF preview error: {error}")
+
+
+# ==================================================
+# 13. CONVERT STATEMENT
+# ==================================================
+
+if uploaded_file is not None:
 
     if st.button(
-        "⚡ Convert Statement",
+        "🚀 Convert Statement",
         type="primary",
-        key="convert_statement"
+        use_container_width=True
     ):
 
         try:
 
-            with st.spinner("Detecting bank and processing statement..."):
+            with st.spinner(
+                "Analyzing and converting statement..."
+            ):
 
-                bank_name = detect_bank_format(uploaded_file)
+                bank_name = detect_bank_format(
+                    uploaded_file
+                )
 
-                uploaded_file.seek(0)
+                result_df = extract_statement(
+                    uploaded_file,
+                    manual_mapping=manual_mapping,
+                    selected_candidate=selected_candidate,
+                    header_row=header_row
+                )
 
-                extracted_df = extract_statement(uploaded_file)
-
-                result_df = validate_transactions(extracted_df)
+                result_df = validate_transactions(
+                    result_df
+                )
 
                 st.session_state["result_df"] = result_df
                 st.session_state["bank_name"] = bank_name
 
-            st.success("Statement converted successfully!")
+                st.success(
+                    "Statement converted successfully!"
+                )
 
-        except Exception as e:
-            st.error(f"Processing error: {str(e)}")
+        except Exception as error:
+
+            st.error(
+                f"Conversion failed: {error}"
+            )
+
 
 # ==================================================
-# 12. ALL-IN-ONE DASHBOARD
+# 14. DASHBOARD
 # ==================================================
 
 if "result_df" in st.session_state:
 
     df = st.session_state["result_df"].copy()
 
-    st.divider()
-
-    st.markdown(
-        '<div class="section-title">🏦 Bank Detection</div>',
-        unsafe_allow_html=True
-    )
-
     bank_name = st.session_state.get(
         "bank_name",
         "Generic Bank Statement"
     )
 
-    if bank_name == "Generic Bank Statement":
-        st.info(
-            "Generic Format Detected — Bank name not available."
-        )
-    else:
-        st.success(f"Detected bank: {bank_name}")
+    st.divider()
 
-    # FINANCIAL OVERVIEW
+    st.subheader("📊 Statement Dashboard")
+
+    st.caption(f"Detected format: {bank_name}")
+
+    total_debit = df["Debit"].fillna(0).sum()
+    total_credit = df["Credit"].fillna(0).sum()
+
+    net_flow = total_credit - total_debit
+
+    latest_balance = (
+        df["Balance"].dropna().iloc[-1]
+        if df["Balance"].notna().any()
+        else 0
+    )
+
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Total Debit",
+        f"{total_debit:,.2f}"
+    )
+
+    col2.metric(
+        "Total Credit",
+        f"{total_credit:,.2f}"
+    )
+
+    col3, col4 = st.columns(2)
+
+    col3.metric(
+        "Net Flow",
+        f"{net_flow:,.2f}"
+    )
+
+    col4.metric(
+        "Latest Balance",
+        f"{latest_balance:,.2f}"
+    )
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">📊 Financial Overview</div>',
-        unsafe_allow_html=True
-    )
 
-    total_transactions = len(df)
-    total_income = df["Credit"].sum()
-    total_expenses = df["Debit"].sum()
-    net_cashflow = total_income - total_expenses
-
-    valid_count = (df["Status"] == "Valid").sum()
-    error_count = (df["Status"] == "Error").sum()
-    warning_count = (df["Status"] == "Warning").sum()
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric("Total Transactions", total_transactions)
-    c2.metric("Total Income", f"{total_income:,.2f}")
-    c3.metric("Total Expenses", f"{total_expenses:,.2f}")
-    c4.metric("Net Cash Flow", f"{net_cashflow:,.2f}")
-
-    # MONTHLY CHART
-
-    st.divider()
-
-    st.markdown(
-        '<div class="section-title">📈 Monthly Financial Analysis</div>',
-        unsafe_allow_html=True
-    )
-
-    chart_df = df.copy()
-
-    chart_df["ParsedDate"] = pd.to_datetime(
-        chart_df["Date"],
-        errors="coerce",
-        dayfirst=True
-    )
-
-    chart_df = chart_df.dropna(subset=["ParsedDate"])
-
-    if not chart_df.empty:
-
-        chart_df["Month"] = (
-            chart_df["ParsedDate"].dt.to_period("M").astype(str)
-        )
-
-        monthly_data = chart_df.groupby("Month")[
-            ["Credit", "Debit"]
-        ].sum()
-
-        monthly_data = monthly_data.rename(
-            columns={
-                "Credit": "Income",
-                "Debit": "Expenses"
-            }
-        )
-
-        st.bar_chart(monthly_data)
-
-    else:
-        st.info("Monthly chart is unavailable for these dates.")
     # ==================================================
-    # ADVANCED ANALYTICS
+    # 15. ANALYTICS
     # ==================================================
 
-    st.divider()
+    st.subheader("📈 Transaction Analytics")
 
-    st.markdown(
-        '<div class="section-title">📊 Advanced Analytics</div>',
-        unsafe_allow_html=True
+    monthly_data = df.copy()
+
+    monthly_data["Month"] = (
+        monthly_data["Date"].dt.to_period("M").astype(str)
     )
 
-    # CATEGORY WISE EXPENSES
+    monthly_summary = monthly_data.groupby(
+        "Month"
+    )[["Debit", "Credit"]].sum()
 
-    st.subheader("💳 Category-wise Expenses")
+    if not monthly_summary.empty:
 
-    category_expenses = (
-        df[df["Debit"].fillna(0) > 0]
-        .groupby("Category")["Debit"]
-        .sum()
-        .sort_values(ascending=False)
+        st.write("Monthly Debit & Credit")
+
+        st.bar_chart(
+            monthly_summary
+        )
+
+    category_summary = df.groupby(
+        "Category"
+    )["Debit"].sum().sort_values(
+        ascending=False
     )
 
-    if not category_expenses.empty:
+    if not category_summary.empty:
 
-        st.bar_chart(category_expenses)
+        st.write("Expense Categories")
 
-        highest_category = category_expenses.idxmax()
-        highest_amount = category_expenses.max()
-
-        st.success(
-            f"Highest Spending Category: {highest_category} "
-            f"(Amount: {highest_amount:,.2f})"
+        st.bar_chart(
+            category_summary
         )
 
-        st.dataframe(
-            category_expenses.reset_index().rename(
-                columns={
-                    "Category": "Expense Category",
-                    "Debit": "Total Expense"
-                }
-            ),
-            use_container_width=True,
-            hide_index=True
-        )
 
-    else:
-
-        st.info("No expense category data available.")
-
-    # INCOME AND EXPENSE OVERVIEW
-
-    st.subheader("💰 Income vs Expenses")
-
-    income_expense_df = pd.DataFrame({
-        "Type": ["Income", "Expenses"],
-        "Amount": [total_income, total_expenses]
-    })
-
-    st.bar_chart(
-        income_expense_df.set_index("Type")
-    )
-
-    # NET CASH FLOW
-
-    st.subheader("💵 Savings Overview")
-
-    if net_cashflow > 0:
-
-        st.success(
-            f"Positive Net Cash Flow: {net_cashflow:,.2f}"
-        )
-
-    elif net_cashflow < 0:
-
-        st.warning(
-            f"Negative Net Cash Flow: {net_cashflow:,.2f}"
-        )
-
-    else:
-
-        st.info("Income and expenses are equal.")
-    # VALIDATION SUMMARY
+    # ==================================================
+    # 16. VALIDATION SUMMARY
+    # ==================================================
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">✅ Validation Summary</div>',
-        unsafe_allow_html=True
+    st.subheader("🛡️ Validation Summary")
+
+    status_counts = df["Status"].value_counts()
+
+    valid_count = status_counts.get("Valid", 0)
+    review_count = status_counts.get("Review", 0)
+    issue_count = status_counts.get("Issue", 0)
+
+    a, b, c = st.columns(3)
+
+    a.metric("Valid", valid_count)
+    b.metric("Review", review_count)
+    c.metric("Issues", issue_count)
+
+    st.caption(
+        "Validation is a basic automated check, not a "
+        "guarantee that every transaction is correct."
     )
 
-    v1, v2, v3 = st.columns(3)
 
-    v1.metric("Valid Transactions", int(valid_count))
-    v2.metric("Errors", int(error_count))
-    v3.metric("Warnings", int(warning_count))
-
-    if error_count == 0 and warning_count == 0:
-        st.success("No validation issues detected.")
-    else:
-        st.warning("Please review the validation details below.")
-
-    # TRANSACTION DETAILS
+    # ==================================================
+    # 17. SMART FILTERS
+    # ==================================================
 
     st.divider()
-
-    st.markdown(
-        '<div class="section-title">📋 Transaction Details</div>',
-        unsafe_allow_html=True
-    )
-
-    
-    # SMART SEARCH AND FILTERS
 
     st.subheader("🔎 Smart Search & Filters")
 
+    filtered_df = df.copy()
+
     search_text = st.text_input(
         "Search transactions",
-        placeholder="Search date or description..."
+        placeholder="Search description or category..."
     )
-
-    f1, f2 = st.columns(2)
-
-    with f1:
-        category_options = ["All"] + sorted(
-            df["Category"].dropna().astype(str).unique().tolist()
-        )
-
-        category_filter = st.selectbox(
-            "Filter by Category",
-            category_options
-        )
-
-    with f2:
-        status_filter = st.selectbox(
-            "Filter by Status",
-            ["All", "Valid", "Error", "Warning"]
-        )
-
-    # DATE RANGE
-
-    date_values = pd.to_datetime(
-        df["Date"],
-        errors="coerce",
-        dayfirst=True
-    ).dropna()
-
-    if not date_values.empty:
-
-        min_date = date_values.min().date()
-        max_date = date_values.max().date()
-
-        selected_dates = st.date_input(
-            "📅 Select Date Range",
-            value=(min_date, max_date)
-        )
-
-    else:
-        selected_dates = None
-        st.info("Date filter unavailable for these transactions.")
-
-    # AMOUNT RANGE
-
-    amount_values = pd.concat([
-        df["Debit"].abs(),
-        df["Credit"].abs()
-    ]).dropna()
-
-    highest_amount = (
-        float(amount_values.max())
-        if not amount_values.empty else 0.0
-    )
-
-    a1, a2 = st.columns(2)
-
-    with a1:
-        min_amount = st.number_input(
-            "Minimum Amount",
-            min_value=0.0,
-            value=0.0,
-            step=100.0
-        )
-
-    with a2:
-        max_amount = st.number_input(
-            "Maximum Amount",
-            min_value=0.0,
-            value=max(1000000.0, highest_amount),
-            step=100.0
-        )
-
-    # APPLY FILTERS
-
-    filtered_df = df.copy()
 
     if search_text:
 
@@ -864,49 +1063,90 @@ if "result_df" in st.session_state:
                 na=False
             )
             |
-            filtered_df["Date"].astype(str).str.contains(
+            filtered_df["Category"].astype(str).str.contains(
                 search_text,
                 case=False,
                 na=False
             )
         )
 
-        filtered_df = filtered_df[search_mask]
-
-    if category_filter != "All":
-
         filtered_df = filtered_df[
-            filtered_df["Category"] == category_filter
+            search_mask
         ]
 
-    if status_filter != "All":
+    available_categories = sorted(
+        df["Category"].dropna().unique().tolist()
+    )
 
-        filtered_df = filtered_df[
-            filtered_df["Status"] == status_filter
-        ]
+    selected_categories = st.multiselect(
+        "Filter by Category",
+        available_categories,
+        default=available_categories
+    )
+
+    filtered_df = filtered_df[
+        filtered_df["Category"].isin(
+            selected_categories
+        )
+    ]
+
+    selected_statuses = st.multiselect(
+        "Filter by Status",
+        ["Valid", "Review", "Issue"],
+        default=["Valid", "Review", "Issue"]
+    )
+
+    filtered_df = filtered_df[
+        filtered_df["Status"].isin(
+            selected_statuses
+        )
+    ]
+
+    min_date = df["Date"].min().date()
+    max_date = df["Date"].max().date()
+
+    selected_dates = st.date_input(
+        "Date Range",
+        value=(min_date, max_date)
+    )
 
     if (
-        selected_dates is not None
-        and isinstance(selected_dates, (tuple, list))
+        isinstance(selected_dates, (tuple, list))
         and len(selected_dates) == 2
     ):
 
-        parsed_filtered_dates = pd.to_datetime(
-            filtered_df["Date"],
-            errors="coerce",
-            dayfirst=True
-        )
-
         filtered_df = filtered_df[
-            parsed_filtered_dates.dt.date.between(
+            filtered_df["Date"].dt.date.between(
                 selected_dates[0],
                 selected_dates[1]
             )
         ]
 
+    min_amount = st.number_input(
+        "Minimum Transaction Amount",
+        min_value=0.0,
+        value=0.0
+    )
+
+    max_available = float(
+        df[["Debit", "Credit"]]
+        .fillna(0)
+        .abs()
+        .max(axis=1)
+        .max()
+    )
+
+    max_amount = st.number_input(
+        "Maximum Transaction Amount",
+        min_value=0.0,
+        value=max_available
+    )
+
     if max_amount < min_amount:
 
-        st.warning("Maximum amount must be greater than minimum amount.")
+        st.warning(
+            "Maximum amount must be greater than minimum amount."
+        )
 
     else:
 
@@ -916,122 +1156,97 @@ if "result_df" in st.session_state:
 
         filtered_df = filtered_df[
             (transaction_amounts >= min_amount)
-            & (transaction_amounts <= max_amount)
+            &
+            (transaction_amounts <= max_amount)
         ]
 
+
+    # ==================================================
+    # 18. TRANSACTION TABLE
+    # ==================================================
+
+    st.divider()
+
+    st.subheader("📋 Transaction Records")
 
     st.caption(
         f"Showing {len(filtered_df)} of {len(df)} transactions"
     )
 
     st.dataframe(
-        clean_export_df(filtered_df),
+        filtered_df,
         use_container_width=True,
         hide_index=True
     )
 
-    # VALIDATION DETAILS
 
-    st.subheader("Validation Details")
-
-    issues = filtered_df[
-        filtered_df["Status"] != "Valid"
-    ]
-
-    if issues.empty:
-        st.success("No issues in the selected transactions.")
-    else:
-        st.dataframe(
-            issues[
-                [
-                    "Date",
-                    "Description",
-                    "Status",
-                    "Errors",
-                    "Warnings"
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True
-        )
-
-        # ==========================================
-    # EXPORT REPORTS - VERSION 2.6
-    # ==========================================
+    # ==================================================
+    # 19. EXPORT REPORTS
+    # ==================================================
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">📥 Export Reports</div>',
-        unsafe_allow_html=True
+    st.subheader("⬇️ Download Reports")
+
+    full_excel = create_excel(df)
+    full_csv = create_csv(df)
+
+    filtered_excel = create_excel(filtered_df)
+    filtered_csv = create_csv(filtered_df)
+
+    st.write("Complete Statement")
+
+    download_col1, download_col2 = st.columns(2)
+
+    download_col1.download_button(
+        "📗 Full Excel",
+        data=full_excel,
+        file_name="statementflow_full_report.xlsx",
+        mime=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+        use_container_width=True
     )
 
-    st.subheader("Complete Report")
+    download_col2.download_button(
+        "📄 Full CSV",
+        data=full_csv,
+        file_name="statementflow_full_report.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
 
-    full_excel_data = create_excel(df)
-    full_csv_data = create_csv(df)
+    st.write("Filtered Statement")
 
-    col1, col2 = st.columns(2)
+    download_col3, download_col4 = st.columns(2)
 
-    with col1:
-        st.download_button(
-            "📊 Full Excel",
-            data=full_excel_data,
-            file_name="statementflow_full_report.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="full_excel_download",
-            use_container_width=True
-        )
+    download_col3.download_button(
+        "📘 Filtered Excel",
+        data=filtered_excel,
+        file_name="statementflow_filtered_report.xlsx",
+        mime=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+        use_container_width=True
+    )
 
-    with col2:
-        st.download_button(
-            "📄 Full CSV",
-            data=full_csv_data,
-            file_name="statementflow_full_report.csv",
-            mime="text/csv",
-            key="full_csv_download",
-            use_container_width=True
-        )
+    download_col4.download_button(
+        "📑 Filtered CSV",
+        data=filtered_csv,
+        file_name="statementflow_filtered_report.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
 
-    st.divider()
-
-    st.subheader("Filtered Report")
-
-    filtered_excel_data = create_excel(filtered_df)
-    filtered_csv_data = create_csv(filtered_df)
-
-    col3, col4 = st.columns(2)
-
-    with col3:
-        st.download_button(
-            "📊 Filtered Excel",
-            data=filtered_excel_data,
-            file_name="statementflow_filtered_report.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            key="filtered_excel_download",
-            use_container_width=True
-        )
-
-    with col4:
-        st.download_button(
-            "📄 Filtered CSV",
-            data=filtered_csv_data,
-            file_name="statementflow_filtered_report.csv",
-            mime="text/csv",
-            key="filtered_csv_download",
-            use_container_width=True
-        )
 
 # ==================================================
-# 13. FOOTER
+# 20. FOOTER
 # ==================================================
 
 st.divider()
 
 st.caption(
-    "StatementFlow | Smart PDF Converter | Version 2.2"
-)
-
-st.caption(
-    "Prototype version | Independently verify extracted figures."
+    "StatementFlow | Smart Bank Statement Converter | Version 2.7"
 )
