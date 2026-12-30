@@ -124,11 +124,20 @@ with st.sidebar:
 # 4. MAIN HEADER
 # ==================================================
 
-st.image(
-    "statementflow-brand.png",
-    use_container_width=True
+import os
+
+logo_path = os.path.join(
+    os.path.dirname(__file__),
+    "statementflow-brand.png"
 )
 
+if os.path.exists(logo_path):
+    st.image(
+        logo_path,
+        use_container_width=True
+    )
+else:
+    st.warning("Logo file not found. Please check the filename.")
 st.divider()
 
 # ==================================================
