@@ -1,6 +1,10 @@
 
 import os
+
 from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from backend.models import Base
 
 
 def get_database_engine():
@@ -33,3 +37,24 @@ def get_database_engine():
 
     return engine
 
+
+def get_database_session():
+
+    engine = get_database_engine()
+
+    SessionLocal = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine
+    )
+
+    return SessionLocal()
+
+
+def create_database_tables():
+
+    engine = get_database_engine()
+
+    Base.metadata.create_all(
+        bind=engine
+    )
