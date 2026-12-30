@@ -1,5 +1,6 @@
 
 import logging
+from datetime import datetime, timezone
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
@@ -7,7 +8,7 @@ from backend.security import verify_access_token
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
-from backend.models import User
+from backend.models import User, Usage
 from backend.schemas import UserLogin, TokenResponse
 from backend.database import get_database_session
 from backend.security import verify_password, create_access_token
@@ -236,6 +237,50 @@ def user_dashboard(
             },
             "account_status": "active",
             "subscription": "free"
+        }
+
+    finally:
+        db.close()
+
+@app.get("/usage")
+def get_user_usage(
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+):
+
+    user_id = verify_access_token(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_database_session()
+
+    try:
+        current_month = datetime.now(
+            timezone.utc
+        ).strftime("%Y-%m")
+
+        usage = db.query(Usage).filter(
+            Usage.user_id == user_id,
+            Usage.month == current_month
+        ).first()
+
+        conversion_count = (
+            usage.conversion_count if usage else 0
+        )
+
+        monthly_limit = 10
+
+        return {
+            "month": current_month,
+            "conversion_count": conversion_count,
+            "monthly_limit": monthly_limit,
+            "remaining": max(
+                0,
+                monthly_limit - conversion_count
+            )
         }
 
     finally:
