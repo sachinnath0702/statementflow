@@ -201,7 +201,58 @@ def clean_amount(value):
 
     except (ValueError, TypeError):
         return None
+# ==================================================
+# AUTOMATIC TRANSACTION CATEGORIZATION
+# ==================================================
 
+def categorize_transaction(description):
+
+    text = str(description).lower()
+
+    categories = {
+        "Salary & Income": [
+            "salary", "payroll", "wages", "income"
+        ],
+        "Food & Dining": [
+            "restaurant", "food", "grocery",
+            "supermarket", "cafe", "pizza"
+        ],
+        "Shopping": [
+            "amazon", "flipkart", "shopping",
+            "mall", "store", "purchase"
+        ],
+        "Bills & Utilities": [
+            "electricity", "water bill", "mobile bill",
+            "internet", "recharge", "gas bill"
+        ],
+        "Travel & Transport": [
+            "uber", "ola", "taxi", "fuel",
+            "petrol", "train", "bus", "flight"
+        ],
+        "Healthcare": [
+            "hospital", "medical", "pharmacy",
+            "doctor", "medicine", "clinic"
+        ],
+        "Education": [
+            "school", "college", "university",
+            "course", "books", "tuition"
+        ],
+        "Entertainment": [
+            "movie", "cinema", "netflix",
+            "spotify", "entertainment"
+        ],
+        "Bank Charges": [
+            "bank charge", "service charge",
+            "maintenance fee", "atm fee"
+        ]
+    }
+
+    for category, keywords in categories.items():
+
+        if any(keyword in text for keyword in keywords):
+            return category
+
+    return "Other"
 # ==================================================
 # 7. HEADER MAPPING
 # ==================================================
@@ -313,6 +364,7 @@ def extract_statement(pdf_file):
                     transactions.append({
                         "Date": str(date_value).strip(),
                         "Description": str(description or "").strip(),
+                        "Category": categorize_transaction(description),
                         "Debit": clean_amount(raw_debit),
                         "Credit": clean_amount(raw_credit),
                         "Balance": clean_amount(raw_balance),
