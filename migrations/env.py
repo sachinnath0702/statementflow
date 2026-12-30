@@ -9,10 +9,13 @@ from sqlalchemy import pool
 from alembic import context
 
 from backend.models import Base, User
-
+from alembic.script import ScriptDirectory
 
 config = context.config
+script = ScriptDirectory.from_config(config)
 
+print("ALEMBIC SCRIPT PATH:", script.dir)
+print("ALEMBIC HEADS:", script.get_heads())
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
