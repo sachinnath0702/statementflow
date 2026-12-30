@@ -1,6 +1,14 @@
 
 import logging
 
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+
+from backend.models import User
+from backend.schemas import UserRegister, UserPublic
+from backend.security import hash_password
+from backend.database import get_database_session
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -65,6 +73,54 @@ def database_health_check():
         logger.exception("Database connection failed")
 
         return {
+            
             "status": "disconnected",
             "message": "Database connection unavailable"
         }
+        
+@app.post(
+    "/register",
+    response_model=UserPublic,
+    status_code=status.HTTP_201_CREATED
+)
+def register_user(user_data: UserRegister):
+
+    db = get_database_session()
+
+    try:
+
+        existing_user = db.query(User).filter(
+            User.email == str(user_data.email)
+        ).first()
+
+        if existing_user:
+            raise HTTPException(
+                status_code=409,
+                detail="Email already registered"
+            )
+
+        new_user = User(
+            name=user_data.name,
+            email=str(user_data.email),
+            password_hash=hash_password(user_data.password)
+        )
+
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+
+        return new_user
+
+    except IntegrityError:
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered"
+        )
+
+    finally:
+
+        db.close()
+
