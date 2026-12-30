@@ -13,7 +13,7 @@ st.set_page_config(
 
 st.title("📊 StatementFlow")
 st.subheader("Bank statements, simplified.")
-st.write("Convert PDF statements into organized Excel and CSV files.")
+st.write("Convert PDF statements into organized Excel and CSV.")
 
 st.warning("Prototype only. Use fictional or redacted statements.")
 
@@ -73,21 +73,9 @@ def clean_amount(value):
     if value in ["", "-", "—", "–", "None", "nan"]:
         return None
 
-    negative = (
-        value.startswith("(") and value.endswith(")")
-    )
+    negative = value.startswith("(") and value.endswith(")")
 
     value = value.replace(",", "")
-    value = value.replace("$", "")
-    value = value.replace("₹", "")
-    value = value.replace("€", "")
-    value = value.replace("£", "")
-    value = value.replace("USD", "")
-    value = value.replace("INR", "")
-    value = value.replace(" ", "")
-    value = value.replace("(", "")
-    value = value.replace(")", "")
-
     value = re.sub(r"[^0-9.\-]", "", value)
 
     if not value:
@@ -118,12 +106,14 @@ def extract_tables(pdf_bytes):
             raise ValueError("Maximum 100 pages supported.")
 
         for page in pdf.pages:
+
             for table in page.extract_tables():
 
                 if not table:
                     continue
 
                 for row in table:
+
                     cleaned = [
                         str(cell).strip() if cell is not None else ""
                         for cell in row
@@ -136,7 +126,7 @@ def extract_tables(pdf_bytes):
 
 
 # -----------------------------
-# BUILD STANDARD DATA
+# BUILD DATAFRAME
 # -----------------------------
 
 def build_dataframe(rows):
@@ -174,7 +164,6 @@ def build_dataframe(rows):
         if not any(row):
             continue
 
-        # Skip repeated table headers.
         if "Date" in find_mapping(row):
             continue
 
@@ -187,9 +176,7 @@ def build_dataframe(rows):
 
             if column in mapping:
                 index = mapping[column]
-                record[column] = (
-                    row[index] if index < len(row) else ""
-                )
+                record[column] = row[index]
             else:
                 record[column] = ""
 
@@ -207,6 +194,56 @@ def build_dataframe(rows):
     }
 
     return df, detected
+
+
+# -----------------------------
+# BALANCE VALIDATION
+# -----------------------------
+
+def validate_statement(df):
+
+    result = df.copy()
+
+    for column in ["Debit", "Credit", "Balance"]:
+        result[column] = result[column].apply(clean_amount)
+
+    total_debit = result["Debit"].sum()
+    total_credit = result["Credit"].sum()
+
+    valid_balances = result["Balance"].dropna()
+
+    opening_balance = None
+    closing_balance = None
+    expected_balance = None
+    difference = None
+    status = "Unable to validate"
+
+    if len(valid_balances) >= 2:
+
+        opening_balance = float(valid_balances.iloc[0])
+        closing_balance = float(valid_balances.iloc[-1])
+
+        expected_balance = (
+            opening_balance - total_debit + total_credit
+        )
+
+        difference = closing_balance - expected_balance
+
+        if abs(difference) < 0.01:
+            status = "Balance matched"
+        else:
+            status = "Balance mismatch"
+
+    return {
+        "data": result,
+        "total_debit": total_debit,
+        "total_credit": total_credit,
+        "opening_balance": opening_balance,
+        "closing_balance": closing_balance,
+        "expected_balance": expected_balance,
+        "difference": difference,
+        "status": status
+    }
 
 
 # -----------------------------
@@ -238,12 +275,10 @@ if uploaded:
                     st.error("Unable to detect transaction table.")
                     st.stop()
 
-                # Convert monetary columns into numeric values.
-                for column in ["Debit", "Credit", "Balance"]:
+                validation = validate_statement(df)
 
-                    df[column] = df[column].apply(clean_amount)
-
-                st.session_state["statement_data"] = df
+                st.session_state["statement_data"] = validation["data"]
+                st.session_state["validation"] = validation
                 st.session_state["detected_columns"] = detected
 
         except Exception as error:
@@ -259,15 +294,64 @@ if uploaded:
 if "statement_data" in st.session_state:
 
     df = st.session_state["statement_data"]
+    validation = st.session_state["validation"]
 
     st.success("Statement processed successfully!")
 
-    st.metric("Transactions", len(df))
+    st.subheader("Transaction summary")
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Transactions", len(df))
+    c2.metric("Total Debit", f"{validation['total_debit']:,.2f}")
+    c3.metric("Total Credit", f"{validation['total_credit']:,.2f}")
+
+    st.subheader("Balance validation")
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.metric(
+            "Opening Balance",
+            f"{validation['opening_balance']:,.2f}"
+            if validation["opening_balance"] is not None
+            else "Unavailable"
+        )
+
+    with c2:
+        st.metric(
+            "Closing Balance",
+            f"{validation['closing_balance']:,.2f}"
+            if validation["closing_balance"] is not None
+            else "Unavailable"
+        )
+
+    if validation["expected_balance"] is not None:
+
+        st.write(
+            "Expected Closing Balance:",
+            f"{validation['expected_balance']:,.2f}"
+        )
+
+        st.write(
+            "Difference:",
+            f"{validation['difference']:,.2f}"
+        )
+
+        if validation["status"] == "Balance matched":
+            st.success("Balance matched successfully.")
+        else:
+            st.warning(
+                "Balance mismatch detected. Review the statement."
+            )
+
+    else:
+        st.info("Not enough balance values for validation.")
 
     st.subheader("Detected columns")
     st.json(st.session_state["detected_columns"])
 
-    st.subheader("Transaction data")
+    st.subheader("Review transactions")
 
     edited_df = st.data_editor(
         df,
@@ -276,18 +360,6 @@ if "statement_data" in st.session_state:
         num_rows="dynamic"
     )
 
-    # Validation summary
-    st.subheader("Amount validation")
-
-    for column in ["Debit", "Credit", "Balance"]:
-
-        valid_count = edited_df[column].notna().sum()
-
-        st.write(
-            f"**{column}:** {valid_count} numeric values found"
-        )
-
-    # Excel export
     excel_buffer = io.BytesIO()
 
     with pd.ExcelWriter(
@@ -301,16 +373,15 @@ if "statement_data" in st.session_state:
             sheet_name="Statement"
         )
 
-    # CSV export
     csv_data = edited_df.to_csv(
         index=False
     ).encode("utf-8-sig")
 
     st.subheader("Download files")
 
-    col1, col2 = st.columns(2)
+    c1, c2 = st.columns(2)
 
-    with col1:
+    with c1:
 
         st.download_button(
             "📗 Download Excel",
@@ -319,7 +390,7 @@ if "statement_data" in st.session_state:
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
 
-    with col2:
+    with c2:
 
         st.download_button(
             "📄 Download CSV",
@@ -329,6 +400,4 @@ if "statement_data" in st.session_state:
         )
 
 st.divider()
-
-st.caption("StatementFlow | Version 0.5 | Prototype")
- 
+st.caption("StatementFlow | Version 0.6 | Prototype")
