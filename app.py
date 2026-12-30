@@ -109,67 +109,40 @@ st.divider()
 # 5. BANK FORMAT DETECTION
 # ==================================================
 def detect_bank_format(pdf_file):
+    import pdfplumber
 
     bank_keywords = {
-        "State Bank of India (SBI)": [
-            "state bank of india",
-            "sbi bank",
-            "sbi.co.in"
-        ],
-        "HDFC Bank": [
-            "hdfc bank",
-            "hdfcbank.com"
-        ],
-        "ICICI Bank": [
-            "icici bank",
-            "icicibank.com"
-        ],
-        "Axis Bank": [
-            "axis bank",
-            "axisbank.com"
-        ],
-        "Punjab National Bank (PNB)": [
-            "punjab national bank",
-            "pnbindia.in"
-        ],
-        "Kotak Mahindra Bank": [
-            "kotak mahindra",
-            "kotak.com"
-        ],
-        "Bank of Baroda": [
-            "bank of baroda",
-            "bankofbaroda.in"
-        ],
-        "Canara Bank": [
-            "canara bank",
-            "canarabank.com"
-        ],
-        "Union Bank of India": [
-            "union bank of india",
-            "unionbankofindia.co.in"
-        ],
-        "IDFC FIRST Bank": [
-            "idfc first bank",
-            "idfcfirstbank.com"
-        ]
+        "State Bank of India": ["STATE BANK OF INDIA", "SBI"],
+        "HDFC Bank": ["HDFC BANK"],
+        "ICICI Bank": ["ICICI BANK"],
+        "Punjab National Bank": ["PUNJAB NATIONAL BANK", "PNB"],
+        "Axis Bank": ["AXIS BANK"],
+        "Bank of Baroda": ["BANK OF BARODA", "BOB"],
+        "Canara Bank": ["CANARA BANK"],
+        "Union Bank of India": ["UNION BANK OF INDIA"],
+        "Kotak Mahindra Bank": ["KOTAK MAHINDRA BANK", "KOTAK BANK"],
+        "IDFC FIRST Bank": ["IDFC FIRST BANK", "IDFC BANK"]
     }
 
-    pdf_file.seek(0)
-    all_text = ""
+    try:
+        with pdfplumber.open(pdf_file) as pdf:
+            text = ""
 
-    with pdfplumber.open(pdf_file) as pdf:
-        for page in pdf.pages[:3]:
-            all_text += " " + (page.extract_text() or "")
+            for page in pdf.pages[:3]:
+                page_text = page.extract_text()
 
-    text_lower = all_text.lower()
+                if page_text:
+                    text += page_text.upper() + "\n"
 
-    for bank_name, keywords in bank_keywords.items():
-        if any(keyword in text_lower for keyword in keywords):
-            pdf_file.seek(0)
-            return bank_name
+        for bank_name, keywords in bank_keywords.items():
+            for keyword in keywords:
+                if keyword in text:
+                    return bank_name
 
-    pdf_file.seek(0)
-    return "Generic Bank Statement"
+        return "Generic Bank Statement"
+
+    except Exception:
+        return "Generic Bank Statement"
 
 # ==================================================
 # 6. AMOUNT CLEANER
