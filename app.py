@@ -3,64 +3,63 @@ import streamlit as st
 import pdfplumber
 import pandas as pd
 import io
+import re
 
 st.set_page_config(
-    page_title="StatementFlow | PDF Converter",
+    page_title="StatementFlow",
     page_icon="📊",
     layout="wide"
 )
 
-st.markdown("""
-<style>
-.stApp {
-    background: #f5f7fb;
-}
-.block-container {
-    max-width: 1100px;
-    padding-top: 2.5rem;
-}
-.hero {
-    background: #142b43;
-    padding: 30px;
-    border-radius: 18px;
-    color: white;
-    margin-bottom: 25px;
-}
-.hero h1 {
-    color: white;
-    font-size: 38px;
-}
-.hero p {
-    color: #cbd9e6;
-    font-size: 16px;
-}
-.upload-card {
-    background: white;
-    padding: 22px;
-    border-radius: 15px;
-    border: 1px solid #e1e7ef;
-}
-</style>
-""", unsafe_allow_html=True)
+st.title("📊 StatementFlow")
+st.subheader("Bank statements, simplified.")
+st.write("Convert PDF bank statements into organized Excel and CSV files.")
 
-st.markdown("""
-<div class="hero">
-    <h1>📊 StatementFlow</h1>
-    <p>Bank statements, simplified.</p>
-    <p>Convert PDF statements into organized Excel and CSV files.</p>
-</div>
-""", unsafe_allow_html=True)
+st.info("Prototype: Use fictional or redacted statements only.")
 
-st.sidebar.title("StatementFlow")
-st.sidebar.caption("PDF Conversion Workspace")
-st.sidebar.markdown("---")
-st.sidebar.info("Upload a PDF, review the extracted table and export.")
+def clean_name(name):
+    name = str(name).lower().strip()
+    name = re.sub(r"[^a-z0-9 ]", "", name)
+    return name
 
-st.subheader("Convert your statement")
-st.write("Upload a text-based PDF bank statement to get started.")
+def detect_columns(columns):
+    patterns = {
+        "Date": ["date", "transaction date", "txn date", "value date"],
+        "Description": ["description", "narration", "details", "particulars", "transaction details"],
+        "Debit": ["debit", "withdrawal", "withdrawals", "dr", "amount debited"],
+        "Credit": ["credit", "deposit", "deposits", "cr", "amount credited"],
+        "Balance": ["balance", "closing balance", "running balance"]
+    }
+
+    mapping = {}
+
+    for original in columns:
+        cleaned = clean_name(original)
+
+        for standard, names in patterns.items():
+            if cleaned in names and standard not in mapping:
+                mapping[standard] = original
+
+    return mapping
+
+def standardize_data(df):
+    mapping = detect_columns(df.columns)
+
+    if "Date" not in mapping or "Description" not in mapping:
+        return None, mapping
+
+    result = pd.DataFrame()
+
+    for column in ["Date", "Description", "Debit", "Credit", "Balance"]:
+        if column in mapping:
+            result[column] = df[mapping[column]]
+        else:
+            result[column] = ""
+
+    return result, mapping
 
 uploaded = st.file_uploader(
-    "Choose your PDF statement",
+    "Upload your bank statement PDF",
     type=["pdf"]
 )
 
@@ -72,76 +71,76 @@ if uploaded:
     if st.button("Convert Statement", type="primary"):
 
         try:
-            with st.spinner("Extracting PDF tables..."):
+            extracted_rows = []
 
-                tables_found = []
+            with pdfplumber.open(
+                io.BytesIO(uploaded.getvalue())
+            ) as pdf:
 
-                with pdfplumber.open(
-                    io.BytesIO(uploaded.getvalue())
-                ) as pdf:
-
-                    if len(pdf.pages) > 100:
-                        st.error("Maximum supported length is 100 pages.")
-                        st.stop()
-
-                    for page in pdf.pages:
-                        for table in page.extract_tables():
-                            if table:
-                                tables_found.append(table)
-
-                if not tables_found:
-                    st.warning(
-                        "No tables detected. This PDF may be scanned "
-                        "or use an unsupported layout."
-                    )
+                if len(pdf.pages) > 100:
+                    st.error("Maximum 100 pages supported.")
                     st.stop()
 
-                rows = []
+                for page in pdf.pages:
+                    tables = page.extract_tables()
 
-                for table in tables_found:
-                    for row in table:
-                        if row and any(
-                            str(cell).strip()
-                            for cell in row if cell is not None
-                        ):
-                            rows.append(row)
+                    for table in tables:
+                        for row in table:
+                            if row and any(
+                                cell is not None and str(cell).strip()
+                                for cell in row
+                            ):
+                                extracted_rows.append(row)
 
-                width = max(len(row) for row in rows)
+            if not extracted_rows:
+                st.error("No tables found in this PDF.")
+                st.stop()
 
-                rows = [
-                    list(row) + [None] * (width - len(row))
-                    for row in rows
-                ]
+            width = max(len(row) for row in extracted_rows)
 
-                df = pd.DataFrame(rows)
+            extracted_rows = [
+                list(row) + [None] * (width - len(row))
+                for row in extracted_rows
+            ]
 
-                # Use the first extracted row as column headings.
-                headers = [
-                    str(x).strip() if x else f"Column {i+1}"
-                    for i, x in enumerate(df.iloc[0])
-                ]
+            raw_df = pd.DataFrame(extracted_rows)
 
-                df = df.iloc[1:].copy()
-                df.columns = headers
-                df = df.reset_index(drop=True)
+            headers = [
+                str(x).strip() if x else f"Column {i+1}"
+                for i, x in enumerate(raw_df.iloc[0])
+            ]
 
-                st.session_state["statement_data"] = df
+            raw_df = raw_df.iloc[1:].copy()
+            raw_df.columns = headers
+            raw_df = raw_df.reset_index(drop=True)
 
-        except Exception:
-            st.error(
-                "Unable to process this PDF. Try another text-based PDF."
-            )
+            standardized, mapping = standardize_data(raw_df)
+
+            if standardized is None:
+                st.error(
+                    "Date and Description columns could not be detected. "
+                    "This PDF layout may not be supported yet."
+                )
+                st.write("Detected headings:", list(raw_df.columns))
+                st.stop()
+
+            st.session_state["statement_data"] = standardized
+            st.session_state["column_mapping"] = mapping
+
+        except Exception as e:
+            st.error("Unable to process this PDF.")
+            st.caption(str(e))
 
 if "statement_data" in st.session_state:
 
     df = st.session_state["statement_data"]
 
-    st.success("PDF extraction completed!")
+    st.success("Statement extracted successfully!")
 
-    col1, col2 = st.columns(2)
+    st.metric("Extracted transactions", len(df))
 
-    col1.metric("Extracted rows", len(df))
-    col2.metric("Detected columns", len(df.columns))
+    st.subheader("Detected column mapping")
+    st.json(st.session_state["column_mapping"])
 
     st.subheader("Review your transactions")
 
@@ -168,30 +167,25 @@ if "statement_data" in st.session_state:
         index=False
     ).encode("utf-8-sig")
 
-    st.subheader("Download your files")
+    st.subheader("Download files")
 
-    c1, c2 = st.columns(2)
+    col1, col2 = st.columns(2)
 
-    with c1:
+    with col1:
         st.download_button(
             "📗 Download Excel",
             data=excel_buffer.getvalue(),
             file_name="StatementFlow.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
 
-    with c2:
+    with col2:
         st.download_button(
             "📄 Download CSV",
             data=csv_data,
             file_name="StatementFlow.csv",
-            mime="text/csv",
-            use_container_width=True
+            mime="text/csv"
         )
 
 st.divider()
-
-st.caption(
-    "© StatementFlow | PDF to Excel Converter | Prototype"
-)
+st.caption("StatementFlow | Prototype Version")
