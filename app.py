@@ -597,7 +597,6 @@ if "result_df" in st.session_state:
         st.success(f"Detected bank: {bank_name}")
 
     # FINANCIAL OVERVIEW
-    # FINANCIAL OVERVIEW
 
     st.divider()
 
@@ -772,15 +771,87 @@ if "result_df" in st.session_state:
         unsafe_allow_html=True
     )
 
+    
+    # SMART SEARCH AND FILTERS
+
+    st.subheader("🔎 Smart Search & Filters")
+
     search_text = st.text_input(
         "Search transactions",
         placeholder="Search date or description..."
     )
 
-    status_filter = st.selectbox(
-        "Filter transactions",
-        ["All", "Valid", "Error", "Warning"]
+    f1, f2 = st.columns(2)
+
+    with f1:
+        category_options = ["All"] + sorted(
+            df["Category"].dropna().astype(str).unique().tolist()
+        )
+
+        category_filter = st.selectbox(
+            "Filter by Category",
+            category_options
+        )
+
+    with f2:
+        status_filter = st.selectbox(
+            "Filter by Status",
+            ["All", "Valid", "Error", "Warning"]
+        )
+
+    # DATE RANGE
+
+    date_values = pd.to_datetime(
+        df["Date"],
+        errors="coerce",
+        dayfirst=True
+    ).dropna()
+
+    if not date_values.empty:
+
+        min_date = date_values.min().date()
+        max_date = date_values.max().date()
+
+        selected_dates = st.date_input(
+            "📅 Select Date Range",
+            value=(min_date, max_date)
+        )
+
+    else:
+        selected_dates = None
+        st.info("Date filter unavailable for these transactions.")
+
+    # AMOUNT RANGE
+
+    amount_values = pd.concat([
+        df["Debit"].abs(),
+        df["Credit"].abs()
+    ]).dropna()
+
+    highest_amount = (
+        float(amount_values.max())
+        if not amount_values.empty else 0.0
     )
+
+    a1, a2 = st.columns(2)
+
+    with a1:
+        min_amount = st.number_input(
+            "Minimum Amount",
+            min_value=0.0,
+            value=0.0,
+            step=100.0
+        )
+
+    with a2:
+        max_amount = st.number_input(
+            "Maximum Amount",
+            min_value=0.0,
+            value=max(1000000.0, highest_amount),
+            step=100.0
+        )
+
+    # APPLY FILTERS
 
     filtered_df = df.copy()
 
@@ -802,10 +873,52 @@ if "result_df" in st.session_state:
 
         filtered_df = filtered_df[search_mask]
 
+    if category_filter != "All":
+
+        filtered_df = filtered_df[
+            filtered_df["Category"] == category_filter
+        ]
+
     if status_filter != "All":
+
         filtered_df = filtered_df[
             filtered_df["Status"] == status_filter
         ]
+
+    if (
+        selected_dates is not None
+        and isinstance(selected_dates, (tuple, list))
+        and len(selected_dates) == 2
+    ):
+
+        parsed_filtered_dates = pd.to_datetime(
+            filtered_df["Date"],
+            errors="coerce",
+            dayfirst=True
+        )
+
+        filtered_df = filtered_df[
+            parsed_filtered_dates.dt.date.between(
+                selected_dates[0],
+                selected_dates[1]
+            )
+        ]
+
+    if max_amount < min_amount:
+
+        st.warning("Maximum amount must be greater than minimum amount.")
+
+    else:
+
+        transaction_amounts = filtered_df[
+            ["Debit", "Credit"]
+        ].fillna(0).abs().max(axis=1)
+
+        filtered_df = filtered_df[
+            (transaction_amounts >= min_amount)
+            & (transaction_amounts <= max_amount)
+        ]
+
 
     st.caption(
         f"Showing {len(filtered_df)} of {len(df)} transactions"
