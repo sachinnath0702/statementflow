@@ -23,18 +23,46 @@ st.markdown("""
 <style>
 
 .stApp {
-    background-color: #f6f8fc;
+    background-color: #f4f7fb;
 }
 
 .main-title {
-    font-size: 32px;
-    font-weight: 800;
+    font-size: 36px;
+    font-weight: 850;
     color: #172554;
+    letter-spacing: -1px;
 }
 
 .subtitle {
     color: #64748b;
     font-size: 15px;
+    margin-top: 5px;
+}
+
+.brand-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #172554, #2563eb);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 30px;
+    font-weight: 800;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.20);
+}
+
+.sidebar-brand {
+    font-size: 23px;
+    font-weight: 850;
+    color: #172554;
+    margin-top: 8px;
+}
+
+.sidebar-subtitle {
+    font-size: 12px;
+    color: #64748b;
 }
 
 .section-title {
@@ -53,40 +81,77 @@ div[data-testid="stMetric"] {
 </style>
 """, unsafe_allow_html=True)
 
+
 # ==================================================
 # 3. SIDEBAR BRANDING
 # ==================================================
 
 with st.sidebar:
 
-    st.markdown("## 📄 StatementFlow")
-
-    st.caption("Smart PDF Statement Converter")
+    st.markdown(
+        """
+        <div style="text-align:center; padding:15px 0;">
+            <div class="brand-logo"
+                 style="margin:auto;">
+                SF
+            </div>
+            <div class="sidebar-brand">
+                StatementFlow
+            </div>
+            <div class="sidebar-subtitle">
+                SMART STATEMENT CONVERTER
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     st.divider()
 
     st.info(
         "Convert PDF bank statements "
-        "into Excel and CSV reports."
+        "into clean Excel and CSV reports."
     )
 
+    st.divider()
+
     st.caption("Version 2.7")
+    st.caption("Smart • Simple • Reliable")
+
 
 # ==================================================
 # 4. MAIN HEADER
 # ==================================================
 
-st.markdown(
-    '<div class="main-title">StatementFlow</div>',
-    unsafe_allow_html=True
+header_col1, header_col2 = st.columns(
+    [1, 8],
+    vertical_alignment="center"
 )
 
-st.markdown(
-    '<div class="subtitle">'
-    'Convert PDF statements into clean reports.'
-    '</div>',
-    unsafe_allow_html=True
-)
+with header_col1:
+
+    st.markdown(
+        """
+        <div class="brand-logo">
+            SF
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+with header_col2:
+
+    st.markdown(
+        '<div class="main-title">StatementFlow</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="subtitle">'
+        'Your smart PDF bank statement converter'
+        '</div>',
+        unsafe_allow_html=True
+    )
 
 st.divider()
 
@@ -149,37 +214,48 @@ BANK_KEYWORDS = {
 }
 
 
+
 def detect_bank_format(pdf_file):
 
     text = ""
 
-    pdf_file.seek(0)
+    try:
 
-    with pdfplumber.open(pdf_file) as pdf:
+        pdf_file.seek(0)
 
-        for page in pdf.pages[:3]:
+        with pdfplumber.open(pdf_file) as pdf:
 
-            text += page.extract_text() or ""
+            for page in pdf.pages[:5]:
 
-    pdf_file.seek(0)
+                page_text = page.extract_text() or ""
 
-    text = text.upper()
+                text += " " + page_text
 
-    for bank, keywords in BANK_KEYWORDS.items():
+        pdf_file.seek(0)
 
-        for keyword in keywords:
+        text = text.upper()
 
-            pattern = (
-                r"(?<![A-Z0-9])"
-                + re.escape(keyword)
-                + r"(?![A-Z0-9])"
-            )
+        for bank, keywords in BANK_KEYWORDS.items():
 
-            if re.search(pattern, text):
+            for keyword in keywords:
 
-                return bank
+                pattern = (
+                    r"(?<![A-Z0-9])"
+                    + re.escape(keyword)
+                    + r"(?![A-Z0-9])"
+                )
 
-    return "Generic Bank Statement"
+                if re.search(pattern, text):
+
+                    return bank
+
+        return "Generic Bank Statement"
+
+    except Exception:
+
+        pdf_file.seek(0)
+
+        return "Unable to detect bank"
 
 
 # ==================================================
