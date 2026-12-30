@@ -1,0 +1,6 @@
+
+# StatementFlow Database Migrations
+
+This directory contains Alembic database migration scripts.
+
+Migration files track changes to the database schema.
