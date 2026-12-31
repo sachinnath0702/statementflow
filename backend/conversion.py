@@ -327,16 +327,49 @@ def extract_statement(
 
         rows = candidate["rows"]
 
-        if candidate_index == selected_candidate and manual_mapping:
+                if candidate_index == selected_candidate and manual_mapping:
+
+            if not isinstance(manual_mapping, dict):
+                raise ValueError("Invalid manual column mapping.")
+
+            allowed_fields = {
+                "Date",
+                "Description",
+                "Debit",
+                "Credit",
+                "Balance"
+            }
+
+            if not {"Date", "Description"}.issubset(manual_mapping):
+                raise ValueError(
+                    "Date and Description mappings are required."
+                )
+
+            if not set(manual_mapping).issubset(allowed_fields):
+                raise ValueError("Unknown column mapping field.")
 
             current_header = min(
                 max(0, header_row),
                 len(rows) - 1
             )
 
-            mapping = manual_mapping.copy()
-            start_row = current_header + 1
+            mapping = {}
 
+            for field, index in manual_mapping.items():
+
+                if (
+                    isinstance(index, bool)
+                    or not isinstance(index, int)
+                    or index < 0
+                    or index >= len(rows[current_header])
+                ):
+                    raise ValueError(
+                        f"Invalid column index for {field}."
+                    )
+
+                mapping[field] = index
+
+            start_row = current_header + 1
         else:
 
             mapping = None
