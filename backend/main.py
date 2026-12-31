@@ -323,8 +323,7 @@ async def upload_pdf(
             status_code=400,
             detail="Only PDF files are allowed"
         )
-
-        try:
+    try:
 
         MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -338,8 +337,8 @@ async def upload_pdf(
 
         if len(pdf_bytes) > MAX_FILE_SIZE:
             raise HTTPException(
-              status_code=413,
-              detail="PDF file is too large. Maximum size is 5 MB."
+                status_code=413,
+                detail="PDF file is too large. Maximum size is 5 MB."
             )
 
         df, summary = extract_statement(
