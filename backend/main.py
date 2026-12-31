@@ -4,9 +4,12 @@ from io import BytesIO
 from datetime import datetime, timezone
 
 import pandas as pd
-
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 from fastapi import (
     FastAPI,
+    Request,
     UploadFile,
     File,
     Depends,
@@ -52,7 +55,13 @@ app = FastAPI(
     description="StatementFlow Backend API",
     version="1.0.0"
 )
+limiter = Limiter(key_func=get_remote_address)
 
+app.state.limiter = limiter
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -111,7 +120,8 @@ def database_health_check():
     response_model=UserPublic,
     status_code=status.HTTP_201_CREATED
 )
-def register_user(user_data: UserRegister):
+@limiter.limit("5/minute")
+def register_user(request: Request, user_data: UserRegister):
 
     db = get_database_session()
 
@@ -155,8 +165,8 @@ def register_user(user_data: UserRegister):
     "/login",
     response_model=TokenResponse
 )
-def login_user(user_data: UserLogin):
-
+@limiter.limit("5/minute")
+def login_user(request: Request, user_data: UserLogin):
     db = get_database_session()
 
     try:
