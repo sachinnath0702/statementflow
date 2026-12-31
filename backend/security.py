@@ -44,7 +44,7 @@ def create_access_token(user_id: int) -> str:
         "jti": str(uuid.uuid4()),
         "exp": expire
     }
-
+print("NEW JWT JTI:", payload["jti"])
     return jwt.encode(
         payload,
         JWT_SECRET_KEY,
