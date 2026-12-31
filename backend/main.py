@@ -1,36 +1,48 @@
 
 import logging
-import pandas as pd
-from sqlalchemy.dialects.postgresql import insert
-from fastapi import UploadFile, File
-from backend.conversion import extract_pdf_text, extract_statement
 from io import BytesIO
 from datetime import datetime, timezone
-from fastapi import Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-from backend.security import verify_access_token
-from fastapi import HTTPException, status
-from sqlalchemy.exc import IntegrityError
+import pandas as pd
 
-from backend.models import User, Usage
-from backend.schemas import UserLogin, TokenResponse
-from backend.database import get_database_session
-from backend.security import verify_password, create_access_token
-from fastapi import HTTPException, status
-from sqlalchemy.exc import IntegrityError
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    Depends,
+    HTTPException,
+    status
+)
 
-from backend.models import User
-from backend.schemas import UserRegister, UserPublic
-from backend.security import hash_password
-from backend.database import get_database_session
-
-from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from fastapi.security import (
+    HTTPBearer,
+    HTTPAuthorizationCredentials
+)
+
 from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
-from backend.database import get_database_engine
-
+from backend.conversion import extract_statement
+from backend.models import User, Usage
+from backend.schemas import (
+    UserRegister,
+    UserPublic,
+    UserLogin,
+    TokenResponse
+)
+from backend.database import (
+    get_database_session,
+    get_database_engine
+)
+from backend.security import (
+    verify_access_token,
+    verify_password,
+    create_access_token,
+    hash_password
+)
 
 logger = logging.getLogger(__name__)
 
@@ -312,9 +324,11 @@ async def upload_pdf(
             detail="Only PDF files are allowed"
         )
 
-    try:
+        try:
 
-        pdf_bytes = await file.read()
+        MAX_FILE_SIZE = 5 * 1024 * 1024
+
+        pdf_bytes = await file.read(MAX_FILE_SIZE + 1)
 
         if not pdf_bytes:
             raise HTTPException(
@@ -322,10 +336,10 @@ async def upload_pdf(
                 detail="Empty PDF file"
             )
 
-        if len(pdf_bytes) > 5 * 1024 * 1024:
+        if len(pdf_bytes) > MAX_FILE_SIZE:
             raise HTTPException(
-                status_code=413,
-                detail="PDF file is too large. Maximum size is 5 MB."
+              status_code=413,
+              detail="PDF file is too large. Maximum size is 5 MB."
             )
 
         df, summary = extract_statement(
