@@ -2,7 +2,7 @@
 import re
 import pdfplumber
 import pandas as pd
-
+from pdfminer.pdfparser import PDFSyntaxError
 from io import BytesIO
 
 
@@ -97,69 +97,73 @@ def get_table_candidates(pdf_file):
 
     total_rows = 0
 
-    with pdfplumber.open(pdf_file) as pdf:
+    try:
+        with pdfplumber.open(pdf_file) as pdf:
 
-        if len(pdf.pages) > MAX_PAGES:
-            raise ValueError(
-                "PDF exceeds maximum allowed pages (50)."
-            )
+            if len(pdf.pages) > MAX_PAGES:
+                raise ValueError(
+                    "PDF exceeds maximum allowed pages (50)."
+                )
 
-        for page_number, page in enumerate(pdf.pages):
+            for page_number, page in enumerate(pdf.pages):
 
-            tables = page.extract_tables()
+                tables = page.extract_tables()
 
-            if not tables:
-                continue
-
-            for table in tables:
-
-                if not table:
+                if not tables:
                     continue
 
-                cleaned_rows = []
+                for table in tables:
 
-                for row in table:
+                    if not table:
+                        continue
 
-                    if len(row) > MAX_COLUMNS:
-                        raise ValueError(
-                            "PDF table has too many columns."
-                        )
+                    cleaned_rows = []
 
-                    cleaned_row = []
+                    for row in table:
 
-                    for cell in row:
-
-                        value = (
-                            str(cell).strip()
-                            if cell is not None
-                            else ""
-                        )
-
-                        if len(value) > MAX_CELL_LENGTH:
+                        if len(row) > MAX_COLUMNS:
                             raise ValueError(
-                                "PDF contains an excessively long cell."
+                                "PDF table has too many columns."
                             )
 
-                        cleaned_row.append(value)
+                        cleaned_row = []
 
-                    if any(cleaned_row):
+                        for cell in row:
 
-                        total_rows += 1
-
-                        if total_rows > MAX_ROWS:
-                            raise ValueError(
-                                "PDF contains too many table rows."
+                            value = (
+                                str(cell).strip()
+                                if cell is not None
+                                else ""
                             )
 
-                        cleaned_rows.append(cleaned_row)
+                            if len(value) > MAX_CELL_LENGTH:
+                                raise ValueError(
+                                    "PDF contains an excessively long cell."
+                                )
 
-                if cleaned_rows:
+                            cleaned_row.append(value)
 
-                    candidates.append({
-                        "page": page_number + 1,
-                        "table": table,
-                        "rows": cleaned_rows
-                    })
+                        if any(cleaned_row):
+
+                            total_rows += 1
+
+                            if total_rows > MAX_ROWS:
+                                raise ValueError(
+                                    "PDF contains too many table rows."
+                                )
+
+                            cleaned_rows.append(cleaned_row)
+
+                    if cleaned_rows:
+
+                        candidates.append({
+                            "page": page_number + 1,
+                            "table": table,
+                            "rows": cleaned_rows
+                        })
+
+    except PDFSyntaxError:
+        raise ValueError("Invalid or corrupted PDF document.")
 
     return candidates
 
