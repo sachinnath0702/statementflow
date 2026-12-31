@@ -362,7 +362,6 @@ def user_dashboard(
 def get_user_usage(
     user_id: int = Depends(get_authenticated_user_id)
 ):
-
     db = get_database_session()
 
     try:
@@ -390,6 +389,9 @@ def get_user_usage(
                 monthly_limit - conversion_count
             )
         }
+
+    finally:
+        db.close()
 
     @app.post("/upload-pdf")
     async def upload_pdf(
