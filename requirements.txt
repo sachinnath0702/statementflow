@@ -15,4 +15,4 @@ pwdlib[argon2]
 PyJWT
 email-validator
 python-multipart
-slowapi
+slowapi==0.1.9
