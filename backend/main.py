@@ -26,7 +26,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from backend.conversion import extract_statement
-from backend.models import User, Usage
+from backend.models import User, Usage, RevokedToken
 from backend.schemas import (
     UserRegister,
     UserPublic,
@@ -37,13 +37,14 @@ from backend.database import (
     get_database_session,
     get_database_engine
 )
+
 from backend.security import (
+    decode_access_token,
     verify_access_token,
     verify_password,
     create_access_token,
     hash_password
 )
-
 logger = logging.getLogger(__name__)
 
 
@@ -186,20 +187,59 @@ def login_user(user_data: UserLogin):
         db.close()
 
 auth_scheme = HTTPBearer()
-
-
-@app.get("/me", response_model=UserPublic)
-def get_current_user(
+def get_authenticated_user_id(
     credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
 ):
 
-    user_id = verify_access_token(credentials.credentials)
+    payload = decode_access_token(
+        credentials.credentials
+    )
 
-    if user_id is None:
+    if payload is None:
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token"
         )
+
+    user_id = payload.get("sub")
+    token_jti = payload.get("jti")
+
+    if not user_id or not token_jti:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    try:
+        user_id = int(user_id)
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    db = get_database_session()
+
+    try:
+        revoked = db.query(RevokedToken).filter(
+            RevokedToken.token_jti == token_jti
+        ).first()
+
+        if revoked:
+            raise HTTPException(
+                status_code=401,
+                detail="Token has been revoked. Please login again."
+            )
+
+        return user_id
+
+    finally:
+        db.close()
+
+@app.get("/me", response_model=UserPublic)
+def get_current_user(
+    user_id: int = Depends(get_authenticated_user_id)
+):
 
     db = get_database_session()
 
