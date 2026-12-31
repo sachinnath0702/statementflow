@@ -340,7 +340,11 @@ async def upload_pdf(
                 status_code=413,
                 detail="PDF file is too large. Maximum size is 5 MB."
             )
-
+        if not pdf_bytes.startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid PDF file."
+           )
         df, summary = extract_statement(
             BytesIO(pdf_bytes)
         )
