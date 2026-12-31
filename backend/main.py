@@ -393,10 +393,10 @@ def get_user_usage(
     finally:
         db.close()
 
-    @app.post("/upload-pdf")
-    async def upload_pdf(
-        file: UploadFile = File(...),
-        user_id: int = Depends(get_authenticated_user_id)
+@app.post("/upload-pdf")
+async def upload_pdf(
+    file: UploadFile = File(...),
+    user_id: int = Depends(get_authenticated_user_id)
 ):
     try:
         if file.content_type != "application/pdf":
