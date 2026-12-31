@@ -40,7 +40,6 @@ from backend.database import (
 
 from backend.security import (
     decode_access_token,
-    verify_access_token,
     verify_password,
     create_access_token,
     hash_password
@@ -388,14 +387,6 @@ async def upload_pdf(
     file: UploadFile = File(...),
     user_id: int = Depends(get_authenticated_user_id)
 ):
-
-    user_id = verify_access_token(credentials.credentials)
-
-    if user_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
 
     if file.content_type != "application/pdf":
         raise HTTPException(
