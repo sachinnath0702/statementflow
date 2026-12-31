@@ -213,19 +213,10 @@ def clean_amount(value):
     if text in ["", "-", "—", "NA", "N/A"]:
         return None
 
-    negative = (
-        text.startswith("(")
-        and text.endswith(")")
-    )
+    negative = text.startswith("(") and text.endswith(")")
 
     text = text.replace(",", "")
-
-    text = re.sub(
-        r"[₹$€£]",
-        "",
-        text
-    )
-
+    text = re.sub(r"[₹$€£]", "", text)
     text = text.replace("(", "")
     text = text.replace(")", "")
 
@@ -236,16 +227,22 @@ def clean_amount(value):
     ).strip()
 
     try:
-
         number = float(text)
+
+        if not pd.notna(number):
+            return None
+
+        import math
+
+        if not math.isfinite(number):
+            return None
 
         if negative:
             return -abs(number)
 
         return number
 
-    except (ValueError, TypeError):
-
+    except (ValueError, TypeError, OverflowError):
         return None
 
 
