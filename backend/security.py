@@ -65,18 +65,30 @@ def decode_access_token(token: str):
         return None
 
 
-def verify_access_token(token: str):
+def decode_access_token(token: str):
 
-    payload = decode_access_token(token)
+    try:
+        return jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM]
+        )
 
-    if payload is None:
+    except jwt.ExpiredSignatureError:
+        print("JWT ERROR: Token expired")
         return None
 
-    user_id = payload.get("sub")
-
-    if user_id is None:
+    except jwt.InvalidSignatureError:
+        print("JWT ERROR: Signature mismatch")
         return None
 
+    except jwt.InvalidTokenError:
+        print("JWT ERROR: Invalid token format")
+        return None
+
+    except (ValueError, TypeError):
+        print("JWT ERROR: Invalid token data")
+        return None
     try:
         return int(user_id)
 
