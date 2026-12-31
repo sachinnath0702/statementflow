@@ -358,10 +358,12 @@ async def upload_pdf(
 
     except Exception:
 
-        raise HTTPException(
-            status_code=422,
-            detail="Unable to process this PDF."
-        )
+    logger.exception("PDF processing failed")
+
+    raise HTTPException(
+        status_code=422,
+        detail="Unable to process this PDF."
+    )
 
     finally:
         await file.close()
