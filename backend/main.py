@@ -116,9 +116,10 @@ def register_user(user_data: UserRegister):
     db = get_database_session()
 
     try:
+        normalized_email = str(user_data.email).strip().lower()
 
         existing_user = db.query(User).filter(
-            User.email == str(user_data.email)
+            User.email == normalized_email
         ).first()
 
         if existing_user:
@@ -128,8 +129,8 @@ def register_user(user_data: UserRegister):
             )
 
         new_user = User(
-            name=user_data.name,
-            email=str(user_data.email),
+            name=user_data.name.strip(),
+            email=normalized_email,
             password_hash=hash_password(user_data.password)
         )
 
@@ -140,13 +141,16 @@ def register_user(user_data: UserRegister):
         return new_user
 
     except IntegrityError:
-
         db.rollback()
 
         raise HTTPException(
             status_code=409,
             detail="Email already registered"
         )
+
+    finally:
+        db.close()
+
 @app.post(
     "/login",
     response_model=TokenResponse
@@ -157,7 +161,7 @@ def login_user(user_data: UserLogin):
 
     try:
         user = db.query(User).filter(
-            User.email == str(user_data.email)
+            User.email == str(user_data.email).strip().lower()
         ).first()
 
         if not user or not verify_password(
