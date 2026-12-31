@@ -15,7 +15,7 @@ if not JWT_SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is missing")
 
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 1
+ACCESS_TOKEN_EXPIRE_MINUTES = 15
 
 
 def hash_password(password: str) -> str:
