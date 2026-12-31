@@ -443,13 +443,15 @@ def extract_statement(
         else None
     ),
 
-    "total_debit": float(
-        df["Debit"].fillna(0).sum()
-    ),
+    "total_debit": round(
+    float(df["Debit"].fillna(0).sum()),
+    2
+    )
 
-    "total_credit": float(
-        df["Credit"].fillna(0).sum()
-    ),
+    "total_credit": round(
+    float(df["Credit"].fillna(0).sum()),
+    2
+    )
 
     "closing_balance": (
         float(closing_balance)
