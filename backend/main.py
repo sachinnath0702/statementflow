@@ -391,21 +391,17 @@ def get_user_usage(
             )
         }
 
-    finally:
-        db.close()
-
-@app.post("/upload-pdf")
-async def upload_pdf(
-    file: UploadFile = File(...),
-    user_id: int = Depends(get_authenticated_user_id)
+    @app.post("/upload-pdf")
+    async def upload_pdf(
+        file: UploadFile = File(...),
+        user_id: int = Depends(get_authenticated_user_id)
 ):
-
-    if file.content_type != "application/pdf":
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
     try:
+        if file.content_type != "application/pdf":
+            raise HTTPException(
+                status_code=400,
+                detail="Only PDF files are allowed"
+            )
 
         MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -422,14 +418,19 @@ async def upload_pdf(
                 status_code=413,
                 detail="PDF file is too large. Maximum size is 5 MB."
             )
+
         if not pdf_bytes.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid PDF file."
-           )
+            )
+
         df, summary = extract_statement(
             BytesIO(pdf_bytes)
         )
+
+        if "Date" not in df.columns:
+            raise ValueError("Required Date column is missing.")
 
         df["Date"] = df["Date"].dt.strftime("%Y-%m-%d")
 
@@ -438,9 +439,8 @@ async def upload_pdf(
             None
         )
 
-        transactions = df.to_dict(
-            orient="records"
-        )
+        transactions = df.to_dict(orient="records")
+
         db = get_database_session()
 
         try:
@@ -489,6 +489,7 @@ async def upload_pdf(
 
         finally:
             db.close()
+
         return {
             "message": "Transactions extracted successfully",
             "status": "processed",
@@ -508,6 +509,7 @@ async def upload_pdf(
 
     except Exception:
         logger.exception("PDF processing failed")
+
         raise HTTPException(
             status_code=500,
             detail="An internal server error occurred."
@@ -515,3 +517,5 @@ async def upload_pdf(
 
     finally:
         await file.close()
+        
+
