@@ -352,14 +352,6 @@ def get_user_usage(
     user_id: int = Depends(get_authenticated_user_id)
 ):
 
-    user_id = verify_access_token(credentials.credentials)
-
-    if user_id is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
-
     db = get_database_session()
 
     try:
@@ -390,7 +382,6 @@ def get_user_usage(
 
     finally:
         db.close()
-
 
 @app.post("/upload-pdf")
 async def upload_pdf(
