@@ -272,32 +272,30 @@ def logout_user(
             detail="Invalid token"
         )
 
-    
-            db = get_database_session()
+    db = get_database_session()
 
-try:
-    db.query(RevokedToken).filter(
-        RevokedToken.expires_at <= datetime.now(timezone.utc)
-    ).delete(synchronize_session=False)
+    try:
+        db.query(RevokedToken).filter(
+            RevokedToken.expires_at <= datetime.now(timezone.utc)
+        ).delete(synchronize_session=False)
 
-    revoked_token = RevokedToken(
-        token_jti=token_jti,
-        expires_at=datetime.fromtimestamp(
-            token_exp,
-            timezone.utc
+        revoked_token = RevokedToken(
+            token_jti=token_jti,
+            expires_at=datetime.fromtimestamp(
+                token_exp,
+                timezone.utc
+            )
         )
-    )
 
-    db.add(revoked_token)
-    db.commit()
+        db.add(revoked_token)
+        db.commit()
 
-    return {
-        "message": "Successfully logged out"
-    }
+        return {
+            "message": "Successfully logged out"
+        }
 
-finally:
-    db.close()
-
+    finally:
+        db.close()
 @app.get("/me", response_model=UserPublic)
 def get_current_user(
     user_id: int = Depends(get_authenticated_user_id)
