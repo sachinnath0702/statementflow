@@ -236,10 +236,64 @@ def get_authenticated_user_id(
     finally:
         db.close()
 
+@app.post("/logout")
+def logout_user(
+    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme),
+    user_id: int = Depends(get_authenticated_user_id)
+):
+
+    payload = decode_access_token(
+        credentials.credentials
+    )
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    token_jti = payload.get("jti")
+    token_exp = payload.get("exp")
+
+    if not token_jti or not token_exp:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    db = get_database_session()
+
+    try:
+        revoked_token = RevokedToken(
+            token_jti=token_jti,
+            expires_at=datetime.fromtimestamp(
+                token_exp,
+                timezone.utc
+            )
+        )
+
+        db.add(revoked_token)
+        db.commit()
+
+        return {
+            "message": "Successfully logged out"
+        }
+
+    finally:
+        db.close()
+
 @app.get("/me", response_model=UserPublic)
 def get_current_user(
     user_id: int = Depends(get_authenticated_user_id)
 ):
+
+    user_id = verify_access_token(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
 
     db = get_database_session()
 
@@ -261,7 +315,7 @@ def get_current_user(
 
 @app.get("/dashboard")
 def user_dashboard(
-    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+    user_id: int = Depends(get_authenticated_user_id)
 ):
 
     user_id = verify_access_token(credentials.credentials)
@@ -301,7 +355,7 @@ def user_dashboard(
 
 @app.get("/usage")
 def get_user_usage(
-    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+    user_id: int = Depends(get_authenticated_user_id)
 ):
 
     user_id = verify_access_token(credentials.credentials)
@@ -347,7 +401,7 @@ def get_user_usage(
 @app.post("/upload-pdf")
 async def upload_pdf(
     file: UploadFile = File(...),
-    credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
+    user_id: int = Depends(get_authenticated_user_id)
 ):
 
     user_id = verify_access_token(credentials.credentials)
