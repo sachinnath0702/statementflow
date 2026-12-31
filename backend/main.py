@@ -1,6 +1,7 @@
 
 import logging
 import pandas as pd
+from sqlalchemy.dialects.postgresql import insert
 from fastapi import UploadFile, File
 from backend.conversion import extract_pdf_text, extract_statement
 from io import BytesIO
@@ -341,7 +342,54 @@ async def upload_pdf(
         transactions = df.to_dict(
             orient="records"
         )
+        db = get_database_session()
 
+        try:
+            current_month = datetime.now(
+                timezone.utc
+            ).strftime("%Y-%m")
+
+            monthly_limit = 10
+
+            usage_statement = (
+                insert(Usage)
+                .values(
+                    user_id=user_id,
+                    month=current_month,
+                    conversion_count=1
+                )
+                .on_conflict_do_update(
+                    index_elements=[
+                        Usage.user_id,
+                        Usage.month
+                    ],
+                    set_={
+                        "conversion_count":
+                            Usage.conversion_count + 1
+                    },
+                    where=(
+                        Usage.conversion_count < monthly_limit
+                    )
+                )
+                .returning(Usage.conversion_count)
+            )
+
+            result = db.execute(
+                usage_statement
+            ).scalar_one_or_none()
+
+            if result is None:
+                db.rollback()
+
+                raise HTTPException(
+                    status_code=429,
+                    detail="Monthly conversion limit reached."
+                )
+
+            db.commit()
+
+        finally:
+            db.close()
         return {
             "message": "Transactions extracted successfully",
             "status": "processed",
