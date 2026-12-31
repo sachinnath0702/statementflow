@@ -4,6 +4,7 @@ from io import BytesIO
 from datetime import datetime, timezone
 
 import pandas as pd
+from slowapi.middleware import SlowAPIMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -70,7 +71,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization"],
 )
-
+app.add_middleware(SlowAPIMiddleware)
 
 @app.get("/")
 def home():
