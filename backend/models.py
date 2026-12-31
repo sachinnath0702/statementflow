@@ -5,7 +5,8 @@ from sqlalchemy import (
     String,
     DateTime,
     Boolean,
-    UniqueConstraint
+    UniqueConstraint,
+    foreignkey
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import declarative_base
@@ -50,12 +51,14 @@ class Usage(Base):
         ),
     )
     id = Column(Integer, primary_key=True, index=True)
-
+   
     user_id = Column(
-        Integer,
-        nullable=False,
-        index=True
+    Integer,
+    ForeignKey("users.id", ondelete="CASCADE"),
+    nullable=False,
+    index=True
     )
+    
 
     conversion_count = Column(
         Integer,
