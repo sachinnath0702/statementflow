@@ -311,23 +311,23 @@ async def upload_pdf(
             detail="Only PDF files are allowed"
         )
 
-    pdf_bytes = await file.read()
-
-    if not pdf_bytes:
-        raise HTTPException(
-            status_code=400,
-            detail="Empty PDF file"
-        )
-
-    if len(pdf_bytes) > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="PDF file is too large. Maximum size is 5 MB."
-        )
-
     try:
 
-        df = extract_statement(
+        pdf_bytes = await file.read()
+
+        if not pdf_bytes:
+            raise HTTPException(
+                status_code=400,
+                detail="Empty PDF file"
+            )
+
+        if len(pdf_bytes) > 5 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="PDF file is too large. Maximum size is 5 MB."
+            )
+
+        df, summary = extract_statement(
             BytesIO(pdf_bytes)
         )
 
@@ -346,16 +346,21 @@ async def upload_pdf(
             "message": "Transactions extracted successfully",
             "status": "processed",
             "total_transactions": len(transactions),
+            "summary": summary,
             "transactions": transactions
         }
 
-       except ValueError as error:
+    except HTTPException:
+        raise
+
+    except ValueError as error:
 
         raise HTTPException(
             status_code=422,
             detail=str(error)
         )
-        except Exception:
+
+    except Exception:
 
         logger.exception("PDF processing failed")
 
@@ -366,3 +371,6 @@ async def upload_pdf(
 
     finally:
         await file.close()
+
+
+        
