@@ -282,7 +282,9 @@ def logout_user(
                 timezone.utc
             )
         )
-
+db.query(RevokedToken).filter(
+    RevokedToken.expires_at <= datetime.now(timezone.utc)
+).delete(synchronize_session=False)
         db.add(revoked_token)
         db.commit()
 
