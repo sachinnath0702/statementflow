@@ -1,5 +1,7 @@
 
 import os
+import uuid
+
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -39,6 +41,7 @@ def create_access_token(user_id: int) -> str:
 
     payload = {
         "sub": str(user_id),
+        "jti": str(uuid.uuid4()),
         "exp": expire
     }
 
@@ -48,22 +51,34 @@ def create_access_token(user_id: int) -> str:
         algorithm=JWT_ALGORITHM
     )
 
-def verify_access_token(token: str):
+
+def decode_access_token(token: str):
 
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token,
             JWT_SECRET_KEY,
             algorithms=[JWT_ALGORITHM]
         )
 
-        user_id = payload.get("sub")
-
-        if user_id is None:
-            return None
-
-        return int(user_id)
-
     except (jwt.InvalidTokenError, ValueError, TypeError):
         return None
-        
+
+
+def verify_access_token(token: str):
+
+    payload = decode_access_token(token)
+
+    if payload is None:
+        return None
+
+    user_id = payload.get("sub")
+
+    if user_id is None:
+        return None
+
+    try:
+        return int(user_id)
+
+    except (ValueError, TypeError):
+        return None
