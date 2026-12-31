@@ -327,7 +327,7 @@ def extract_statement(
 
         rows = candidate["rows"]
 
-                if candidate_index == selected_candidate and manual_mapping:
+        if candidate_index == selected_candidate and manual_mapping:
 
             if not isinstance(manual_mapping, dict):
                 raise ValueError("Invalid manual column mapping.")
