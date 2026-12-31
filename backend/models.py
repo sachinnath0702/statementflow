@@ -6,7 +6,7 @@ from sqlalchemy import (
     DateTime,
     Boolean,
     UniqueConstraint,
-    foreignkey
+    Foreignkey
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import declarative_base
