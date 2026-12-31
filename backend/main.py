@@ -407,7 +407,9 @@ def get_user_usage(
         db.close()
 
 @app.post("/upload-pdf")
+@limiter.limit("5/minute")
 async def upload_pdf(
+    request: Request,
     file: UploadFile = File(...),
     user_id: int = Depends(get_authenticated_user_id)
 ):
