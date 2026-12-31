@@ -229,7 +229,15 @@ def get_authenticated_user_id(
                 status_code=401,
                 detail="Token has been revoked. Please login again."
             )
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
 
+        if not user or not user.is_active:
+            raise HTTPException(
+                status_code=401,
+                detail="User account is inactive or not found"
+            )
         return user_id
 
     finally:
