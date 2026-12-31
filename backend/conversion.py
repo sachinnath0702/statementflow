@@ -90,7 +90,19 @@ def get_table_candidates(pdf_file):
 
     candidates = []
 
+    MAX_PAGES = 50
+    MAX_ROWS = 10000
+    MAX_COLUMNS = 50
+    MAX_CELL_LENGTH = 2000
+
+    total_rows = 0
+
     with pdfplumber.open(pdf_file) as pdf:
+
+        if len(pdf.pages) > MAX_PAGES:
+            raise ValueError(
+                "PDF exceeds maximum allowed pages (50)."
+            )
 
         for page_number, page in enumerate(pdf.pages):
 
@@ -101,16 +113,44 @@ def get_table_candidates(pdf_file):
 
             for table in tables:
 
+                if not table:
+                    continue
+
                 cleaned_rows = []
 
                 for row in table:
 
-                    cleaned_row = [
-                        str(cell).strip() if cell is not None else ""
-                        for cell in row
-                    ]
+                    if len(row) > MAX_COLUMNS:
+                        raise ValueError(
+                            "PDF table has too many columns."
+                        )
+
+                    cleaned_row = []
+
+                    for cell in row:
+
+                        value = (
+                            str(cell).strip()
+                            if cell is not None
+                            else ""
+                        )
+
+                        if len(value) > MAX_CELL_LENGTH:
+                            raise ValueError(
+                                "PDF contains an excessively long cell."
+                            )
+
+                        cleaned_row.append(value)
 
                     if any(cleaned_row):
+
+                        total_rows += 1
+
+                        if total_rows > MAX_ROWS:
+                            raise ValueError(
+                                "PDF contains too many table rows."
+                            )
+
                         cleaned_rows.append(cleaned_row)
 
                 if cleaned_rows:
