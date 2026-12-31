@@ -416,23 +416,20 @@ async def upload_pdf(
         }
 
     except HTTPException:
-    raise
+        raise
 
     except ValueError as error:
-
-    raise HTTPException(
-        status_code=422,
-        detail=str(error)
-    )
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
 
     except Exception:
-
-    logger.exception("PDF processing failed")
-
-    raise HTTPException(
-        status_code=500,
-        detail="An internal server error occurred."
-    )
+        logger.exception("PDF processing failed")
+        raise HTTPException(
+            status_code=500,
+            detail="An internal server error occurred."
+        )
 
     finally:
         await file.close()
