@@ -310,7 +310,43 @@ def get_current_user(
 
     finally:
         db.close()
+@app.get("/dashboard")
+def user_dashboard(
+    user_id: int = Depends(get_authenticated_user_id)
+):
 
+    db = get_database_session()
+
+    try:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found"
+            )
+
+        if not user.is_active:
+            raise HTTPException(
+                status_code=403,
+                detail="Account is inactive"
+            )
+
+        return {
+            "message": "Welcome to StatementFlow Dashboard",
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "email": user.email
+            },
+            "account_status": "active",
+            "subscription": "free"
+        }
+
+    finally:
+        db.close()
 @app.get("/usage")
 def get_user_usage(
     user_id: int = Depends(get_authenticated_user_id)
