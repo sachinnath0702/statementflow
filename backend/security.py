@@ -1,4 +1,3 @@
-
 import os
 import uuid
 
@@ -31,6 +30,8 @@ def verify_password(
         plain_password,
         hashed_password
     )
+
+
 def create_access_token(user_id: int) -> str:
 
     expire = datetime.now(timezone.utc) + timedelta(
@@ -45,24 +46,6 @@ def create_access_token(user_id: int) -> str:
 
     print("NEW JWT JTI:", payload["jti"])
 
-    return jwt.encode(
-        payload,
-        JWT_SECRET_KEY,
-        algorithm=JWT_ALGORITHM
-    )
-
-def create_access_token(user_id: int) -> str:
-
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-    )
-
-    payload = {
-        "sub": str(user_id),
-        "jti": str(uuid.uuid4()),
-        "exp": expire
-    }
-print("NEW JWT JTI:", payload["jti"])
     return jwt.encode(
         payload,
         JWT_SECRET_KEY,
