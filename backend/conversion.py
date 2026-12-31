@@ -435,29 +435,26 @@ def extract_statement(
 
         if pd.notna(last_balance):
             closing_balance = float(last_balance)
-
-    summary = {
+   summary = {
     "opening_balance": (
-        float(opening_balance)
+        round(float(opening_balance), 2)
         if opening_balance is not None
         else None
     ),
 
     "total_debit": round(
-    float(df["Debit"].fillna(0).sum()),
-    2
-    )
+        float(df["Debit"].fillna(0).sum()), 2
+    ),
 
     "total_credit": round(
-    float(df["Credit"].fillna(0).sum()),
-    2
-    )
+        float(df["Credit"].fillna(0).sum()), 2
+    ),
 
     "closing_balance": (
-        float(closing_balance)
+        round(float(closing_balance), 2)
         if closing_balance is not None
         else None
     )
-    }
+}
 
-    return df, summary
+return df, summary
