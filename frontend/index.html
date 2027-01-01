@@ -561,6 +561,8 @@ async function uploadPDF() {
 
         message("PDF converted successfully!");
 
+        document.getElementById("pdfFile").value = "";
+
         await loadUsage();
 
     } catch (error) {
@@ -582,9 +584,16 @@ function downloadCSV() {
         "Credit", "Balance", "Category"
     ];
 
-    const escapeCSV = value =>
-        '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const escapeCSV = value => {
 
+    let text = String(value ?? "");
+
+    if (/^[\s]*[=+\-@]/.test(text)) {
+        text = "'" + text;
+    }
+
+    return '"' + text.replace(/"/g, '""') + '"';
+};
     const rows = [
         columns.map(escapeCSV).join(","),
         ...transactions.map(item =>
@@ -634,12 +643,25 @@ function downloadExcel() {
         "Category"
     ];
 
-    const transactionData = [
-        columns,
-        ...transactions.map(item =>
-            columns.map(col => item[col] ?? "")
-        )
-    ];
+    const safeExcelValue = value => {
+
+    if (typeof value !== "string") {
+        return value ?? "";
+    }
+
+    if (/^[\s]*[=+\-@]/.test(value)) {
+        return "'" + value;
+    }
+
+    return value;
+};
+
+const transactionData = [
+    columns,
+    ...transactions.map(item =>
+        columns.map(col => safeExcelValue(item[col]))
+    )
+];
 
     const transactionSheet =
         XLSX.utils.aoa_to_sheet(transactionData);
