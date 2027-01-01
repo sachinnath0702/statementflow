@@ -35,7 +35,8 @@ from backend.schemas import (
     UserRegister,
     UserPublic,
     UserLogin,
-    TokenResponse
+    TokenResponse,
+    AccountDeleteRequest
 )
 from backend.database import (
     get_database_session,
