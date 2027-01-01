@@ -1,10 +1,13 @@
+import base64
+import hashlib
+import hmac
 import html
 import json
 import logging
 import os
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import pandas as pd
@@ -37,11 +40,13 @@ from backend.database import (
     get_database_engine,
     get_database_session
 )
-from backend.models import RevokedToken, Usage, User
+from backend.models import PaymentOrder, RevokedToken, Usage, User
 from backend.schemas import (
     AccountDeleteRequest,
+    CreateOrderRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    VerifyPaymentRequest,
     TokenResponse,
     UserLogin,
     UserPublic,
@@ -60,6 +65,148 @@ from backend.security import (
 logger = logging.getLogger(__name__)
 
 MONTHLY_CONVERSION_LIMIT = int(os.getenv("MONTHLY_CONVERSION_LIMIT", "10"))
+
+PLAN_CONFIG = {
+    "free": {
+        "name": "Free",
+        "monthly_limit": MONTHLY_CONVERSION_LIMIT,
+        "max_file_mb": 5,
+        "amount_paise": 0,
+        "duration_days": 0
+    },
+    "starter": {
+        "name": "Starter",
+        "monthly_limit": 30,
+        "max_file_mb": 10,
+        "amount_paise": 19900,
+        "duration_days": 30
+    },
+    "pro": {
+        "name": "Pro",
+        "monthly_limit": 150,
+        "max_file_mb": 20,
+        "amount_paise": 49900,
+        "duration_days": 30
+    },
+    "business": {
+        "name": "Business",
+        "monthly_limit": 500,
+        "max_file_mb": 50,
+        "amount_paise": 199900,
+        "duration_days": 30
+    }
+}
+
+
+def get_effective_plan(user: User) -> tuple[str, dict]:
+    tier = (getattr(user, "plan_tier", None) or "free").lower()
+    if tier not in PLAN_CONFIG:
+        tier = "free"
+
+    expires_at = getattr(user, "plan_expires_at", None)
+    if tier != "free" and expires_at is not None:
+        now_utc = datetime.now(timezone.utc)
+        exp_utc = expires_at if expires_at.tzinfo else expires_at.replace(tzinfo=timezone.utc)
+        if exp_utc <= now_utc:
+            tier = "free"
+
+    return tier, PLAN_CONFIG[tier]
+
+
+def ensure_billing_schema() -> None:
+    """Safely add billing columns/table on startup without manual migrations."""
+    try:
+        engine = get_database_engine()
+        with engine.begin() as conn:
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "plan_tier VARCHAR(32) NOT NULL DEFAULT 'free'"
+            ))
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "plan_expires_at TIMESTAMPTZ"
+            ))
+        PaymentOrder.__table__.create(bind=engine, checkfirst=True)
+    except Exception:
+        logger.exception("Auto billing schema check failed")
+
+
+def _razorpay_credentials() -> tuple[str, str]:
+    key_id = os.getenv("RAZORPAY_KEY_ID", "").strip()
+    key_secret = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+    return key_id, key_secret
+
+
+def _create_razorpay_order_api(
+    key_id: str,
+    key_secret: str,
+    amount_paise: int,
+    receipt: str,
+    notes: dict
+) -> dict:
+    auth_bytes = f"{key_id}:{key_secret}".encode("utf-8")
+    auth_header = "Basic " + base64.b64encode(auth_bytes).decode("ascii")
+
+    payload = json.dumps({
+        "amount": amount_paise,
+        "currency": "INR",
+        "receipt": receipt[:40],
+        "notes": notes
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.razorpay.com/v1/orders",
+        data=payload,
+        headers={
+            "Authorization": auth_header,
+            "Content-Type": "application/json",
+            "User-Agent": "StatementFlow/1.0"
+        },
+        method="POST"
+    )
+
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _verify_razorpay_signature(
+    order_id: str,
+    payment_id: str,
+    signature: str,
+    key_secret: str
+) -> bool:
+    expected = hmac.new(
+        key_secret.encode("utf-8"),
+        f"{order_id}|{payment_id}".encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature.strip())
+
+
+def _activate_user_plan(db, user: User, order: PaymentOrder, payment_id: str) -> None:
+    now_utc = datetime.now(timezone.utc)
+    plan_cfg = PLAN_CONFIG.get(order.plan_tier, PLAN_CONFIG["starter"])
+    duration_days = plan_cfg["duration_days"] or 30
+
+    if order.status != "paid":
+        order.status = "paid"
+        order.razorpay_payment_id = payment_id
+        order.paid_at = now_utc
+
+        base_time = now_utc
+        if user.plan_tier == order.plan_tier and user.plan_expires_at is not None:
+            existing_exp = (
+                user.plan_expires_at
+                if user.plan_expires_at.tzinfo
+                else user.plan_expires_at.replace(tzinfo=timezone.utc)
+            )
+            if existing_exp > now_utc:
+                base_time = existing_exp
+
+        user.plan_tier = order.plan_tier
+        user.plan_expires_at = base_time + timedelta(days=duration_days)
+        db.commit()
+
 ENABLE_DOCS = os.getenv("ENABLE_DOCS", "true").lower() == "true"
 
 _raw_origins = os.getenv(
@@ -111,6 +258,11 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 app.add_middleware(SlowAPIMiddleware)
+
+
+@app.on_event("startup")
+def _on_startup_ensure_billing():
+    ensure_billing_schema()
 
 
 @app.middleware("http")
@@ -719,15 +871,25 @@ def user_dashboard(
                 detail="Account is inactive"
             )
 
+        plan_tier, plan_cfg = get_effective_plan(user)
         return {
             "message": "Welcome to StatementFlow Dashboard",
             "user": {
                 "id": user.id,
                 "name": user.name,
-                "email": user.email
+                "email": user.email,
+                "plan_tier": plan_tier
             },
             "account_status": "active",
-            "subscription": "free"
+            "subscription": plan_tier,
+            "plan_name": plan_cfg["name"],
+            "monthly_limit": plan_cfg["monthly_limit"],
+            "max_file_mb": plan_cfg["max_file_mb"],
+            "plan_expires_at": (
+                user.plan_expires_at.isoformat()
+                if plan_tier != "free" and user.plan_expires_at
+                else None
+            )
         }
 
     finally:
@@ -741,6 +903,11 @@ def get_user_usage(
     db = get_database_session()
 
     try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        plan_tier, plan_cfg = get_effective_plan(user)
         current_month = datetime.now(
             timezone.utc
         ).strftime("%Y-%m")
@@ -754,7 +921,7 @@ def get_user_usage(
             usage.conversion_count if usage else 0
         )
 
-        monthly_limit = MONTHLY_CONVERSION_LIMIT
+        monthly_limit = plan_cfg["monthly_limit"]
 
         return {
             "month": current_month,
@@ -763,6 +930,14 @@ def get_user_usage(
             "remaining": max(
                 0,
                 monthly_limit - conversion_count
+            ),
+            "plan_tier": plan_tier,
+            "plan_name": plan_cfg["name"],
+            "max_file_mb": plan_cfg["max_file_mb"],
+            "plan_expires_at": (
+                user.plan_expires_at.isoformat()
+                if plan_tier != "free" and user.plan_expires_at
+                else None
             )
         }
 
@@ -785,12 +960,18 @@ async def upload_pdf(
                 detail="Only PDF files are allowed"
             )
 
-        # Pre-check monthly quota before reading/parsing PDF to avoid wasting CPU
+        # Pre-check plan quota & file size limit before reading/parsing PDF
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
-        monthly_limit = MONTHLY_CONVERSION_LIMIT
 
         db_check = get_database_session()
         try:
+            user_obj = db_check.query(User).filter(User.id == user_id).first()
+            if not user_obj or not user_obj.is_active:
+                raise HTTPException(status_code=404, detail="User not found")
+            _, plan_cfg = get_effective_plan(user_obj)
+            monthly_limit = plan_cfg["monthly_limit"]
+            max_file_mb = plan_cfg["max_file_mb"]
+
             existing_usage = db_check.query(Usage).filter(
                 Usage.user_id == user_id,
                 Usage.month == current_month
@@ -798,12 +979,12 @@ async def upload_pdf(
             if existing_usage and existing_usage.conversion_count >= monthly_limit:
                 raise HTTPException(
                     status_code=429,
-                    detail="Monthly conversion limit reached."
+                    detail=f"Monthly limit ({monthly_limit} PDFs) reached. Upgrade your plan for more conversions."
                 )
         finally:
             db_check.close()
 
-        MAX_FILE_SIZE = 5 * 1024 * 1024
+        MAX_FILE_SIZE = max_file_mb * 1024 * 1024
         pdf_bytes = await file.read(MAX_FILE_SIZE + 1)
 
         if not pdf_bytes:
@@ -815,7 +996,7 @@ async def upload_pdf(
         if len(pdf_bytes) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=413,
-                detail="PDF file is too large. Maximum size is 5 MB."
+                detail=f"PDF file is too large. Your plan limit is {max_file_mb} MB."
             )
 
         if not pdf_bytes.startswith(b"%PDF-"):
@@ -919,3 +1100,187 @@ async def upload_pdf(
 
     finally:
         await file.close()
+
+
+@app.post("/billing/create-order")
+@limiter.limit("10/minute")
+async def create_billing_order(
+    request: Request,
+    payload: CreateOrderRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    key_id, key_secret = _razorpay_credentials()
+    if not key_id or not key_secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Online payments are being configured. Please try again shortly."
+        )
+
+    plan_cfg = PLAN_CONFIG.get(payload.plan)
+    if not plan_cfg or plan_cfg["amount_paise"] <= 0:
+        raise HTTPException(status_code=400, detail="Invalid subscription plan.")
+
+    db = get_database_session()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            raise HTTPException(status_code=404, detail="User not found")
+        user_name = user.name
+        user_email = user.email
+    finally:
+        db.close()
+
+    receipt = f"sf_{user_id}_{payload.plan}_{int(datetime.now(timezone.utc).timestamp())}"
+    try:
+        rzp_order = await run_in_threadpool(
+            _create_razorpay_order_api,
+            key_id,
+            key_secret,
+            plan_cfg["amount_paise"],
+            receipt,
+            {"user_id": str(user_id), "plan_tier": payload.plan}
+        )
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+        logger.error("Razorpay order creation failed (%s): %s", exc.code, err_body)
+        raise HTTPException(
+            status_code=502,
+            detail="Payment gateway could not create order. Please try again."
+        )
+    except Exception:
+        logger.exception("Razorpay order creation failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not connect to payment gateway."
+        )
+
+    order_id = rzp_order.get("id")
+    if not order_id:
+        raise HTTPException(status_code=502, detail="Invalid response from payment gateway.")
+
+    db = get_database_session()
+    try:
+        db_order = PaymentOrder(
+            user_id=user_id,
+            plan_tier=payload.plan,
+            amount_paise=plan_cfg["amount_paise"],
+            currency="INR",
+            razorpay_order_id=order_id,
+            status="created"
+        )
+        db.add(db_order)
+        db.commit()
+    finally:
+        db.close()
+
+    return {
+        "order_id": order_id,
+        "amount": plan_cfg["amount_paise"],
+        "currency": "INR",
+        "key_id": key_id,
+        "plan": payload.plan,
+        "plan_name": plan_cfg["name"],
+        "user_name": user_name,
+        "user_email": user_email
+    }
+
+
+@app.post("/billing/verify-payment")
+@limiter.limit("10/minute")
+def verify_billing_payment(
+    request: Request,
+    payload: VerifyPaymentRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    _, key_secret = _razorpay_credentials()
+    if not key_secret:
+        raise HTTPException(status_code=503, detail="Payment verification is not configured.")
+
+    if not _verify_razorpay_signature(
+        payload.razorpay_order_id,
+        payload.razorpay_payment_id,
+        payload.razorpay_signature,
+        key_secret
+    ):
+        raise HTTPException(status_code=400, detail="Invalid payment signature.")
+
+    db = get_database_session()
+    try:
+        order = db.query(PaymentOrder).filter(
+            PaymentOrder.razorpay_order_id == payload.razorpay_order_id,
+            PaymentOrder.user_id == user_id
+        ).first()
+        if not order:
+            raise HTTPException(status_code=404, detail="Payment order not found.")
+
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+
+        _activate_user_plan(db, user, order, payload.razorpay_payment_id)
+        plan_tier, plan_cfg = get_effective_plan(user)
+
+        return {
+            "message": f"Upgraded to {plan_cfg['name']} plan successfully!",
+            "plan_tier": plan_tier,
+            "plan_name": plan_cfg["name"],
+            "monthly_limit": plan_cfg["monthly_limit"],
+            "max_file_mb": plan_cfg["max_file_mb"],
+            "plan_expires_at": (
+                user.plan_expires_at.isoformat() if user.plan_expires_at else None
+            )
+        }
+    finally:
+        db.close()
+
+
+@app.post("/billing/webhook")
+async def razorpay_webhook(request: Request):
+    webhook_secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+    if not webhook_secret:
+        raise HTTPException(status_code=503, detail="Webhook secret not configured.")
+
+    raw_body = await request.body()
+    received_sig = request.headers.get("X-Razorpay-Signature", "").strip()
+    expected_sig = hmac.new(
+        webhook_secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    if not received_sig or not hmac.compare_digest(expected_sig, received_sig):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload.")
+
+    event_type = event.get("event", "")
+    if event_type not in ("payment.captured", "order.paid"):
+        return {"status": "ignored"}
+
+    payment_entity = (
+        event.get("payload", {})
+        .get("payment", {})
+        .get("entity", {})
+    )
+    order_id = payment_entity.get("order_id")
+    payment_id = payment_entity.get("id")
+    if not order_id or not payment_id:
+        return {"status": "ignored"}
+
+    db = get_database_session()
+    try:
+        order = db.query(PaymentOrder).filter(
+            PaymentOrder.razorpay_order_id == order_id
+        ).first()
+        if not order:
+            return {"status": "order_not_found"}
+        user = db.query(User).filter(User.id == order.user_id).first()
+        if not user:
+            return {"status": "user_not_found"}
+        _activate_user_plan(db, user, order, payment_id)
+        return {"status": "ok"}
+    finally:
+        db.close()

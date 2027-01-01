@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
@@ -33,6 +34,7 @@ class UserPublic(BaseModel):
     id: int
     name: str
     email: EmailStr
+    plan_tier: str = "free"
 
 
 class UserLogin(BaseModel):
@@ -75,3 +77,15 @@ class ResetPasswordRequest(BaseModel):
         min_length=12,
         max_length=128
     )
+
+
+class CreateOrderRequest(BaseModel):
+
+    plan: Literal["starter", "pro", "business"]
+
+
+class VerifyPaymentRequest(BaseModel):
+
+    razorpay_order_id: str = Field(min_length=5, max_length=128)
+    razorpay_payment_id: str = Field(min_length=5, max_length=128)
+    razorpay_signature: str = Field(min_length=16, max_length=256)
