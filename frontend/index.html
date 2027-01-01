@@ -1327,6 +1327,191 @@ footer a:hover {
     text-decoration: underline;
 }
 
+
+/* Spending & Cashflow Analytics */
+.analytics-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+    align-items: center;
+}
+
+.donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.donut-svg-box {
+    position: relative;
+    width: 164px;
+    height: 164px;
+    flex-shrink: 0;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    padding: 16px;
+}
+
+.donut-center-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--subtle);
+}
+
+.donut-center-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--heading);
+    margin-top: 2px;
+}
+
+.chart-legend {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 13px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    width: 100%;
+    text-align: left;
+    color: var(--text);
+    margin: 0;
+    font-weight: 500;
+}
+
+.legend-item:hover {
+    border-color: var(--primary);
+    transform: translateX(2px);
+    background: var(--bg);
+    box-shadow: none;
+}
+
+.legend-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.legend-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.legend-val {
+    font-weight: 700;
+    color: var(--heading);
+    white-space: nowrap;
+    font-size: 12.5px;
+}
+
+.cashflow-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.cf-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cf-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.cf-track {
+    height: 12px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.cf-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.45s ease;
+}
+
+.cf-fill-credit { background: #10b981; }
+.cf-fill-debit { background: #ef4444; }
+
+.cf-net-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+}
+
+.cf-net-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.cf-net-pos {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border: 1px solid var(--success-border);
+}
+
+.cf-net-neg {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid var(--error-border);
+}
+
+@media (max-width: 820px) {
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 1060px) {
     .pricing-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1827,14 +2012,14 @@ footer a:hover {
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                     </div>
                     <div class="dropzone-title">Drop your PDF here, or click to browse</div>
-                    <div class="dropzone-sub">Supports multi-page PDF bank statements up to 5 MB</div>
+                    <div class="dropzone-sub">Select 1 PDF or multiple PDFs to merge into one report (max 5 MB each)</div>
                     <div id="selectedFileChip" class="file-chip hidden" onclick="event.stopPropagation()">
                         <span id="selectedFileName"></span>
                         <button type="button" class="file-chip-clear" onclick="clearSelectedFile()" aria-label="Remove file">&times;</button>
                     </div>
                 </div>
 
-                <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf">
+                <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf" multiple>
 
                 <div style="max-width:420px;margin:6px 0 12px;">
                     <label class="field-label" for="pdfPassword">PDF Password (optional)</label>
@@ -1875,6 +2060,56 @@ footer a:hover {
                         <div class="stat">
                             Closing Balance
                             <strong id="closing">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="analyticsCard" class="card">
+                    <div class="dash-header-row" style="margin-bottom:16px;">
+                        <div>
+                            <h2 style="margin-bottom:2px;color:var(--heading);">Spending &amp; Cashflow Insights</h2>
+                            <p style="font-size:13px;color:var(--muted);margin:0;">Click any category to filter the transactions table below.</p>
+                        </div>
+                        <span id="batchInfoBadge" class="usage-pill hidden"></span>
+                    </div>
+
+                    <div class="analytics-grid">
+                        <div class="donut-wrap">
+                            <div class="donut-svg-box">
+                                <svg id="categoryDonutSvg" viewBox="0 0 160 160" width="164" height="164" aria-label="Spending by category donut chart"></svg>
+                                <div class="donut-center">
+                                    <span class="donut-center-label">Total Spend</span>
+                                    <span id="donutTotalVal" class="donut-center-val">0.00</span>
+                                </div>
+                            </div>
+                            <div id="categoryLegend" class="chart-legend"></div>
+                        </div>
+
+                        <div class="cashflow-panel">
+                            <div class="cf-bar-row">
+                                <div class="cf-bar-head">
+                                    <span>Total Credit (Inflow)</span>
+                                    <span id="cfCreditVal">0.00</span>
+                                </div>
+                                <div class="cf-track">
+                                    <div id="cfCreditBar" class="cf-fill cf-fill-credit" style="width:0%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="cf-bar-row">
+                                <div class="cf-bar-head">
+                                    <span>Total Debit (Outflow)</span>
+                                    <span id="cfDebitVal">0.00</span>
+                                </div>
+                                <div class="cf-track">
+                                    <div id="cfDebitBar" class="cf-fill cf-fill-debit" style="width:0%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="cf-net-box">
+                                <span style="font-weight:600;color:var(--muted);">Net Cashflow</span>
+                                <span id="cfNetBadge" class="cf-net-pill cf-net-pos">0.00</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2287,16 +2522,20 @@ const dropzone = document.getElementById("dropzone");
 const pdfInput = document.getElementById("pdfFile");
 
 function updateSelectedFileUI() {
-    const file = pdfInput.files[0];
+    const files = Array.from(pdfInput.files || []);
     const chip = document.getElementById("selectedFileChip");
     const nameEl = document.getElementById("selectedFileName");
-    if (!file) {
+    if (!files.length) {
         chip.classList.add("hidden");
         nameEl.textContent = "";
         return;
     }
-    const kb = Math.max(1, Math.round(file.size / 1024));
-    nameEl.textContent = file.name + " (" + kb + " KB)";
+    const totalKb = Math.max(1, Math.round(files.reduce((sum, f) => sum + f.size, 0) / 1024));
+    if (files.length === 1) {
+        nameEl.textContent = files[0].name + " (" + totalKb + " KB)";
+    } else {
+        nameEl.textContent = files.length + " PDFs selected (" + totalKb + " KB total)";
+    }
     chip.classList.remove("hidden");
 }
 
@@ -2325,13 +2564,16 @@ pdfInput.addEventListener("change", updateSelectedFileUI);
 });
 
 dropzone.addEventListener("drop", e => {
-    const files = e.dataTransfer.files;
-    if (files && files.length > 0) {
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length > 0) {
         const dt = new DataTransfer();
-        dt.items.add(files[0]);
+        files.forEach(f => dt.items.add(f));
         pdfInput.files = dt.files;
         updateSelectedFileUI();
-        showToast("File selected: " + files[0].name, "info");
+        showToast(
+            files.length === 1 ? "File selected: " + files[0].name : files.length + " PDFs selected for batch merge",
+            "info"
+        );
     }
 });
 
@@ -2544,80 +2786,278 @@ function renderTransactionTable() {
         "Showing " + filtered.length + " of " + transactions.length;
 }
 
-// PDF Upload
-async function uploadPDF() {
-    const file = document.getElementById("pdfFile").files[0];
+// Spending & Cashflow Analytics Helpers
+const CHART_COLORS = ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
 
-    if (!file) {
+function parseNumericAmount(raw) {
+    if (typeof raw === "number") return Number.isFinite(raw) ? raw : 0;
+    if (raw === null || raw === undefined) return 0;
+    const cleaned = String(raw).replace(/[^0-9.-]/g, "");
+    const num = parseFloat(cleaned);
+    return Number.isFinite(num) ? num : 0;
+}
+
+function formatAmount(num) {
+    return (Number.isFinite(num) ? num : 0).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function filterByCategoryFromChart(category) {
+    const select = document.getElementById("txCategoryFilter");
+    if (!select) return;
+    const hasOpt = Array.from(select.options).some(o => o.value === category);
+    select.value = hasOpt ? category : "All";
+    renderTransactionTable();
+    document.getElementById("txCategoryFilter").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function renderAnalyticsCharts(txList, summary, fileCount) {
+    const badge = document.getElementById("batchInfoBadge");
+    if (badge) {
+        if (fileCount > 1) {
+            badge.textContent = "Merged " + fileCount + " PDFs";
+            badge.classList.remove("hidden");
+        } else {
+            badge.classList.add("hidden");
+        }
+    }
+
+    // 1. Category-wise debit totals
+    const totalsByCat = {};
+    txList.forEach(item => {
+        const debit = parseNumericAmount(item.Debit);
+        if (debit > 0) {
+            const cat = item.Category || "Other";
+            totalsByCat[cat] = (totalsByCat[cat] || 0) + debit;
+        }
+    });
+
+    const sorted = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
+    const slices = [];
+    if (sorted.length <= 6) {
+        sorted.forEach(([name, amount]) => slices.push({ name, amount }));
+    } else {
+        sorted.slice(0, 5).forEach(([name, amount]) => slices.push({ name, amount }));
+        const otherSum = sorted.slice(5).reduce((acc, [, v]) => acc + v, 0);
+        slices.push({ name: "Other", amount: otherSum });
+    }
+
+    const totalSpend = slices.reduce((acc, s) => acc + s.amount, 0);
+    const donutTotalEl = document.getElementById("donutTotalVal");
+    if (donutTotalEl) donutTotalEl.textContent = formatAmount(totalSpend);
+
+    const svg = document.getElementById("categoryDonutSvg");
+    const legend = document.getElementById("categoryLegend");
+    if (svg && legend) {
+        const ns = "http://www.w3.org/2000/svg";
+        svg.replaceChildren();
+        legend.replaceChildren();
+
+        const radius = 58;
+        const circumference = 2 * Math.PI * radius;
+
+        const bgCircle = document.createElementNS(ns, "circle");
+        bgCircle.setAttribute("cx", "80");
+        bgCircle.setAttribute("cy", "80");
+        bgCircle.setAttribute("r", String(radius));
+        bgCircle.setAttribute("fill", "none");
+        bgCircle.setAttribute("stroke", "var(--border)");
+        bgCircle.setAttribute("stroke-width", "20");
+        svg.appendChild(bgCircle);
+
+        if (totalSpend <= 0) {
+            const emptyMsg = document.createElement("p");
+            emptyMsg.style.cssText = "font-size:13px;color:var(--subtle);margin:0;";
+            emptyMsg.textContent = "No debit transactions found for category breakdown.";
+            legend.appendChild(emptyMsg);
+        } else {
+            let offset = 0;
+            slices.forEach((slice, i) => {
+                const color = CHART_COLORS[i % CHART_COLORS.length];
+                const fraction = slice.amount / totalSpend;
+                const dash = fraction * circumference;
+
+                const seg = document.createElementNS(ns, "circle");
+                seg.setAttribute("cx", "80");
+                seg.setAttribute("cy", "80");
+                seg.setAttribute("r", String(radius));
+                seg.setAttribute("fill", "none");
+                seg.setAttribute("stroke", color);
+                seg.setAttribute("stroke-width", "20");
+                seg.setAttribute("stroke-dasharray", dash.toFixed(2) + " " + (circumference - dash).toFixed(2));
+                seg.setAttribute("stroke-dashoffset", (-offset).toFixed(2));
+                seg.setAttribute("transform", "rotate(-90 80 80)");
+                seg.style.cursor = "pointer";
+                seg.addEventListener("click", () => filterByCategoryFromChart(slice.name));
+                svg.appendChild(seg);
+                offset += dash;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "legend-item";
+                btn.onclick = () => filterByCategoryFromChart(slice.name);
+
+                const left = document.createElement("span");
+                left.className = "legend-left";
+                const dot = document.createElement("span");
+                dot.className = "legend-dot";
+                dot.style.background = color;
+                const nameSpan = document.createElement("span");
+                nameSpan.className = "legend-name";
+                nameSpan.textContent = slice.name;
+                left.appendChild(dot);
+                left.appendChild(nameSpan);
+
+                const valSpan = document.createElement("span");
+                valSpan.className = "legend-val";
+                valSpan.textContent = formatAmount(slice.amount) + " (" + Math.round(fraction * 100) + "%)";
+
+                btn.appendChild(left);
+                btn.appendChild(valSpan);
+                legend.appendChild(btn);
+            });
+        }
+    }
+
+    // 2. Cashflow bars (Credit vs Debit)
+    const credit = parseNumericAmount(summary.total_credit);
+    const debit = parseNumericAmount(summary.total_debit);
+    const maxVal = Math.max(credit, debit, 1);
+    const net = credit - debit;
+
+    const cfCreditVal = document.getElementById("cfCreditVal");
+    const cfDebitVal = document.getElementById("cfDebitVal");
+    const cfCreditBar = document.getElementById("cfCreditBar");
+    const cfDebitBar = document.getElementById("cfDebitBar");
+    const cfNetBadge = document.getElementById("cfNetBadge");
+
+    if (cfCreditVal) cfCreditVal.textContent = formatAmount(credit);
+    if (cfDebitVal) cfDebitVal.textContent = formatAmount(debit);
+    if (cfCreditBar) cfCreditBar.style.width = Math.round((credit / maxVal) * 100) + "%";
+    if (cfDebitBar) cfDebitBar.style.width = Math.round((debit / maxVal) * 100) + "%";
+    if (cfNetBadge) {
+        cfNetBadge.textContent = (net >= 0 ? "+" : "-") + formatAmount(Math.abs(net));
+        cfNetBadge.className = "cf-net-pill " + (net >= 0 ? "cf-net-pos" : "cf-net-neg");
+    }
+}
+
+// PDF Upload (supports single PDF or Multi-PDF batch merge)
+async function uploadPDF() {
+    const files = Array.from(document.getElementById("pdfFile").files || []);
+
+    if (!files.length) {
         message("Please select a PDF file.");
         showToast("Please select a PDF file first.", "error");
         return;
     }
 
-    if (file.type !== "application/pdf") {
-        message("Please select a valid PDF.");
-        showToast("Only PDF files are supported.", "error");
-        return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-        message("Maximum file size is 5 MB.");
-        showToast("File exceeds the 5 MB limit.", "error");
-        return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-    const pdfPassword = (document.getElementById("pdfPassword")?.value || "");
-    if (pdfPassword) {
-        formData.append("pdf_password", pdfPassword);
-    }
-
-    const btn = document.getElementById("uploadBtn");
-    const progress = document.getElementById("uploadProgress");
-    setButtonLoading(btn, true, "Converting PDF...", "Convert PDF");
-    progress.classList.remove("hidden");
-    message("Processing PDF...");
-
-    try {
-        const response = await fetch(API + "/upload-pdf", {
-            method: "POST",
-            headers: authHeaders(),
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            const err = data.detail || "PDF conversion failed.";
-            message(err);
-            showToast(err, "error");
-            if (typeof err === "string" && err.toLowerCase().includes("password")) {
-                const pwEl = document.getElementById("pdfPassword");
-                if (pwEl) pwEl.focus();
-            }
+    for (const file of files) {
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        if (!isPdf) {
+            message("Only PDF files are supported: " + file.name);
+            showToast("Only PDF files are supported.", "error");
             return;
         }
+        if (file.size > 5 * 1024 * 1024) {
+            message("File exceeds 5 MB limit: " + file.name);
+            showToast("Each PDF must be 5 MB or smaller.", "error");
+            return;
+        }
+    }
 
-        transactions = data.transactions || [];
-        statementSummary = data.summary || {};
+    const pdfPassword = (document.getElementById("pdfPassword")?.value || "");
+    const btn = document.getElementById("uploadBtn");
+    const progress = document.getElementById("uploadProgress");
+    setButtonLoading(btn, true, files.length > 1 ? "Merging PDFs..." : "Converting PDF...", "Convert PDF");
+    progress.classList.remove("hidden");
 
-        document.getElementById("opening").textContent = statementSummary.opening_balance ?? "-";
-        document.getElementById("debit").textContent = statementSummary.total_debit ?? "-";
-        document.getElementById("credit").textContent = statementSummary.total_credit ?? "-";
-        document.getElementById("closing").textContent = statementSummary.closing_balance ?? "-";
+    let combinedTx = [];
+    let firstOpening = null;
+    let lastClosing = null;
+    let totalDebit = 0;
+    let totalCredit = 0;
+    let successCount = 0;
 
-        document.getElementById("txSearch").value = "";
-        populateCategoryFilter();
-        renderTransactionTable();
+    try {
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            message(files.length > 1
+                ? "Processing PDF " + (i + 1) + " of " + files.length + " (" + file.name + ")..."
+                : "Processing PDF..."
+            );
 
-        document.getElementById("results").classList.remove("hidden");
-        message("PDF converted successfully!");
-        showToast("Extracted " + transactions.length + " transactions!", "success");
+            const formData = new FormData();
+            formData.append("file", file);
+            if (pdfPassword) {
+                formData.append("pdf_password", pdfPassword);
+            }
 
-        clearSelectedFile();
-        await loadUsage();
+            const response = await fetch(API + "/upload-pdf", {
+                method: "POST",
+                headers: authHeaders(),
+                body: formData
+            });
 
+            const data = await response.json();
+
+            if (!response.ok) {
+                const err = data.detail || ("PDF conversion failed for " + file.name);
+                message(err);
+                showToast(err, "error");
+                if (typeof err === "string" && err.toLowerCase().includes("password")) {
+                    const pwEl = document.getElementById("pdfPassword");
+                    if (pwEl) pwEl.focus();
+                }
+                break;
+            }
+
+            const txs = data.transactions || [];
+            const sum = data.summary || {};
+            combinedTx = combinedTx.concat(txs);
+
+            if (firstOpening === null && sum.opening_balance !== undefined && sum.opening_balance !== null) {
+                firstOpening = parseNumericAmount(sum.opening_balance);
+            }
+            if (sum.closing_balance !== undefined && sum.closing_balance !== null) {
+                lastClosing = parseNumericAmount(sum.closing_balance);
+            }
+            totalDebit += parseNumericAmount(sum.total_debit);
+            totalCredit += parseNumericAmount(sum.total_credit);
+            successCount += 1;
+        }
+
+        if (successCount > 0) {
+            transactions = combinedTx;
+            statementSummary = {
+                opening_balance: firstOpening !== null ? Number(firstOpening.toFixed(2)) : 0,
+                total_debit: Number(totalDebit.toFixed(2)),
+                total_credit: Number(totalCredit.toFixed(2)),
+                closing_balance: lastClosing !== null ? Number(lastClosing.toFixed(2)) : 0
+            };
+
+            document.getElementById("opening").textContent = formatAmount(statementSummary.opening_balance);
+            document.getElementById("debit").textContent = formatAmount(statementSummary.total_debit);
+            document.getElementById("credit").textContent = formatAmount(statementSummary.total_credit);
+            document.getElementById("closing").textContent = formatAmount(statementSummary.closing_balance);
+
+            document.getElementById("txSearch").value = "";
+            populateCategoryFilter();
+            renderTransactionTable();
+            renderAnalyticsCharts(transactions, statementSummary, successCount);
+
+            document.getElementById("results").classList.remove("hidden");
+            if (successCount === files.length) {
+                message(successCount > 1
+                    ? "Merged " + successCount + " PDFs successfully!"
+                    : "PDF converted successfully!"
+                );
+                showToast("Extracted " + transactions.length + " transactions!", "success");
+                clearSelectedFile();
+            }
+            await loadUsage();
+        }
     } catch (error) {
         message("Server connection failed.");
         showToast("Server connection failed.", "error");
