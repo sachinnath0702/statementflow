@@ -1311,10 +1311,7 @@ footer a:hover {
                             <button type="button" class="toggle-pw" onclick="togglePassword('loginPassword', this)">Show</button>
                         </div>
 
-                        <button type="button" class="link-btn" onclick="showForgotPasswordNote()">Forgot password?</button>
-                        <div id="forgotNote" class="status-box status-info hidden">
-                            Self-service password reset is coming soon. Contact <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a> for help recovering your test account.
-                        </div>
+                        <button type="button" class="link-btn" onclick="showForgotForm()">Forgot password?</button>
 
                         <button id="loginSubmitBtn" type="button" onclick="login()">Login</button>
                         <button type="button" class="secondary" onclick="showRegister()">Create Account</button>
@@ -1342,6 +1339,37 @@ footer a:hover {
                         </label>
 
                         <button id="registerSubmitBtn" type="button" onclick="register()">Register</button>
+                        <button type="button" class="secondary" onclick="showLogin()">Back to Login</button>
+                    </div>
+
+                    <div id="forgotForm" class="hidden fade-in">
+                        <h2>Reset your password</h2>
+                        <p class="auth-sub">Enter your account email and we'll send you a 15-minute reset link.</p>
+
+                        <label class="field-label" for="forgotEmail">Email address</label>
+                        <input id="forgotEmail" type="email" placeholder="you@example.com" autocomplete="email">
+
+                        <button id="forgotSubmitBtn" type="button" onclick="requestPasswordReset()">Send Reset Link</button>
+                        <button type="button" class="secondary" onclick="showLogin()">Back to Login</button>
+                    </div>
+
+                    <div id="resetForm" class="hidden fade-in">
+                        <h2>Set a new password</h2>
+                        <p class="auth-sub">Choose a strong password (minimum 12 characters).</p>
+
+                        <label class="field-label" for="resetNewPassword">New password</label>
+                        <div class="password-wrap">
+                            <input id="resetNewPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('resetNewPassword', this)">Show</button>
+                        </div>
+
+                        <label class="field-label" for="resetConfirmPassword">Confirm new password</label>
+                        <div class="password-wrap">
+                            <input id="resetConfirmPassword" type="password" placeholder="Re-enter your new password" autocomplete="new-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('resetConfirmPassword', this)">Show</button>
+                        </div>
+
+                        <button id="resetSubmitBtn" type="button" onclick="submitPasswordReset()">Update Password</button>
                         <button type="button" class="secondary" onclick="showLogin()">Back to Login</button>
                     </div>
                 </div>
@@ -1770,8 +1798,34 @@ function togglePassword(inputId, btn) {
     btn.textContent = showing ? "Show" : "Hide";
 }
 
-function showForgotPasswordNote() {
-    document.getElementById("forgotNote").classList.toggle("hidden");
+let activeResetToken = "";
+
+function hideAllAuthForms() {
+    ["loginForm", "registerForm", "forgotForm", "resetForm"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+    });
+}
+
+function showForgotForm() {
+    hideAllAuthForms();
+    document.getElementById("forgotForm").classList.remove("hidden");
+    document.getElementById("tabLogin").classList.remove("active");
+    document.getElementById("tabRegister").classList.remove("active");
+    const loginEmailVal = document.getElementById("loginEmail").value.trim();
+    if (loginEmailVal) {
+        document.getElementById("forgotEmail").value = loginEmailVal;
+    }
+    setAuthMessage("");
+}
+
+function showResetForm(token) {
+    activeResetToken = token;
+    hideAllAuthForms();
+    document.getElementById("resetForm").classList.remove("hidden");
+    document.getElementById("tabLogin").classList.remove("active");
+    document.getElementById("tabRegister").classList.remove("active");
+    setAuthMessage("");
 }
 
 function focusAuth(mode) {
@@ -1785,7 +1839,7 @@ function focusAuth(mode) {
 
 // Authentication UI
 function showRegister() {
-    document.getElementById("loginForm").classList.add("hidden");
+    hideAllAuthForms();
     document.getElementById("registerForm").classList.remove("hidden");
     document.getElementById("tabLogin").classList.remove("active");
     document.getElementById("tabRegister").classList.add("active");
@@ -1793,11 +1847,87 @@ function showRegister() {
 }
 
 function showLogin() {
-    document.getElementById("registerForm").classList.add("hidden");
+    hideAllAuthForms();
     document.getElementById("loginForm").classList.remove("hidden");
     document.getElementById("tabRegister").classList.remove("active");
     document.getElementById("tabLogin").classList.add("active");
     setAuthMessage("");
+}
+
+async function requestPasswordReset() {
+    const email = document.getElementById("forgotEmail").value.trim();
+    if (!email) {
+        setAuthMessage("Please enter your email address.", "error");
+        return;
+    }
+
+    const btn = document.getElementById("forgotSubmitBtn");
+    setButtonLoading(btn, true, "Sending link...", "Send Reset Link");
+    setAuthMessage("Sending reset request...", "info");
+
+    try {
+        const response = await fetch(API + "/forgot-password", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ email })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            setAuthMessage(result.detail || "Could not process reset request.", "error");
+            return;
+        }
+        setAuthMessage(result.message || "If an account exists, a reset link has been sent.", "success");
+        showToast("Check your email for the reset link.", "success");
+    } catch (error) {
+        setAuthMessage("Could not connect to server. Please try again.", "error");
+    } finally {
+        setButtonLoading(btn, false, "", "Send Reset Link");
+    }
+}
+
+async function submitPasswordReset() {
+    const pw1 = document.getElementById("resetNewPassword").value;
+    const pw2 = document.getElementById("resetConfirmPassword").value;
+
+    if (!activeResetToken) {
+        setAuthMessage("Reset link is missing or expired. Please request a new one.", "error");
+        return;
+    }
+    if (pw1.length < 12) {
+        setAuthMessage("Password must be at least 12 characters.", "error");
+        return;
+    }
+    if (pw1 !== pw2) {
+        setAuthMessage("Passwords do not match.", "error");
+        return;
+    }
+
+    const btn = document.getElementById("resetSubmitBtn");
+    setButtonLoading(btn, true, "Updating password...", "Update Password");
+    setAuthMessage("Updating your password...", "info");
+
+    try {
+        const response = await fetch(API + "/reset-password", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ token: activeResetToken, new_password: pw1 })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            setAuthMessage(result.detail || "Password reset failed.", "error");
+            return;
+        }
+        activeResetToken = "";
+        document.getElementById("resetNewPassword").value = "";
+        document.getElementById("resetConfirmPassword").value = "";
+        showLogin();
+        setAuthMessage(result.message || "Password updated! Please log in.", "success");
+        showToast("Password updated! You can now log in.", "success");
+    } catch (error) {
+        setAuthMessage("Could not connect to server. Please try again.", "error");
+    } finally {
+        setButtonLoading(btn, false, "", "Update Password");
+    }
 }
 
 function message(text) {
@@ -2331,8 +2461,19 @@ async function logout() {
     location.reload();
 }
 
-// Restore session
-if (sessionStorage.getItem("sf_token")) {
+// Detect password reset link in URL
+const urlParams = new URLSearchParams(window.location.search);
+const resetTokenFromUrl = urlParams.get("reset_token");
+if (resetTokenFromUrl) {
+    sessionStorage.removeItem("sf_token");
+    showResetForm(resetTokenFromUrl);
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    setTimeout(() => {
+        document.getElementById("authSection").scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+} else if (sessionStorage.getItem("sf_token")) {
     openDashboard();
 }
 
