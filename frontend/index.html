@@ -1476,6 +1476,15 @@ footer a:hover {
 
                 <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf">
 
+                <div style="max-width:420px;margin:6px 0 12px;">
+                    <label class="field-label" for="pdfPassword">PDF Password (optional)</label>
+                    <div class="password-wrap">
+                        <input id="pdfPassword" type="password" placeholder="Only if your PDF is password-protected" autocomplete="off">
+                        <button type="button" class="toggle-pw" onclick="togglePassword('pdfPassword', this)">Show</button>
+                    </div>
+                    <small>Used only in memory to unlock your PDF — never saved.</small>
+                </div>
+
                 <div id="uploadProgress" class="progress-track hidden">
                     <div class="progress-bar"></div>
                 </div>
@@ -1829,6 +1838,8 @@ function updateSelectedFileUI() {
 
 function clearSelectedFile() {
     pdfInput.value = "";
+    const pwEl = document.getElementById("pdfPassword");
+    if (pwEl) pwEl.value = "";
     updateSelectedFileUI();
     message("");
 }
@@ -2093,6 +2104,10 @@ async function uploadPDF() {
 
     const formData = new FormData();
     formData.append("file", file);
+    const pdfPassword = (document.getElementById("pdfPassword")?.value || "");
+    if (pdfPassword) {
+        formData.append("pdf_password", pdfPassword);
+    }
 
     const btn = document.getElementById("uploadBtn");
     const progress = document.getElementById("uploadProgress");
@@ -2113,6 +2128,10 @@ async function uploadPDF() {
             const err = data.detail || "PDF conversion failed.";
             message(err);
             showToast(err, "error");
+            if (typeof err === "string" && err.toLowerCase().includes("password")) {
+                const pwEl = document.getElementById("pdfPassword");
+                if (pwEl) pwEl.focus();
+            }
             return;
         }
 
