@@ -1,141 +1,772 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="StatementFlow converts PDF bank statements into clean, categorized CSV and two-sheet Excel (.xlsx) reports with opening, debit, credit, and closing summaries.">
 <title>StatementFlow | PDF Statement Converter</title>
 
 <style>
+:root {
+    --navy: #0f1d38;
+    --navy-light: #1e3259;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --success-bg: #ecfdf5;
+    --success-text: #065f46;
+    --error-bg: #fef2f2;
+    --error-text: #991b1b;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --amber-text: #92400e;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 body {
-    background: #f4f7fb;
-    color: #172033;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
+/* Prototype Banner */
+.beta-banner {
+    background: var(--amber-bg);
+    border-bottom: 1px solid var(--amber-border);
+    color: var(--amber-text);
+    font-size: 13px;
+    text-align: center;
+    padding: 9px 16px;
+}
+
+.beta-banner strong {
+    font-weight: 700;
+}
+
+/* Header */
 header {
-    background: #14213d;
-    color: white;
-    padding: 20px;
+    background: var(--navy);
+    color: #ffffff;
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(15, 29, 56, 0.14);
+}
+
+.header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
 }
 
 .logo {
-    font-size: 23px;
-    font-weight: bold;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.container {
-    max-width: 1050px;
-    margin: 35px auto;
-    padding: 20px;
+.logo-badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(37, 99, 235, 0.28);
+    color: #bfdbfe;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
 }
 
-.card {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    margin-bottom: 22px;
-    box-shadow: 0 3px 15px #0000000c;
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
 }
 
-h2 {
-    margin-bottom: 18px;
+.nav-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.15s ease;
 }
 
-input, button {
+.nav-links a:hover {
+    color: #ffffff;
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Buttons & Inputs */
+button, .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
-    padding: 13px;
-    margin: 9px 0;
-    border-radius: 7px;
-    border: 1px solid #d5dce8;
-}
-
-button {
-    background: #2563eb;
-    color: white;
-    font-weight: bold;
+    padding: 12px 16px;
+    margin: 8px 0;
+    border-radius: 8px;
     border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
 }
 
-button:hover {
-    background: #1d4ed8;
+button:hover, .btn:hover {
+    background: var(--primary-hover);
+}
+
+button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.btn-inline {
+    width: auto;
+    margin: 0;
+    padding: 9px 16px;
+}
+
+.btn-outline-light {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+}
+
+.btn-outline-light:hover {
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .secondary {
     background: #64748b;
+    color: #ffffff;
+}
+
+.secondary:hover {
+    background: #475569;
+}
+
+.danger-btn {
+    background: var(--danger);
+}
+
+.danger-btn:hover {
+    background: var(--danger-hover);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="file"] {
+    width: 100%;
+    padding: 12px 14px;
+    margin: 6px 0 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 14px;
+    color: var(--text);
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+label.field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-top: 6px;
+}
+
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap input {
+    padding-right: 68px;
+}
+
+.toggle-pw {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 6px;
+}
+
+.toggle-pw:hover {
+    background: #e2e8f0;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 8px 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.checkbox-row a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.checkbox-row a:hover {
+    text-decoration: underline;
+}
+
+.link-btn {
+    background: none;
+    color: var(--primary);
+    width: auto;
+    margin: 0 0 8px;
+    padding: 2px 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.link-btn:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+/* Status Banners */
+.status-box {
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+.status-info {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.status-success {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border: 1px solid #a7f3d0;
+}
+
+.status-error {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid #fecaca;
 }
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
+/* Layout Containers */
+.main-wrap {
+    flex: 1;
+}
+
+.container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+}
+
+.card {
+    background: var(--surface);
+    padding: 26px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+}
+
+/* Landing Hero */
+.hero-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+    align-items: start;
+    padding: 12px 0 36px;
+}
+
+.eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--primary);
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+}
+
+.hero-copy h1 {
+    font-size: 40px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--navy);
+    margin-bottom: 16px;
+}
+
+.hero-copy p.lead {
+    font-size: 17px;
+    color: var(--muted);
+    margin-bottom: 22px;
+    max-width: 560px;
+}
+
+.hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.hero-cta-row .btn {
+    padding: 12px 22px;
+    font-size: 15px;
+}
+
+.btn-outline-dark {
+    background: #ffffff;
+    color: var(--navy);
+    border: 1px solid #cbd5e1;
+}
+
+.btn-outline-dark:hover {
+    background: #f8fafc;
+}
+
+.trust-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    font-size: 13.5px;
+    color: var(--muted);
+}
+
+.trust-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.trust-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--primary);
+    flex-shrink: 0;
+}
+
+/* Auth Card */
+.auth-card {
+    margin-bottom: 0;
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+}
+
+.auth-tab {
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.auth-tab:hover {
+    background: rgba(255, 255, 255, 0.6);
+    color: var(--text);
+}
+
+.auth-tab.active {
+    background: #ffffff;
+    color: var(--navy);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.auth-card h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
+    color: var(--navy);
+}
+
+.auth-sub {
+    font-size: 13.5px;
+    color: var(--subtle);
+    margin-bottom: 16px;
+}
+
+/* Sections */
+.section-block {
+    padding: 36px 0;
+    border-top: 1px solid var(--border);
+}
+
+.section-head {
+    margin-bottom: 22px;
+}
+
+.section-head h2 {
+    font-size: 26px;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+}
+
+.section-head p {
+    color: var(--muted);
+    font-size: 15px;
+}
+
+/* Sample Preview & Stats */
 .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
 }
 
 .stat {
-    background: #eff6ff;
-    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 18px;
     border-radius: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
 }
 
 .stat strong {
     display: block;
     font-size: 22px;
-    margin-top: 10px;
+    color: var(--navy);
+    margin-top: 6px;
+    letter-spacing: -0.01em;
+}
+
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.step-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.step-card h3 {
+    font-size: 16px;
+    color: var(--navy);
+    margin-bottom: 6px;
+}
+
+.step-card p {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* Plan Callout */
+.plan-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    background: linear-gradient(135deg, #0f1d38 0%, #1e3259 100%);
+    color: #ffffff;
+    padding: 28px 30px;
+    border-radius: 14px;
+}
+
+.plan-card h3 {
+    font-size: 22px;
+    margin-bottom: 6px;
+}
+
+.plan-card p {
+    color: #cbd5e1;
+    font-size: 14.5px;
+    max-width: 600px;
+}
+
+.plan-price {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.plan-price .price {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.plan-price .period {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-top: 4px;
+}
+
+/* Tables */
+.table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 14px;
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 15px;
     min-width: 650px;
+    background: #ffffff;
 }
 
 th, td {
-    border-bottom: 1px solid #e5e7eb;
-    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
     text-align: left;
-    font-size: 13px;
+    font-size: 13.5px;
 }
 
 th {
-    background: #eff6ff;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 
-.table-wrap {
-    overflow-x: auto;
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.cat-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+/* Dashboard Specific */
+.dash-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.usage-pill {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0 4px;
+}
+
+.action-row button {
+    width: auto;
+    margin: 0;
+    padding: 10px 18px;
+}
+
+.danger-card {
+    border-color: #fecaca;
+}
+
+.danger-card h2 {
+    color: #991b1b;
+    font-size: 18px;
+    margin-bottom: 8px;
 }
 
 #message {
-    margin: 12px 0;
-    color: #2563eb;
+    margin: 10px 0 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--primary);
     overflow-wrap: anywhere;
 }
 
 small {
-    color: #64748b;
+    color: var(--subtle);
 }
 
-@media(max-width:600px) {
+/* Footer */
+footer {
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 24px 16px;
+    color: var(--subtle);
+    font-size: 13.5px;
+}
+
+.footer-links {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 8px;
+}
+
+footer a {
+    color: var(--navy);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+footer a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .hero-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .steps-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .plan-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .plan-price {
+        text-align: left;
+    }
+}
+
+@media (max-width: 640px) {
+    .nav-links {
+        display: none;
+    }
+
+    .hero-copy h1 {
+        font-size: 30px;
+    }
+
+    .trust-list {
+        grid-template-columns: 1fr;
+    }
+
     .container {
-        margin: 15px auto;
-        padding: 12px;
+        padding: 18px 14px 36px;
     }
 
     .card {
-        padding: 17px;
+        padding: 18px;
     }
 }
 </style>
@@ -143,700 +774,118 @@ small {
 
 <body>
 
-<header>
-    <div class="logo">StatementFlow</div>
+<div class="beta-banner">
+    <strong>Beta Prototype:</strong> StatementFlow is currently in testing. Please upload <strong>synthetic test PDFs only</strong> — do not upload real bank statements.
+</div>
 
-    <button id="logoutBtn" class="secondary hidden"
-        style="width:auto;padding:10px 18px"
-        onclick="logout()">Logout</button>
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo">
+            StatementFlow
+            <span class="logo-badge">Beta</span>
+        </a>
+
+        <nav id="publicNav" class="nav-links" aria-label="Primary">
+            <a href="#sample-output">Sample Output</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#free-plan">Free Plan</a>
+        </nav>
+
+        <div class="nav-actions">
+            <button id="navLoginBtn" type="button" class="btn-inline btn-outline-light" onclick="focusAuth('login')">Login</button>
+            <button id="navRegisterBtn" type="button" class="btn-inline" onclick="focusAuth('register')">Get Started</button>
+            <button id="logoutBtn" type="button" class="secondary btn-inline hidden" onclick="logout()">Logout</button>
+        </div>
+    </div>
 </header>
 
-<div class="container">
+<div class="main-wrap">
+    <div class="container">
 
-    <div id="authSection" class="card">
-        <h2>Welcome to StatementFlow</h2>
+        <!-- PUBLIC LANDING + AUTH -->
+        <div id="landingSection">
+            <section class="hero-grid">
+                <div class="hero-copy">
+                    <span class="eyebrow">PDF Bank Statement Converter</span>
+                    <h1>Turn PDF bank statements into clean CSV &amp; Excel reports.</h1>
+                    <p class="lead">
+                        Extract structured transactions, automatic categories, and opening/closing balance summaries in seconds—ready for spreadsheets and reconciliation.
+                    </p>
 
-        <div id="loginForm">
-            <h3>Login</h3>
-
-            <input id="loginEmail" type="email"
-                placeholder="Email address">
-
-            <input id="loginPassword" type="password"
-                placeholder="Password">
-
-            <button onclick="login()">Login</button>
-
-            <button class="secondary"
-                onclick="showRegister()">Create Account</button>
-        </div>
-
-        <div id="registerForm" class="hidden">
-            <h3>Create Account</h3>
-
-            <input id="regName" placeholder="Full name">
-
-            <input id="regEmail" type="email"
-                placeholder="Email address">
-
-            <input id="regPassword" type="password"
-                placeholder="Password (minimum 12 characters)">
-
-            <button onclick="register()">Register</button>
-
-            <button class="secondary"
-                onclick="showLogin()">Back to Login</button>
-        </div>
-    </div>
-
-    <div id="dashboard" class="hidden">
-
-        <div class="card">
-            <h2>Dashboard</h2>
-            <p id="welcome">Welcome!</p>
-            <p id="usage">Loading usage...</p>
-        </div>
-<div class="card">
-    <h2>Account Settings</h2>
-
-    <p>
-        Permanently delete your StatementFlow account
-        and associated usage records.
-    </p>
-
-    <button
-        onclick="showDeleteAccount()"
-        style="background:#dc2626;"
-    >
-        Delete Account
-    </button>
-
-    <div id="deleteAccountForm" class="hidden">
-
-        <p><strong>Confirm your password to continue.</strong></p>
-
-        <input
-            type="password"
-            id="deletePassword"
-            placeholder="Enter your account password"
-            autocomplete="current-password"
-        >
-
-        <button
-            onclick="deleteAccount()"
-            style="background:#dc2626;"
-        >
-            Permanently Delete My Account
-        </button>
-
-        <button
-            class="secondary"
-            onclick="hideDeleteAccount()"
-        >
-            Cancel
-        </button>
-
-        <p id="deleteMessage"></p>
-
-    </div>
-</div>
-        <div class="card">
-            <h2>Upload Bank Statement</h2>
-
-            <p><small>Upload a synthetic test PDF while testing.</small></p>
-
-            <input type="file" id="pdfFile"
-                accept=".pdf,application/pdf">
-
-            <button onclick="uploadPDF()">Convert PDF</button>
-
-            <p id="message"></p>
-        </div>
-
-        <div id="results" class="hidden">
-
-            <div class="card">
-                <h2>Statement Summary</h2>
-
-                <div class="stats">
-
-                    <div class="stat">
-                        Opening Balance
-                        <strong id="opening">-</strong>
+                    <div class="hero-cta-row">
+                        <a href="#authSection" class="btn btn-inline" onclick="showRegister()">Start Free (10 PDFs/mo)</a>
+                        <a href="#sample-output" class="btn btn-inline btn-outline-dark">View Sample Output</a>
                     </div>
 
-                    <div class="stat">
-                        Total Debit
-                        <strong id="debit">-</strong>
-                    </div>
-
-                    <div class="stat">
-                        Total Credit
-                        <strong id="credit">-</strong>
-                    </div>
-
-                    <div class="stat">
-                        Closing Balance
-                        <strong id="closing">-</strong>
-                    </div>
-
+                    <ul class="trust-list">
+                        <li><span class="trust-dot"></span>Two-sheet Excel (.xlsx) &amp; UTF-8 CSV</li>
+                        <li><span class="trust-dot"></span>In-memory PDF parsing</li>
+                        <li><span class="trust-dot"></span>Formula-injection safe exports</li>
+                        <li><span class="trust-dot"></span>Self-service account deletion</li>
+                    </ul>
                 </div>
-            </div>
 
-            <div class="card">
-                <h2>Extracted Transactions</h2>
+                <!-- AUTH CARD (Preserves original IDs & handlers) -->
+                <div id="authSection" class="card auth-card">
+                    <div class="auth-tabs" role="tablist">
+                        <button id="tabLogin" type="button" class="auth-tab active" onclick="showLogin()">Login</button>
+                        <button id="tabRegister" type="button" class="auth-tab" onclick="showRegister()">Create Account</button>
+                    </div>
 
-                <button onclick="downloadCSV()">
-                    Download CSV
-                </button>
+                    <div id="authMessage" class="status-box hidden" role="status"></div>
 
-                <button onclick="downloadExcel()">
-                    Download Excel (.xlsx)
-                </button>
+                    <div id="loginForm">
+                        <h2>Welcome back</h2>
+                        <p class="auth-sub">Sign in to convert PDF statements and track monthly usage.</p>
 
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Description</th>
-                                <th>Debit</th>
-                                <th>Credit</th>
-                                <th>Balance</th>
-                                <th>Category</th>
-                            </tr>
-                        </thead>
+                        <label class="field-label" for="loginEmail">Email address</label>
+                        <input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email">
 
-                        <tbody id="transactionRows"></tbody>
-                    </table>
+                        <label class="field-label" for="loginPassword">Password</label>
+                        <div class="password-wrap">
+                            <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('loginPassword', this)">Show</button>
+                        </div>
+
+                        <button type="button" class="link-btn" onclick="showForgotPasswordNote()">Forgot password?</button>
+                        <div id="forgotNote" class="status-box status-info hidden">
+                            Self-service password reset is coming soon. Contact <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a> for help recovering your test account.
+                        </div>
+
+                        <button id="loginSubmitBtn" type="button" onclick="login()">Login</button>
+                        <button type="button" class="secondary" onclick="showRegister()">Create Account</button>
+                    </div>
+
+                    <div id="registerForm" class="hidden">
+                        <h2>Create your free account</h2>
+                        <p class="auth-sub">Includes 10 free synthetic PDF conversions per month.</p>
+
+                        <label class="field-label" for="regName">Full name</label>
+                        <input id="regName" type="text" placeholder="Jane Doe" autocomplete="name">
+
+                        <label class="field-label" for="regEmail">Email address</label>
+                        <input id="regEmail" type="email" placeholder="you@example.com" autocomplete="email">
+
+                        <label class="field-label" for="regPassword">Password (minimum 12 characters)</label>
+                        <div class="password-wrap">
+                            <input id="regPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password">
+                            <button type="button" class="toggle-pw" onclick="togglePassword('regPassword', this)">Show</button>
+                        </div>
+
+                        <label class="checkbox-row">
+                            <input id="regTerms" type="checkbox">
+                            <span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>, and understand this prototype is for synthetic test PDFs only.</span>
+                        </label>
+
+                        <button id="registerSubmitBtn" type="button" onclick="register()">Register</button>
+                        <button type="button" class="secondary" onclick="showLogin()">Back to Login</button>
+                    </div>
                 </div>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-<!-- Excel library -->
-<script
-    src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
-    integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
-    crossorigin="anonymous">
-</script>
-<script>
-
-const API = "https://statementflow-xy36.onrender.com";
-
-let transactions = [];
-let statementSummary = {};
-
-// Authentication UI
-
-function showRegister() {
-    document.getElementById("loginForm").classList.add("hidden");
-    document.getElementById("registerForm").classList.remove("hidden");
-}
-
-function showLogin() {
-    document.getElementById("registerForm").classList.add("hidden");
-    document.getElementById("loginForm").classList.remove("hidden");
-}
-
-function message(text) {
-    document.getElementById("message").textContent = text;
-}
-
-// Register
-
-async function register() {
-
-    const data = {
-        name: document.getElementById("regName").value.trim(),
-        email: document.getElementById("regEmail").value.trim(),
-        password: document.getElementById("regPassword").value
-    };
-
-    try {
-
-        const response = await fetch(API + "/register", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(data)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            alert(result.detail || "Registration failed");
-            return;
-        }
-
-        alert("Registration successful! Please login.");
-        showLogin();
-
-    } catch (error) {
-        alert("Could not connect to server.");
-    }
-}
-
-// Login
-
-async function login() {
-
-    const data = {
-        email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPassword").value
-    };
-
-    try {
-
-        const response = await fetch(API + "/login", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(data)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            alert(result.detail || "Login failed");
-            return;
-        }
-
-        sessionStorage.setItem("sf_token", result.access_token);
-
-        await openDashboard();
-
-    } catch (error) {
-        alert("Could not connect to server.");
-    }
-}
-
-// Authentication headers
-
-function authHeaders() {
-    return {
-        "Authorization": "Bearer " + sessionStorage.getItem("sf_token")
-    };
-}
-
-// Dashboard
-
-async function openDashboard() {
-
-    try {
-
-        const response = await fetch(API + "/dashboard", {
-            headers: authHeaders()
-        });
-
-        if (!response.ok) {
-            await logout();
-            return;
-        }
-
-        const data = await response.json();
-
-        document.getElementById("authSection").classList.add("hidden");
-        document.getElementById("dashboard").classList.remove("hidden");
-        document.getElementById("logoutBtn").classList.remove("hidden");
-
-        document.getElementById("welcome").textContent =
-            "Welcome, " + data.user.name;
-
-        await loadUsage();
-
-    } catch (error) {
-        alert("Dashboard connection failed.");
-    }
-}
-
-// Usage
-
-async function loadUsage() {
-
-    try {
-
-        const response = await fetch(API + "/usage", {
-            headers: authHeaders()
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            message(data.detail || "Could not load usage.");
-            return;
-        }
-
-        document.getElementById("usage").textContent =
-            "Monthly usage: " + data.conversion_count +
-            " / " + data.monthly_limit +
-            " | Remaining: " + data.remaining;
-
-    } catch (error) {
-        message("Could not load usage.");
-    }
-}
-
-// PDF Upload
-
-async function uploadPDF() {
-
-    const file = document.getElementById("pdfFile").files[0];
-
-    if (!file) {
-        message("Please select a PDF file.");
-        return;
-    }
-
-    if (file.type !== "application/pdf") {
-        message("Please select a valid PDF.");
-        return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-        message("Maximum file size is 5 MB.");
-        return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-
-    message("Processing PDF...");
-
-    try {
-
-        const response = await fetch(API + "/upload-pdf", {
-            method: "POST",
-            headers: authHeaders(),
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            message(data.detail || "PDF conversion failed.");
-            return;
-        }
-
-        transactions = data.transactions || [];
-        statementSummary = data.summary || {};
-
-        document.getElementById("opening").textContent =
-            statementSummary.opening_balance ?? "-";
-
-        document.getElementById("debit").textContent =
-            statementSummary.total_debit ?? "-";
-
-        document.getElementById("credit").textContent =
-            statementSummary.total_credit ?? "-";
-
-        document.getElementById("closing").textContent =
-            statementSummary.closing_balance ?? "-";
-
-        const tbody = document.getElementById("transactionRows");
-
-        tbody.replaceChildren();
-
-        transactions.forEach(item => {
-
-            const tr = document.createElement("tr");
-
-            [
-                item.Date,
-                item.Description,
-                item.Debit,
-                item.Credit,
-                item.Balance,
-                item.Category
-            ].forEach(value => {
-
-                const td = document.createElement("td");
-                td.textContent = value ?? "-";
-                tr.appendChild(td);
-
-            });
-
-            tbody.appendChild(tr);
-
-        });
-
-        document.getElementById("results").classList.remove("hidden");
-
-        message("PDF converted successfully!");
-
-        document.getElementById("pdfFile").value = "";
-
-        await loadUsage();
-
-    } catch (error) {
-        message("Server connection failed.");
-    }
-}
-
-// CSV Export
-
-function downloadCSV() {
-
-    if (!transactions.length) {
-        alert("No transactions available.");
-        return;
-    }
-
-    const columns = [
-        "Date", "Description", "Debit",
-        "Credit", "Balance", "Category"
-    ];
-
-    const escapeCSV = value => {
-
-    let text = String(value ?? "");
-
-    if (/^[\s]*[=+\-@]/.test(text)) {
-        text = "'" + text;
-    }
-
-    return '"' + text.replace(/"/g, '""') + '"';
-};
-    const rows = [
-        columns.map(escapeCSV).join(","),
-        ...transactions.map(item =>
-            columns.map(col => escapeCSV(item[col])).join(",")
-        )
-    ];
-
-    const blob = new Blob(
-        ["\uFEFF" + rows.join("\n")],
-        {type: "text/csv;charset=utf-8;"}
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "statementflow_transactions.csv";
-    link.click();
-
-    URL.revokeObjectURL(url);
-}
-
-// Excel Export - Two Sheets
-
-function downloadExcel() {
-
-    if (!transactions.length) {
-        alert("No transactions available.");
-        return;
-    }
-
-    if (typeof XLSX === "undefined") {
-        alert("Excel library not loaded. Please check your internet connection and refresh.");
-        return;
-    }
-
-    const workbook = XLSX.utils.book_new();
-
-    // Sheet 1: Transactions
-
-    const columns = [
-        "Date",
-        "Description",
-        "Debit",
-        "Credit",
-        "Balance",
-        "Category"
-    ];
-
-    const safeExcelValue = value => {
-
-    if (typeof value !== "string") {
-        return value ?? "";
-    }
-
-    if (/^[\s]*[=+\-@]/.test(value)) {
-        return "'" + value;
-    }
-
-    return value;
-};
-
-const transactionData = [
-    columns,
-    ...transactions.map(item =>
-        columns.map(col => safeExcelValue(item[col]))
-    )
-];
-
-    const transactionSheet =
-        XLSX.utils.aoa_to_sheet(transactionData);
-
-    transactionSheet["!cols"] = [
-        {wch: 15},
-        {wch: 30},
-        {wch: 15},
-        {wch: 15},
-        {wch: 15},
-        {wch: 20}
-    ];
-
-    XLSX.utils.book_append_sheet(
-        workbook,
-        transactionSheet,
-        "Transactions"
-    );
-
-    // Sheet 2: Summary
-
-    const summaryData = [
-        ["Statement Summary", "Value"],
-        ["Opening Balance", statementSummary.opening_balance ?? 0],
-        ["Total Debit", statementSummary.total_debit ?? 0],
-        ["Total Credit", statementSummary.total_credit ?? 0],
-        ["Closing Balance", statementSummary.closing_balance ?? 0],
-        ["Total Transactions", transactions.length]
-    ];
-
-    const summarySheet =
-        XLSX.utils.aoa_to_sheet(summaryData);
-
-    summarySheet["!cols"] = [
-        {wch: 25},
-        {wch: 20}
-    ];
-
-    XLSX.utils.book_append_sheet(
-        workbook,
-        summarySheet,
-        "Summary"
-    );
-
-    XLSX.writeFile(
-        workbook,
-        "statementflow_report.xlsx"
-    );
-}
-// Account Deletion UI
-
-function showDeleteAccount() {
-    document.getElementById("deleteAccountForm")
-        .classList.remove("hidden");
-
-    document.getElementById("deletePassword").value = "";
-    document.getElementById("deleteMessage").textContent = "";
-}
-
-function hideDeleteAccount() {
-    document.getElementById("deleteAccountForm")
-        .classList.add("hidden");
-}
-
-// Delete Account API
-
-async function deleteAccount() {
-
-    const password = document.getElementById("deletePassword").value;
-    const deleteMessage = document.getElementById("deleteMessage");
-
-    if (!password) {
-        deleteMessage.textContent = "Please enter your password.";
-        return;
-    }
-
-    const confirmed = confirm(
-        "Are you sure? Your account and usage records will be permanently deleted."
-    );
-
-    if (!confirmed) {
-        return;
-    }
-
-    deleteMessage.textContent = "Deleting account...";
-
-    try {
-
-        const response = await fetch(API + "/account", {
-            method: "DELETE",
-            headers: {
-                ...authHeaders(),
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                password: password
-            })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            deleteMessage.textContent =
-                data.detail || "Account deletion failed.";
-            return;
-        }
-
-        sessionStorage.removeItem("sf_token");
-
-        transactions = [];
-        statementSummary = {};
-
-        alert("Your account has been deleted successfully.");
-
-        location.reload();
-
-    } catch (error) {
-
-        deleteMessage.textContent =
-            "Server connection failed. Please try again.";
-
-    }
-            }
-// Logout
-
-async function logout() {
-
-    const token = sessionStorage.getItem("sf_token");
-
-    try {
-
-        if (token) {
-            await fetch(API + "/logout", {
-                method: "POST",
-                headers: authHeaders()
-            });
-        }
-
-    } catch (error) {
-        console.error("Logout request failed.");
-    }
-
-    sessionStorage.removeItem("sf_token");
-
-    transactions = [];
-    statementSummary = {};
-
-    location.reload();
-}
-
-// Restore session
-
-if (sessionStorage.getItem("sf_token")) {
-    openDashboard();
-}
-
-</script>
-<footer style="
-    text-align:center;
-    padding:20px;
-    margin-top:30px;
-    border-top:1px solid #ddd;
-">
-    <a href="privacy.html">Privacy Policy</a>
-    |
-    <a href="terms.html">Terms & Conditions</a>
-    |
-    <a href="mailto:support.statementflow@gmail.com">
-        Contact Support
-    </a>
-
-    <p>© 2027 StatementFlow. All rights reserved.</p>
-</footer>
-</body>
-</html>
+            </section>
+
+            <!-- SAMPLE OUTPUT PREVIEW -->
+            <section id="sample-output" class="section-block">
+                <div class="section-head">
+                    <h2>Sample Extracted Output</h2>
+                    <p>Preview of the summary totals and structured transaction table StatementFlow generates from a synthetic statement.</p>
+      
