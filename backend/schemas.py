@@ -98,3 +98,8 @@ class VerifyPaymentRequest(BaseModel):
     razorpay_order_id: str = Field(min_length=5, max_length=128)
     razorpay_payment_id: str = Field(min_length=5, max_length=128)
     razorpay_signature: str = Field(min_length=16, max_length=256)
+
+
+class GoogleAuthRequest(BaseModel):
+
+    credential: str = Field(min_length=20, max_length=8192)

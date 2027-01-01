@@ -5,6 +5,9 @@ import html
 import json
 import logging
 import os
+import secrets
+import time
+import urllib.parse
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -46,6 +49,7 @@ from backend.schemas import (
     AccountDeleteRequest,
     CreateOrderRequest,
     ForgotPasswordRequest,
+    GoogleAuthRequest,
     ResetPasswordRequest,
     ValidateCouponRequest,
     VerifyPaymentRequest,
@@ -486,6 +490,99 @@ def login_user(request: Request, user_data: UserLogin):
         db.close()
 
 
+
+
+
+
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GA4_MEASUREMENT_ID = os.getenv("GA4_MEASUREMENT_ID", "").strip()
+CLARITY_PROJECT_ID = os.getenv("CLARITY_PROJECT_ID", "").strip()
+
+
+def _verify_google_id_token(id_token: str) -> dict:
+    if not GOOGLE_CLIENT_ID:
+        raise ValueError("Google Sign-In is not configured on the server.")
+    url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(id_token, safe="")
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        raise ValueError("Invalid or expired Google sign-in token.")
+
+    if payload.get("aud") != GOOGLE_CLIENT_ID:
+        raise ValueError("Google token audience mismatch.")
+    if payload.get("iss") not in {"https://accounts.google.com", "accounts.google.com"}:
+        raise ValueError("Invalid Google token issuer.")
+    if str(payload.get("email_verified", "")).lower() != "true":
+        raise ValueError("Google account email is not verified.")
+    try:
+        exp_ts = int(payload.get("exp", 0))
+    except Exception:
+        exp_ts = 0
+    if exp_ts <= int(time.time()):
+        raise ValueError("Google sign-in token has expired.")
+
+    email = (payload.get("email") or "").strip().lower()
+    if not email:
+        raise ValueError("Google account did not provide an email address.")
+    name = (payload.get("name") or email.split("@")[0]).strip()[:100]
+    return {"email": email, "name": name or "StatementFlow User"}
+
+
+@app.get("/auth/public-config")
+def get_public_config():
+    return {
+        "google_client_id": GOOGLE_CLIENT_ID,
+        "ga4_measurement_id": GA4_MEASUREMENT_ID,
+        "clarity_project_id": CLARITY_PROJECT_ID
+    }
+
+
+@app.post(
+    "/auth/google",
+    response_model=TokenResponse
+)
+@limiter.limit("10/minute")
+async def google_login(
+    request: Request,
+    payload: GoogleAuthRequest,
+    background_tasks: BackgroundTasks
+):
+    try:
+        info = await run_in_threadpool(_verify_google_id_token, payload.credential)
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc))
+
+    db = get_database_session()
+    try:
+        user = db.query(User).filter(User.email == info["email"]).first()
+        is_new = False
+        if not user:
+            is_new = True
+            user = User(
+                name=info["name"],
+                email=info["email"],
+                password_hash=hash_password(secrets.token_urlsafe(32))
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            background_tasks.add_task(send_welcome_email, user.email, user.name)
+        else:
+            if not user.is_active:
+                raise HTTPException(status_code=403, detail="Account is inactive")
+            if not user.name and info["name"]:
+                user.name = info["name"]
+                db.commit()
+
+        access_token = create_access_token(user.id)
+        return {
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
+    finally:
+        db.close()
 
 
 FRONTEND_URL = os.getenv(
