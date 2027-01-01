@@ -19,9 +19,13 @@ class UserRegister(BaseModel):
 
     @field_validator("name")
     @classmethod
-    def validate_name(cls, value):
+   def validate_name(cls, value):
+       value = value.strip()
 
-        return value.strip()
+       if not value:
+           raise ValueError("Name cannot be empty")
+
+       return value
 
 
 class UserPublic(BaseModel):
