@@ -66,7 +66,9 @@ app.add_exception_handler(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[],
+    allow_origins=[
+    "https://statementflow-1.onrender.com"
+],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization"],
