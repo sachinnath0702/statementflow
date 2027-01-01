@@ -1155,23 +1155,61 @@ footer a:hover {
 
 
 /* Pricing & Contact Sections */
+.currency-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    box-shadow: var(--shadow-card);
+}
+
+.currency-bar label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.currency-bar select {
+    width: auto;
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+}
+
 .pricing-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
 }
 
 .pricing-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 28px 26px;
+    padding: 22px 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     box-shadow: var(--shadow-card);
     position: relative;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pricing-footnote {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--subtle);
+    text-align: center;
 }
 
 .pricing-card:hover {
@@ -1289,10 +1327,25 @@ footer a:hover {
     text-decoration: underline;
 }
 
+@media (max-width: 1060px) {
+    .pricing-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 @media (max-width: 820px) {
-    .pricing-grid,
     .contact-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .pricing-grid {
+        grid-template-columns: 1fr;
+    }
+    .currency-bar {
+        width: 100%;
+        justify-content: space-between;
     }
 }
 
@@ -1607,51 +1660,123 @@ footer a:hover {
                 <div class="section-head">
                     <div>
                         <h2>Simple, Transparent Pricing</h2>
-                        <p>Start free with 10 PDF conversions every month. Upgrade only when you need higher volume.</p>
+                        <p>Start free with 10 PDFs/month, or upgrade as your statement volume grows.</p>
+                    </div>
+                    <div class="currency-bar">
+                        <label for="currencySelect">Currency:</label>
+                        <select id="currencySelect" onchange="onCurrencyChange(this.value)" aria-label="Select display currency">
+                            <option value="INR">INR (&#8377;) &ndash; India</option>
+                            <option value="USD">USD ($) &ndash; US / Global</option>
+                            <option value="EUR">EUR (&euro;) &ndash; Europe</option>
+                            <option value="GBP">GBP (&pound;) &ndash; United Kingdom</option>
+                            <option value="AED">AED &ndash; UAE</option>
+                            <option value="SAR">SAR &ndash; Saudi Arabia</option>
+                            <option value="CAD">CAD (CA$) &ndash; Canada</option>
+                            <option value="AUD">AUD (A$) &ndash; Australia</option>
+                            <option value="SGD">SGD (S$) &ndash; Singapore</option>
+                            <option value="MYR">MYR (RM) &ndash; Malaysia</option>
+                            <option value="PKR">PKR (Rs) &ndash; Pakistan</option>
+                            <option value="BDT">BDT (&#2547;) &ndash; Bangladesh</option>
+                            <option value="NPR">NPR &ndash; Nepal</option>
+                            <option value="JPY">JPY (&yen;) &ndash; Japan</option>
+                            <option value="BRL">BRL (R$) &ndash; Brazil</option>
+                            <option value="ZAR">ZAR (R) &ndash; South Africa</option>
+                            <option value="NGN">NGN (&#8358;) &ndash; Nigeria</option>
+                        </select>
                     </div>
                 </div>
 
                 <div class="pricing-grid">
+                    <!-- TIER 0: FREE -->
                     <div class="pricing-card">
                         <div>
                             <span class="pricing-badge">Active Now</span>
-                            <h3>Free Plan</h3>
-                            <p class="pricing-desc">Ideal for individuals and quick monthly bank statement checks.</p>
+                            <h3>Free</h3>
+                            <p class="pricing-desc">For personal statement checks and trying out StatementFlow.</p>
                             <div class="pricing-amount">
-                                <span class="amount">&#8377;0</span>
+                                <span class="amount" data-plan-price="free">&#8377;0</span>
                                 <span class="cycle">/ month</span>
                             </div>
                             <ul class="pricing-features">
-                                <li><span class="pricing-check">&#10003;</span>Up to 10 PDF conversions / month</li>
-                                <li><span class="pricing-check">&#10003;</span>UTF-8 CSV &amp; two-sheet Excel (.xlsx) export</li>
-                                <li><span class="pricing-check">&#10003;</span>Password-protected PDF unlock (in-memory)</li>
-                                <li><span class="pricing-check">&#10003;</span>Automatic transaction categorization</li>
-                                <li><span class="pricing-check">&#10003;</span>Instant usage &amp; balance summaries</li>
+                                <li><span class="pricing-check">&#10003;</span><strong>10 PDFs</strong> / month</li>
+                                <li><span class="pricing-check">&#10003;</span>Up to 5 MB per PDF file</li>
+                                <li><span class="pricing-check">&#10003;</span>UTF-8 CSV &amp; 2-sheet Excel export</li>
+                                <li><span class="pricing-check">&#10003;</span>Password-protected PDF unlock</li>
+                                <li><span class="pricing-check">&#10003;</span>Auto categories &amp; balance summary</li>
                             </ul>
                         </div>
                         <button type="button" onclick="focusAuth('register')">Get Started Free</button>
                     </div>
 
-                    <div class="pricing-card featured">
+                    <!-- TIER 1: STARTER -->
+                    <div class="pricing-card">
                         <div>
-                            <span class="pricing-badge">Pro &middot; Launching Soon</span>
-                            <h3>Pro Plan</h3>
-                            <p class="pricing-desc">Built for freelancers, accountants, and high-volume statement workflows.</p>
+                            <span class="pricing-badge">Starter &middot; Launching Soon</span>
+                            <h3>Starter</h3>
+                            <p class="pricing-desc">For freelancers and solo users managing monthly accounts.</p>
                             <div class="pricing-amount">
-                                <span class="amount">&#8377;299</span>
+                                <span class="amount" data-plan-price="starter">&#8377;199</span>
                                 <span class="cycle">/ month</span>
                             </div>
                             <ul class="pricing-features">
-                                <li><span class="pricing-check">&#10003;</span>Up to 100 PDF conversions / month</li>
+                                <li><span class="pricing-check">&#10003;</span><strong>30 PDFs</strong> / month</li>
+                                <li><span class="pricing-check">&#10003;</span>Up to 10 MB per PDF file</li>
                                 <li><span class="pricing-check">&#10003;</span>Everything in Free Plan</li>
-                                <li><span class="pricing-check">&#10003;</span>Multi-PDF batch merge into one workbook</li>
-                                <li><span class="pricing-check">&#10003;</span>Visual category &amp; cashflow charts</li>
-                                <li><span class="pricing-check">&#10003;</span>Priority email support (UPI / Card billing)</li>
+                                <li><span class="pricing-check">&#10003;</span>Priority extraction queue</li>
+                                <li><span class="pricing-check">&#10003;</span>Email support (24&ndash;48h reply)</li>
                             </ul>
                         </div>
-                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Pro%20Early%20Access" class="btn btn-outline-dark" style="width:100%;">Request Pro Early Access</a>
+                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Starter%20Plan%20(30%20PDFs%2Fmo)" class="btn btn-outline-dark" style="width:100%;">Request Starter Access</a>
+                    </div>
+
+                    <!-- TIER 2: PRO -->
+                    <div class="pricing-card featured">
+                        <div>
+                            <span class="pricing-badge">Most Popular &middot; Soon</span>
+                            <h3>Pro</h3>
+                            <p class="pricing-desc">For accountants, CAs, and high-volume statement reconciliation.</p>
+                            <div class="pricing-amount">
+                                <span class="amount" data-plan-price="pro">&#8377;499</span>
+                                <span class="cycle">/ month</span>
+                            </div>
+                            <ul class="pricing-features">
+                                <li><span class="pricing-check">&#10003;</span><strong>150 PDFs</strong> / month</li>
+                                <li><span class="pricing-check">&#10003;</span>Up to 20 MB per PDF file</li>
+                                <li><span class="pricing-check">&#10003;</span>Everything in Starter Plan</li>
+                                <li><span class="pricing-check">&#10003;</span>Multi-PDF batch merge to 1 Excel</li>
+                                <li><span class="pricing-check">&#10003;</span>Visual spending &amp; cashflow charts</li>
+                                <li><span class="pricing-check">&#10003;</span>Faster priority support</li>
+                            </ul>
+                        </div>
+                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Pro%20Plan%20(150%20PDFs%2Fmo)" class="btn" style="width:100%;">Request Pro Access</a>
+                    </div>
+
+                    <!-- TIER 3: BUSINESS -->
+                    <div class="pricing-card">
+                        <div>
+                            <span class="pricing-badge">Business &middot; Soon</span>
+                            <h3>Business</h3>
+                            <p class="pricing-desc">For finance teams, CA firms, and bulk client reconciliation.</p>
+                            <div class="pricing-amount">
+                                <span class="amount" data-plan-price="business">&#8377;1,999</span>
+                                <span class="cycle">/ month</span>
+                            </div>
+                            <ul class="pricing-features">
+                                <li><span class="pricing-check">&#10003;</span><strong>500 PDFs</strong> / month</li>
+                                <li><span class="pricing-check">&#10003;</span>Up to 50 MB per PDF file</li>
+                                <li><span class="pricing-check">&#10003;</span>Everything in Pro Plan</li>
+                                <li><span class="pricing-check">&#10003;</span>Custom bank format onboarding</li>
+                                <li><span class="pricing-check">&#10003;</span>CA / accounting export presets</li>
+                                <li><span class="pricing-check">&#10003;</span>Dedicated priority support</li>
+                            </ul>
+                        </div>
+                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Business%20Plan%20(500%20PDFs%2Fmo)" class="btn btn-outline-dark" style="width:100%;">Contact for Business</a>
                     </div>
                 </div>
+
+                <p id="currencyFootnote" class="pricing-footnote">
+                    Prices are automatically displayed for your country. You can switch currencies anytime above.
+                </p>
             </section>
 
             <!-- CONTACT & SUPPORT -->
@@ -2669,6 +2794,118 @@ async function logout() {
     statementSummary = {};
     location.reload();
 }
+
+// Country-aware Currency Pricing (17 regional currencies + automatic detection)
+const CURRENCY_PRICING = {
+    INR: { free: "\u20B90", starter: "\u20B9199", pro: "\u20B9499", business: "\u20B91,999", note: "Showing India pricing in INR (\u20B9). UPI, Cards & NetBanking supported at launch." },
+    USD: { free: "$0", starter: "$5", pro: "$12", business: "$39", note: "Showing US / Global pricing in USD ($). You can switch currency anytime above." },
+    EUR: { free: "\u20AC0", starter: "\u20AC5", pro: "\u20AC12", business: "\u20AC35", note: "Showing Europe pricing in EUR (\u20AC). You can switch currency anytime above." },
+    GBP: { free: "\u00A30", starter: "\u00A34", pro: "\u00A310", business: "\u00A329", note: "Showing UK pricing in GBP (\u00A3). You can switch currency anytime above." },
+    AED: { free: "AED 0", starter: "AED 19", pro: "AED 45", business: "AED 149", note: "Showing UAE pricing in AED. You can switch currency anytime above." },
+    SAR: { free: "SAR 0", starter: "SAR 19", pro: "SAR 45", business: "SAR 149", note: "Showing Saudi Arabia pricing in SAR. You can switch currency anytime above." },
+    CAD: { free: "CA$0", starter: "CA$7", pro: "CA$16", business: "CA$49", note: "Showing Canada pricing in CAD (CA$). You can switch currency anytime above." },
+    AUD: { free: "A$0", starter: "A$8", pro: "A$18", business: "A$59", note: "Showing Australia pricing in AUD (A$). You can switch currency anytime above." },
+    SGD: { free: "S$0", starter: "S$7", pro: "S$16", business: "S$49", note: "Showing Singapore pricing in SGD (S$). You can switch currency anytime above." },
+    MYR: { free: "RM 0", starter: "RM 19", pro: "RM 49", business: "RM 159", note: "Showing Malaysia pricing in MYR (RM). You can switch currency anytime above." },
+    PKR: { free: "Rs 0", starter: "Rs 699", pro: "Rs 1,699", business: "Rs 6,499", note: "Showing Pakistan pricing in PKR. You can switch currency anytime above." },
+    BDT: { free: "\u09F30", starter: "\u09F3299", pro: "\u09F3749", business: "\u09F32,999", note: "Showing Bangladesh pricing in BDT (\u09F3). You can switch currency anytime above." },
+    NPR: { free: "NPR 0", starter: "NPR 320", pro: "NPR 799", business: "NPR 3,199", note: "Showing Nepal pricing in NPR. You can switch currency anytime above." },
+    JPY: { free: "\u00A50", starter: "\u00A5750", pro: "\u00A51,800", business: "\u00A55,900", note: "Showing Japan pricing in JPY (\u00A5). You can switch currency anytime above." },
+    BRL: { free: "R$0", starter: "R$25", pro: "R$59", business: "R$199", note: "Showing Brazil pricing in BRL (R$). You can switch currency anytime above." },
+    ZAR: { free: "R 0", starter: "R 89", pro: "R 219", business: "R 699", note: "Showing South Africa pricing in ZAR (R). You can switch currency anytime above." },
+    NGN: { free: "\u20A60", starter: "\u20A64,900", pro: "\u20A611,900", business: "\u20A639,900", note: "Showing Nigeria pricing in NGN (\u20A6). You can switch currency anytime above." }
+};
+
+function detectCurrencyFromTimezone(tzRaw) {
+    const tz = (tzRaw || "").toLowerCase();
+    if (!tz) return null;
+    if (tz.includes("kolkata") || tz.includes("calcutta")) return "INR";
+    if (tz === "europe/london" || tz === "europe/belfast") return "GBP";
+    if (tz.startsWith("australia/")) return "AUD";
+    if (tz === "asia/dubai" || tz === "asia/muscat") return "AED";
+    if (tz === "asia/riyadh") return "SAR";
+    if (tz === "asia/singapore") return "SGD";
+    if (tz === "asia/kuala_lumpur" || tz === "asia/kuching") return "MYR";
+    if (tz === "asia/karachi") return "PKR";
+    if (tz === "asia/dhaka") return "BDT";
+    if (tz === "asia/kathmandu" || tz === "asia/katmandu") return "NPR";
+    if (tz === "asia/tokyo") return "JPY";
+    if (tz === "africa/johannesburg") return "ZAR";
+    if (tz === "africa/lagos") return "NGN";
+    if (tz.startsWith("america/sao_paulo") || tz.startsWith("america/fortaleza") || tz.startsWith("america/recife") || tz.startsWith("america/manaus") || tz.startsWith("america/bahia")) return "BRL";
+    if (tz === "america/toronto" || tz === "america/vancouver" || tz === "america/edmonton" || tz === "america/winnipeg" || tz === "america/halifax" || tz === "america/st_johns") return "CAD";
+    if (tz.startsWith("europe/")) {
+        const eurCities = ["paris", "berlin", "madrid", "rome", "amsterdam", "brussels", "vienna", "dublin", "lisbon", "helsinki", "athens", "luxembourg", "tallinn", "riga", "vilnius", "bratislava", "ljubljana", "malta", "nicosia", "zagreb"];
+        if (eurCities.some(c => tz.includes(c))) return "EUR";
+    }
+    if (tz.startsWith("america/") || tz === "pacific/honolulu") return "USD";
+    return null;
+}
+
+function detectCurrencyFromLocale(langRaw) {
+    const lang = (langRaw || "").toUpperCase();
+    const regionMap = {
+        "-IN": "INR", "-GB": "GBP", "-AU": "AUD", "-CA": "CAD",
+        "-SG": "SGD", "-AE": "AED", "-SA": "SAR", "-MY": "MYR",
+        "-PK": "PKR", "-BD": "BDT", "-NP": "NPR", "-JP": "JPY",
+        "-BR": "BRL", "-ZA": "ZAR", "-NG": "NGN", "-US": "USD",
+        "-DE": "EUR", "-FR": "EUR", "-ES": "EUR", "-IT": "EUR",
+        "-NL": "EUR", "-IE": "EUR", "-BE": "EUR", "-AT": "EUR",
+        "-PT": "EUR", "-FI": "EUR"
+    };
+    for (const [suffix, code] of Object.entries(regionMap)) {
+        if (lang.endsWith(suffix)) return code;
+    }
+    return null;
+}
+
+function detectDefaultCurrency() {
+    try {
+        const saved = localStorage.getItem("sf_currency");
+        if (saved && CURRENCY_PRICING[saved]) return saved;
+    } catch (_) {}
+
+    try {
+        const fromTz = detectCurrencyFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (fromTz) return fromTz;
+    } catch (_) {}
+
+    try {
+        const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+        for (const l of langs) {
+            const fromLang = detectCurrencyFromLocale(l);
+            if (fromLang) return fromLang;
+        }
+    } catch (_) {}
+
+    return "USD";
+}
+
+function applyCurrency(code) {
+    const chosen = CURRENCY_PRICING[code] ? code : "USD";
+    const rates = CURRENCY_PRICING[chosen];
+
+    document.querySelectorAll("[data-plan-price]").forEach(el => {
+        const tier = el.getAttribute("data-plan-price");
+        if (rates[tier]) el.textContent = rates[tier];
+    });
+
+    const selectEl = document.getElementById("currencySelect");
+    if (selectEl) selectEl.value = chosen;
+
+    const noteEl = document.getElementById("currencyFootnote");
+    if (noteEl) noteEl.textContent = rates.note;
+}
+
+function onCurrencyChange(code) {
+    try {
+        localStorage.setItem("sf_currency", code);
+    } catch (_) {}
+    applyCurrency(code);
+    showToast("Currency switched to " + code, "info");
+}
+
+applyCurrency(detectDefaultCurrency());
 
 // Detect password reset link in URL
 const urlParams = new URLSearchParams(window.location.search);
