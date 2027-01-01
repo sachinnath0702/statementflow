@@ -31,7 +31,8 @@ HEADER_KEYWORDS = {
         "value date",
         "value dt",
         "posting date",
-        "tran date"
+        "tran date",
+        "post date"
     ],
     "Description": [
         "description",
@@ -40,7 +41,8 @@ HEADER_KEYWORDS = {
         "particulars",
         "details",
         "transaction details",
-        "remarks"
+        "remarks",
+        "transaction remarks"
     ],
     "Debit": [
         "debit",
@@ -59,6 +61,19 @@ HEADER_KEYWORDS = {
         "credit amt",
         "credit amount"
     ],
+    "Amount": [
+        "amount",
+        "txn amount",
+        "transaction amount",
+        "amt"
+    ],
+    "Type": [
+        "dr/cr",
+        "cr/dr",
+        "type",
+        "txn type",
+        "transaction type"
+    ],
     "Balance": [
         "balance",
         "closing balance",
@@ -72,6 +87,7 @@ EXACT_HEADER_ALIASES = {
     "Debit": {"dr", "dr.", "wdl"},
     "Credit": {"cr", "cr.", "dep"},
     "Balance": {"bal", "bal."},
+    "Type": {"dr cr", "cr dr", "d/c", "c/d"},
 }
 
 SKIP_DESCRIPTION_HEADERS = {
@@ -80,6 +96,7 @@ SKIP_DESCRIPTION_HEADERS = {
     "particulars",
     "narration",
     "transaction details",
+    "transaction remarks",
     "details",
     "remarks",
 }
@@ -193,7 +210,7 @@ def get_table_candidates(pdf_file, pdf_password: str | None = None):
 
 def normalize_header(value):
     return re.sub(
-        r"[^a-z0-9 ]",
+        r"[^a-z0-9/ ]",
         " ",
         str(value).lower()
     ).strip()
@@ -238,6 +255,21 @@ def _mapping_fits_rows(mapping, rows):
     return any(len(row) > required_max for row in rows)
 
 
+def _clean_whitespace(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+def _detect_dr_cr_hint(value) -> str | None:
+    if value is None or pd.isna(value):
+        return None
+    text = str(value).strip().lower()
+    if re.search(r"\b(dr|debit|wdl|withdrawal)\b", text) or text.endswith("(dr)"):
+        return "debit"
+    if re.search(r"\b(cr|credit|dep|deposit)\b", text) or text.endswith("(cr)"):
+        return "credit"
+    return None
+
+
 def clean_amount(value):
     if value is None:
         return None
@@ -247,7 +279,7 @@ def clean_amount(value):
 
     text = str(value).strip()
 
-    if text in ["", "-", "—", "NA", "N/A", "nil", "NIL"]:
+    if text in ["", "-", "—", "–", "NA", "N/A", "nil", "NIL"]:
         return None
 
     negative = text.startswith("(") and text.endswith(")")
@@ -257,7 +289,7 @@ def clean_amount(value):
     text = re.sub(r"[₹$€£]", "", text)
     text = text.replace("(", "")
     text = text.replace(")", "")
-    text = re.sub(r"(?i)\b(dr|cr)\b", "", text).strip()
+    text = re.sub(r"(?i)\b(dr|cr)\b\.?", "", text).strip()
 
     try:
         number = float(text)
@@ -277,38 +309,63 @@ def clean_amount(value):
 def categorize_transaction(description):
     text = str(description).lower()
 
+    # Ordered from specific merchants/domains -> generic payment rails (UPI/IMPS)
     categories = {
         "Salary & Income": [
-            "salary", "payroll", "income", "dividend", "refund"
+            "salary", "payroll", "stipend", "bonus",
+            "dividend", "interest cr", "cashback", "refund", "income"
+        ],
+        "Investments & Savings": [
+            "zerodha", "groww", "upstox", "angel one", "kuvera",
+            "mutual fund", "sip ", " sip", "ppf", "nps", "lic ", "fixed deposit"
+        ],
+        "Rent & Housing": [
+            "rent", "nobroker", "magicbricks", "housing", "society", "pg rent"
         ],
         "Food & Dining": [
-            "restaurant", "cafe", "coffee", "food",
-            "grocery", "swiggy", "zomato", "blinkit", "zepto"
+            "swiggy", "zomato", "blinkit", "zepto", "instamart",
+            "bigbasket", "dmart", "dunzo", "dominos", "kfc", "mcdonald",
+            "starbucks", "restaurant", "cafe", "coffee", "bakery",
+            "grocery", "supermarket", "food"
         ],
         "Shopping": [
-            "amazon", "flipkart", "shopping",
-            "store", "bookstore", "myntra", "ajio"
+            "amazon", "flipkart", "myntra", "ajio", "nykaa", "meesho",
+            "croma", "reliance digital", "tatacliq", "zudio", "decathlon",
+            "bookstore", "shopping", "store", "mart"
         ],
         "Bills & Utilities": [
-            "electricity", "water bill", "mobile",
-            "recharge", "internet", "broadband", "utility", "gas bill"
+            "jio", "airtel", "vodafone", "vi ", "bsnl", "electricity",
+            "jvvnl", "bescom", "tneb", "tata power", "adani elec",
+            "water bill", "gas bill", "indane", "hp gas", "bharat gas",
+            "broadband", "fibernet", "mobile", "recharge", "fastag",
+            "internet", "utility", "billpay"
         ],
         "Travel & Transport": [
-            "uber", "ola", "rapido", "fuel", "petrol",
-            "diesel", "train", "irctc", "flight", "metro"
+            "uber", "ola", "rapido", "irctc", "makemytrip", "goibibo",
+            "indigo", "air india", "vistara", "akasa", "redbus", "metro",
+            "petrol", "diesel", "fuel", "hpcl", "bpcl", "iocl",
+            "indian oil", "flight", "train", "toll"
         ],
         "Healthcare": [
-            "hospital", "pharmacy", "medical", "clinic", "apollo"
+            "apollo", "pharmeasy", "1mg", "netmeds", "practo",
+            "hospital", "pharmacy", "medical", "clinic", "diagnostic"
         ],
         "Education": [
-            "school", "college", "course", "university", "tuition"
+            "school", "college", "university", "tuition", "udemy",
+            "coursera", "unacademy", "physicswallah", "course", "exam fee"
         ],
         "Entertainment": [
-            "movie", "cinema", "music", "game",
-            "subscription", "netflix", "spotify"
+            "netflix", "spotify", "hotstar", "prime video", "youtube",
+            "bookmyshow", "pvr", "inox", "movie", "cinema", "music",
+            "game", "subscription"
         ],
-        "Bank Charges": [
-            "charge", "fee", "maintenance", "interest", "gst"
+        "Bank Charges & Taxes": [
+            "sms charge", "annual fee", "debit card fee", "penalty",
+            "bounce", "charge", "maintenance", "gst", "tds", "income tax"
+        ],
+        "Transfers & UPI": [
+            "upi", "imps", "neft", "rtgs", "paytm", "phonepe",
+            "gpay", "cred", "transfer"
         ]
     }
 
@@ -318,6 +375,14 @@ def categorize_transaction(description):
                 return category
 
     return "Other"
+
+
+def _parse_dates(series: pd.Series) -> pd.Series:
+    cleaned = series.astype(str).apply(lambda s: re.sub(r"\s+", " ", s).strip())
+    try:
+        return pd.to_datetime(cleaned, dayfirst=True, format="mixed", errors="coerce")
+    except (TypeError, ValueError):
+        return pd.to_datetime(cleaned, dayfirst=True, errors="coerce")
 
 
 def extract_statement(
@@ -351,6 +416,8 @@ def extract_statement(
                 "Description",
                 "Debit",
                 "Credit",
+                "Amount",
+                "Type",
                 "Balance"
             }
 
@@ -409,6 +476,8 @@ def extract_statement(
         description_index = mapping.get("Description")
         debit_index = mapping.get("Debit")
         credit_index = mapping.get("Credit")
+        amount_index = mapping.get("Amount")
+        type_index = mapping.get("Type")
         balance_index = mapping.get("Balance")
 
         for row in rows[start_row:]:
@@ -419,8 +488,8 @@ def extract_statement(
                 if max(date_index, description_index) >= len(row):
                     continue
 
-                date_value = str(row[date_index]).strip()
-                description = str(row[description_index]).strip()
+                date_value = _clean_whitespace(row[date_index])
+                description = _clean_whitespace(row[description_index])
                 description_lower = description.lower()
 
                 if description_lower in SKIP_DESCRIPTION_HEADERS:
@@ -436,6 +505,16 @@ def extract_statement(
                     if credit_index is not None and credit_index < len(row)
                     else None
                 )
+                amount_value = (
+                    row[amount_index]
+                    if amount_index is not None and amount_index < len(row)
+                    else None
+                )
+                type_value = (
+                    row[type_index]
+                    if type_index is not None and type_index < len(row)
+                    else None
+                )
                 balance_value = (
                     row[balance_index]
                     if balance_index is not None and balance_index < len(row)
@@ -446,12 +525,27 @@ def extract_statement(
                 credit = clean_amount(credit_value)
                 balance = clean_amount(balance_value)
 
-                if "opening balance" in description_lower:
-                    opening_balance = balance
+                # Support single-column Indian bank statements (Amount + Dr/Cr suffix or Type column)
+                if debit is None and credit is None and amount_value is not None:
+                    parsed_amt = clean_amount(amount_value)
+                    if parsed_amt is not None:
+                        hint = (
+                            _detect_dr_cr_hint(type_value)
+                            or _detect_dr_cr_hint(amount_value)
+                        )
+                        if hint == "debit" or (hint is None and parsed_amt < 0):
+                            debit = abs(parsed_amt)
+                        elif hint == "credit" or (hint is None and parsed_amt > 0):
+                            credit = abs(parsed_amt)
+
+                if any(k in description_lower for k in ("opening balance", "opening bal", "brought forward", "b/f")):
+                    if balance is not None:
+                        opening_balance = balance
                     continue
 
-                if "closing balance" in description_lower:
-                    closing_balance = balance
+                if any(k in description_lower for k in ("closing balance", "closing bal", "carried forward", "c/f")):
+                    if balance is not None:
+                        closing_balance = balance
                     continue
 
                 # Handle wrapped multi-line descriptions where Date & amounts are empty
@@ -490,11 +584,7 @@ def extract_statement(
 
     df = pd.DataFrame(transactions)
 
-    df["Date"] = pd.to_datetime(
-        df["Date"],
-        dayfirst=True,
-        errors="coerce"
-    )
+    df["Date"] = _parse_dates(df["Date"])
 
     for column in ["Debit", "Credit", "Balance"]:
         df[column] = pd.to_numeric(
