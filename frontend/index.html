@@ -408,7 +408,7 @@ async function uploadPDF() {
         });
 
         const data = await response.json();
-
+        statementSummary = data.summary || {};
         if (!response.ok) {
             message(data.detail || "PDF conversion failed.");
             return;
