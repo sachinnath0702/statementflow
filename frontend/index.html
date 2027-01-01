@@ -6,27 +6,89 @@
 <meta name="description" content="StatementFlow converts PDF bank statements into clean, categorized CSV and two-sheet Excel (.xlsx) reports with opening, debit, credit, and closing summaries.">
 <title>StatementFlow | PDF Statement Converter</title>
 
+<script>
+(function () {
+    const saved = localStorage.getItem("sf_theme");
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if (saved === "dark" || (!saved && prefersDark)) {
+        document.documentElement.setAttribute("data-theme", "dark");
+    }
+})();
+</script>
+
 <style>
 :root {
     --navy: #0f1d38;
     --navy-light: #1e3259;
+    --header-bg: #0f1d38;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
+    --primary-glow: rgba(37, 99, 235, 0.28);
     --bg: #f4f7fb;
     --surface: #ffffff;
+    --surface-alt: #f8fafc;
     --border: #e2e8f0;
+    --input-bg: #ffffff;
+    --input-border: #cbd5e1;
     --text: #0f172a;
+    --heading: #0f1d38;
     --muted: #475569;
     --subtle: #64748b;
     --danger: #dc2626;
     --danger-hover: #b91c1c;
+    --danger-border: #fecaca;
+    --pill-bg: #eff6ff;
+    --pill-border: #bfdbfe;
+    --pill-text: #1d4ed8;
+    --tab-bg: #f1f5f9;
+    --tab-active-bg: #ffffff;
     --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
     --success-text: #065f46;
     --error-bg: #fef2f2;
+    --error-border: #fecaca;
     --error-text: #991b1b;
     --amber-bg: #fffbeb;
     --amber-border: #fde68a;
     --amber-text: #92400e;
+    --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.05);
+    --shadow-hover: 0 8px 26px rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="dark"] {
+    --header-bg: #091020;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-glow: rgba(59, 130, 246, 0.35);
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-alt: #1e293b;
+    --border: #1f2937;
+    --input-bg: #0f172a;
+    --input-border: #334155;
+    --text: #f1f5f9;
+    --heading: #f8fafc;
+    --muted: #cbd5e1;
+    --subtle: #94a3b8;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --danger-border: #7f1d1d;
+    --pill-bg: rgba(59, 130, 246, 0.16);
+    --pill-border: rgba(59, 130, 246, 0.35);
+    --pill-text: #93c5fd;
+    --tab-bg: #0f172a;
+    --tab-active-bg: #1e293b;
+    --success-bg: rgba(16, 185, 129, 0.14);
+    --success-border: rgba(16, 185, 129, 0.35);
+    --success-text: #6ee7b7;
+    --error-bg: rgba(239, 68, 68, 0.14);
+    --error-border: rgba(239, 68, 68, 0.35);
+    --error-text: #fca5a5;
+    --amber-bg: #271f0b;
+    --amber-border: #5c430e;
+    --amber-text: #fcd34d;
+    --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.35);
+    --shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
 * {
@@ -47,6 +109,39 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Animations */
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes indeterminate {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+}
+
+@keyframes rippleEffect {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+.fade-in {
+    animation: fadeSlideUp 0.28s ease-out both;
 }
 
 /* Prototype Banner */
@@ -57,21 +152,19 @@ body {
     font-size: 13px;
     text-align: center;
     padding: 9px 16px;
-}
-
-.beta-banner strong {
-    font-weight: 700;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 /* Header */
 header {
-    background: var(--navy);
+    background: var(--header-bg);
     color: #ffffff;
-    padding: 16px 24px;
+    padding: 14px 24px;
     position: sticky;
     top: 0;
     z-index: 50;
-    box-shadow: 0 2px 10px rgba(15, 29, 56, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.16);
 }
 
 .header-inner {
@@ -80,11 +173,11 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
 }
 
 .logo {
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: #ffffff;
@@ -95,11 +188,11 @@ header {
 }
 
 .logo-badge {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    background: rgba(37, 99, 235, 0.28);
+    background: rgba(59, 130, 246, 0.28);
     color: #bfdbfe;
     border: 1px solid rgba(147, 197, 253, 0.35);
     padding: 2px 7px;
@@ -127,11 +220,33 @@ header {
 .nav-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
-/* Buttons & Inputs */
+.theme-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.theme-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: none;
+}
+
+/* Buttons & Interactive Micro-Animations */
 button, .btn {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -139,7 +254,7 @@ button, .btn {
     width: 100%;
     padding: 12px 16px;
     margin: 8px 0;
-    border-radius: 8px;
+    border-radius: 9px;
     border: none;
     background: var(--primary);
     color: #ffffff;
@@ -147,32 +262,71 @@ button, .btn {
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
-    transition: background 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
+    transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.15s ease;
 }
 
-button:hover, .btn:hover {
+button:hover:not(:disabled), .btn:hover {
     background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px var(--primary-glow);
+}
+
+button:active:not(:disabled), .btn:active {
+    transform: translateY(0) scale(0.985);
 }
 
 button:disabled {
     opacity: 0.65;
     cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: rippleEffect 0.52s linear;
+    background: rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+}
+
+.spinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+    flex-shrink: 0;
 }
 
 .btn-inline {
     width: auto;
     margin: 0;
-    padding: 9px 16px;
+    padding: 9px 15px;
 }
 
 .btn-outline-light {
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     color: #ffffff;
 }
 
 .btn-outline-light:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+}
+
+.btn-outline-dark {
+    background: var(--surface);
+    color: var(--heading);
+    border: 1px solid var(--input-border);
+}
+
+.btn-outline-dark:hover {
+    background: var(--surface-alt);
+    box-shadow: var(--shadow-hover);
 }
 
 .secondary {
@@ -180,44 +334,47 @@ button:disabled {
     color: #ffffff;
 }
 
-.secondary:hover {
+.secondary:hover:not(:disabled) {
     background: #475569;
+    box-shadow: 0 5px 14px rgba(71, 85, 105, 0.28);
 }
 
 .danger-btn {
     background: var(--danger);
 }
 
-.danger-btn:hover {
+.danger-btn:hover:not(:disabled) {
     background: var(--danger-hover);
+    box-shadow: 0 5px 14px rgba(220, 38, 38, 0.3);
 }
 
+/* Inputs */
 input[type="text"],
 input[type="email"],
 input[type="password"],
-input[type="file"] {
+select {
     width: 100%;
     padding: 12px 14px;
     margin: 6px 0 12px;
-    border-radius: 8px;
-    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    border: 1px solid var(--input-border);
     font-size: 14px;
     color: var(--text);
-    background: #ffffff;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    background: var(--input-bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease;
 }
 
-input:focus {
+input:focus, select:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 label.field-label {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    color: #334155;
+    color: var(--muted);
     margin-top: 6px;
 }
 
@@ -226,7 +383,7 @@ label.field-label {
 }
 
 .password-wrap input {
-    padding-right: 68px;
+    padding-right: 72px;
 }
 
 .toggle-pw {
@@ -239,13 +396,17 @@ label.field-label {
     padding: 5px 10px;
     font-size: 12px;
     font-weight: 600;
-    background: #f1f5f9;
-    color: #334155;
+    background: var(--surface-alt);
+    color: var(--muted);
+    border: 1px solid var(--border);
     border-radius: 6px;
 }
 
 .toggle-pw:hover {
-    background: #e2e8f0;
+    background: var(--border);
+    color: var(--text);
+    transform: translateY(-50%);
+    box-shadow: none;
 }
 
 .checkbox-row {
@@ -255,6 +416,7 @@ label.field-label {
     margin: 8px 0 14px;
     font-size: 13px;
     color: var(--muted);
+    cursor: pointer;
 }
 
 .checkbox-row input[type="checkbox"] {
@@ -288,38 +450,95 @@ label.field-label {
 
 .link-btn:hover {
     background: none;
+    box-shadow: none;
+    transform: none;
     text-decoration: underline;
 }
 
 /* Status Banners */
 .status-box {
     padding: 11px 14px;
-    border-radius: 8px;
+    border-radius: 9px;
     font-size: 13px;
     margin: 10px 0;
     overflow-wrap: anywhere;
+    animation: fadeSlideUp 0.2s ease-out;
 }
 
 .status-info {
-    background: #eff6ff;
-    color: #1e40af;
-    border: 1px solid #bfdbfe;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--pill-border);
 }
 
 .status-success {
     background: var(--success-bg);
     color: var(--success-text);
-    border: 1px solid #a7f3d0;
+    border: 1px solid var(--success-border);
 }
 
 .status-error {
     background: var(--error-bg);
     color: var(--error-text);
-    border: 1px solid #fecaca;
+    border: 1px solid var(--error-border);
 }
 
 .hidden {
     display: none !important;
+}
+
+/* Toast Notifications */
+.toast-container {
+    position: fixed;
+    top: 76px;
+    right: 20px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 340px;
+    width: calc(100% - 32px);
+    pointer-events: none;
+}
+
+.toast {
+    pointer-events: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    animation: fadeSlideUp 0.22s ease-out;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast-success { border-left-color: #10b981; }
+.toast-error { border-left-color: #ef4444; }
+.toast-info { border-left-color: var(--primary); }
+
+.toast-close {
+    width: auto;
+    margin: 0;
+    padding: 2px 6px;
+    background: transparent;
+    color: var(--subtle);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.toast-close:hover {
+    background: transparent;
+    color: var(--text);
+    box-shadow: none;
+    transform: none;
 }
 
 /* Layout Containers */
@@ -339,7 +558,8 @@ label.field-label {
     border-radius: 14px;
     margin-bottom: 24px;
     border: 1px solid var(--border);
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.2s ease;
 }
 
 /* Landing Hero */
@@ -357,9 +577,9 @@ label.field-label {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--primary);
-    background: #eff6ff;
-    border: 1px solid #dbeafe;
+    color: var(--pill-text);
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
     padding: 5px 12px;
     border-radius: 999px;
     margin-bottom: 16px;
@@ -369,7 +589,7 @@ label.field-label {
     font-size: 40px;
     line-height: 1.15;
     letter-spacing: -0.025em;
-    color: var(--navy);
+    color: var(--heading);
     margin-bottom: 16px;
 }
 
@@ -390,16 +610,6 @@ label.field-label {
 .hero-cta-row .btn {
     padding: 12px 22px;
     font-size: 15px;
-}
-
-.btn-outline-dark {
-    background: #ffffff;
-    color: var(--navy);
-    border: 1px solid #cbd5e1;
-}
-
-.btn-outline-dark:hover {
-    background: #f8fafc;
 }
 
 .trust-list {
@@ -434,7 +644,7 @@ label.field-label {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
-    background: #f1f5f9;
+    background: var(--tab-bg);
     padding: 4px;
     border-radius: 10px;
     margin-bottom: 18px;
@@ -451,20 +661,22 @@ label.field-label {
 }
 
 .auth-tab:hover {
-    background: rgba(255, 255, 255, 0.6);
+    background: rgba(148, 163, 184, 0.14);
     color: var(--text);
+    transform: none;
+    box-shadow: none;
 }
 
 .auth-tab.active {
-    background: #ffffff;
-    color: var(--navy);
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    background: var(--tab-active-bg);
+    color: var(--heading);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .auth-card h2 {
     font-size: 20px;
     margin-bottom: 4px;
-    color: var(--navy);
+    color: var(--heading);
 }
 
 .auth-sub {
@@ -480,12 +692,17 @@ label.field-label {
 }
 
 .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
     margin-bottom: 22px;
 }
 
 .section-head h2 {
     font-size: 26px;
-    color: var(--navy);
+    color: var(--heading);
     letter-spacing: -0.02em;
     margin-bottom: 6px;
 }
@@ -495,7 +712,40 @@ label.field-label {
     font-size: 15px;
 }
 
-/* Sample Preview & Stats */
+/* Filter Pills */
+.filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.filter-pill {
+    width: auto;
+    margin: 0;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--surface-alt);
+    color: var(--muted);
+    border: 1px solid var(--border);
+}
+
+.filter-pill:hover {
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border-color: var(--pill-border);
+    box-shadow: none;
+}
+
+.filter-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+}
+
+/* Stats */
 .stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -504,23 +754,30 @@ label.field-label {
 }
 
 .stat {
-    background: #f8fafc;
+    background: var(--surface-alt);
     border: 1px solid var(--border);
     padding: 18px;
     border-radius: 10px;
     font-size: 13px;
     color: var(--muted);
     font-weight: 600;
+    transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.stat:hover {
+    transform: translateY(-2px);
+    border-color: var(--pill-border);
 }
 
 .stat strong {
     display: block;
     font-size: 22px;
-    color: var(--navy);
+    color: var(--heading);
     margin-top: 6px;
     letter-spacing: -0.01em;
 }
 
+/* Steps */
 .steps-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -528,21 +785,27 @@ label.field-label {
 }
 
 .step-card {
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 22px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.step-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
 }
 
 .step-num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
-    background: #eff6ff;
-    color: var(--primary);
+    background: var(--pill-bg);
+    color: var(--pill-text);
     font-weight: 700;
     font-size: 14px;
     margin-bottom: 12px;
@@ -550,7 +813,7 @@ label.field-label {
 
 .step-card h3 {
     font-size: 16px;
-    color: var(--navy);
+    color: var(--heading);
     margin-bottom: 6px;
 }
 
@@ -569,6 +832,7 @@ label.field-label {
     color: #ffffff;
     padding: 28px 30px;
     border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .plan-card h3 {
@@ -611,7 +875,7 @@ table {
     width: 100%;
     border-collapse: collapse;
     min-width: 650px;
-    background: #ffffff;
+    background: var(--surface);
 }
 
 th, td {
@@ -622,12 +886,20 @@ th, td {
 }
 
 th {
-    background: #f8fafc;
-    color: #334155;
+    background: var(--surface-alt);
+    color: var(--muted);
     font-weight: 700;
-    font-size: 12.5px;
+    font-size: 12px;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
+}
+
+tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+tbody tr:hover {
+    background: var(--surface-alt);
 }
 
 tbody tr:last-child td {
@@ -640,8 +912,101 @@ tbody tr:last-child td {
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+}
+
+/* Drag & Drop Upload Zone */
+.dropzone {
+    border: 2px dashed var(--input-border);
+    border-radius: 12px;
+    background: var(--surface-alt);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+    margin: 10px 0 14px;
+}
+
+.dropzone:hover, .dropzone.dragover {
+    border-color: var(--primary);
+    background: var(--pill-bg);
+}
+
+.dropzone.dragover {
+    transform: scale(1.01);
+}
+
+.dropzone-icon {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 10px;
+    border-radius: 10px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dropzone-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 4px;
+}
+
+.dropzone-sub {
+    font-size: 13px;
+    color: var(--subtle);
+}
+
+.file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--pill-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--heading);
+}
+
+.file-chip-clear {
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
+    background: transparent;
+    color: var(--subtle);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.file-chip-clear:hover {
+    background: transparent;
+    color: var(--danger);
+    box-shadow: none;
+    transform: none;
+}
+
+.progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    margin: 12px 0 4px;
+}
+
+.progress-bar {
+    width: 38%;
+    height: 100%;
+    background: var(--primary);
+    border-radius: 999px;
+    animation: indeterminate 1.2s ease-in-out infinite;
 }
 
 /* Dashboard Specific */
@@ -654,34 +1019,55 @@ tbody tr:last-child td {
 }
 
 .usage-pill {
-    background: #eff6ff;
-    color: #1e40af;
-    border: 1px solid #bfdbfe;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--pill-border);
     padding: 7px 14px;
     border-radius: 999px;
     font-size: 13.5px;
     font-weight: 600;
 }
 
+.table-controls {
+    display: grid;
+    grid-template-columns: 1fr 220px auto;
+    gap: 12px;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.table-controls input,
+.table-controls select {
+    margin: 0;
+    padding: 10px 12px;
+}
+
+.tx-count {
+    font-size: 13px;
+    color: var(--subtle);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .action-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
     margin: 12px 0 4px;
 }
 
 .action-row button {
     width: auto;
     margin: 0;
-    padding: 10px 18px;
+    padding: 10px 16px;
 }
 
 .danger-card {
-    border-color: #fecaca;
+    border-color: var(--danger-border);
 }
 
 .danger-card h2 {
-    color: #991b1b;
+    color: var(--danger);
     font-size: 18px;
     margin-bottom: 8px;
 }
@@ -700,12 +1086,13 @@ small {
 
 /* Footer */
 footer {
-    background: #ffffff;
+    background: var(--surface);
     border-top: 1px solid var(--border);
     text-align: center;
     padding: 24px 16px;
     color: var(--subtle);
     font-size: 13.5px;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .footer-links {
@@ -717,7 +1104,7 @@ footer {
 }
 
 footer a {
-    color: var(--navy);
+    color: var(--heading);
     text-decoration: none;
     font-weight: 500;
 }
@@ -729,11 +1116,7 @@ footer a:hover {
 
 /* Responsive */
 @media (max-width: 900px) {
-    .hero-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .steps-grid {
+    .hero-grid, .steps-grid {
         grid-template-columns: 1fr;
     }
 
@@ -744,6 +1127,10 @@ footer a:hover {
 
     .plan-price {
         text-align: left;
+    }
+
+    .table-controls {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -767,11 +1154,22 @@ footer a:hover {
     .card {
         padding: 18px;
     }
+
+    .toast-container {
+        right: 16px;
+        left: 16px;
+        top: auto;
+        bottom: 16px;
+        width: auto;
+        max-width: none;
+    }
 }
 </style>
 </head>
 
 <body>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
 <div class="beta-banner">
     <strong>Beta Prototype:</strong> StatementFlow is currently in testing. Please upload <strong>synthetic test PDFs only</strong> — do not upload real bank statements.
@@ -791,6 +1189,10 @@ footer a:hover {
         </nav>
 
         <div class="nav-actions">
+            <button id="themeToggle" type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">
+                <svg id="themeIconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
             <button id="navLoginBtn" type="button" class="btn-inline btn-outline-light" onclick="focusAuth('login')">Login</button>
             <button id="navRegisterBtn" type="button" class="btn-inline" onclick="focusAuth('register')">Get Started</button>
             <button id="logoutBtn" type="button" class="secondary btn-inline hidden" onclick="logout()">Logout</button>
@@ -802,7 +1204,7 @@ footer a:hover {
     <div class="container">
 
         <!-- PUBLIC LANDING + AUTH -->
-        <div id="landingSection">
+        <div id="landingSection" class="fade-in">
             <section class="hero-grid">
                 <div class="hero-copy">
                     <span class="eyebrow">PDF Bank Statement Converter</span>
@@ -813,14 +1215,14 @@ footer a:hover {
 
                     <div class="hero-cta-row">
                         <a href="#authSection" class="btn btn-inline" onclick="showRegister()">Start Free (10 PDFs/mo)</a>
-                        <a href="#sample-output" class="btn btn-inline btn-outline-dark">View Sample Output</a>
+                        <a href="#sample-output" class="btn btn-inline btn-outline-dark">Interactive Preview</a>
                     </div>
 
                     <ul class="trust-list">
                         <li><span class="trust-dot"></span>Two-sheet Excel (.xlsx) &amp; UTF-8 CSV</li>
-                        <li><span class="trust-dot"></span>In-memory PDF parsing</li>
+                        <li><span class="trust-dot"></span>Multi-page &amp; wrapped-line support</li>
                         <li><span class="trust-dot"></span>Formula-injection safe exports</li>
-                        <li><span class="trust-dot"></span>Self-service account deletion</li>
+                        <li><span class="trust-dot"></span>In-memory parsing &amp; account deletion</li>
                     </ul>
                 </div>
 
@@ -833,7 +1235,7 @@ footer a:hover {
 
                     <div id="authMessage" class="status-box hidden" role="status"></div>
 
-                    <div id="loginForm">
+                    <div id="loginForm" class="fade-in">
                         <h2>Welcome back</h2>
                         <p class="auth-sub">Sign in to convert PDF statements and track monthly usage.</p>
 
@@ -855,7 +1257,7 @@ footer a:hover {
                         <button type="button" class="secondary" onclick="showRegister()">Create Account</button>
                     </div>
 
-                    <div id="registerForm" class="hidden">
+                    <div id="registerForm" class="hidden fade-in">
                         <h2>Create your free account</h2>
                         <p class="auth-sub">Includes 10 free synthetic PDF conversions per month.</p>
 
@@ -882,11 +1284,14 @@ footer a:hover {
                 </div>
             </section>
 
-            <!-- SAMPLE OUTPUT PREVIEW -->
+            <!-- INTERACTIVE SAMPLE OUTPUT PREVIEW -->
             <section id="sample-output" class="section-block">
                 <div class="section-head">
-                    <h2>Sample Extracted Output</h2>
-                    <p>Preview of the summary totals and structured transaction table StatementFlow generates from a synthetic statement.</p>
+                    <div>
+                        <h2>Interactive Sample Output</h2>
+                        <p>Filter categories or download the sample CSV to preview the exact structure StatementFlow produces.</p>
+                    </div>
+                    <button type="button" class="btn-inline btn-outline-dark" onclick="downloadSampleCSV()">Download Sample CSV</button>
                 </div>
 
                 <div class="card">
@@ -897,7 +1302,7 @@ footer a:hover {
                         </div>
                         <div class="stat">
                             Total Debit
-                            <strong>4,820.50</strong>
+                            <strong>5,271.00</strong>
                         </div>
                         <div class="stat">
                             Total Credit
@@ -905,8 +1310,15 @@ footer a:hover {
                         </div>
                         <div class="stat">
                             Closing Balance
-                            <strong>34,679.50</strong>
+                            <strong>34,229.00</strong>
                         </div>
+                    </div>
+
+                    <div class="filter-pills" id="sampleFilters">
+                        <button type="button" class="filter-pill active" onclick="filterSample('All', this)">All (4)</button>
+                        <button type="button" class="filter-pill" onclick="filterSample('Salary & Income', this)">Salary &amp; Income</button>
+                        <button type="button" class="filter-pill" onclick="filterSample('Bills & Utilities', this)">Bills &amp; Utilities</button>
+                        <button type="button" class="filter-pill" onclick="filterSample('Food & Dining', this)">Food &amp; Dining</button>
                     </div>
 
                     <div class="table-wrap">
@@ -921,32 +1333,7 @@ footer a:hover {
                                     <th>Category</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td>2027-01-02</td>
-                                    <td>ACME PAYROLL DIRECT DEPOSIT</td>
-                                    <td>-</td>
-                                    <td>15,000.00</td>
-                                    <td>39,500.00</td>
-                                    <td><span class="cat-pill">Income</span></td>
-                                </tr>
-                                <tr>
-                                    <td>2027-01-04</td>
-                                    <td>CITY ELECTRIC UTILITY AUTOPAY</td>
-                                    <td>3,250.00</td>
-                                    <td>-</td>
-                                    <td>36,250.00</td>
-                                    <td><span class="cat-pill">Utilities</span></td>
-                                </tr>
-                                <tr>
-                                    <td>2027-01-06</td>
-                                    <td>FRESH MART GROCERY #104</td>
-                                    <td>1,570.50</td>
-                                    <td>-</td>
-                                    <td>34,679.50</td>
-                                    <td><span class="cat-pill">Groceries</span></td>
-                                </tr>
-                            </tbody>
+                            <tbody id="sampleRows"></tbody>
                         </table>
                     </div>
                 </div>
@@ -955,20 +1342,22 @@ footer a:hover {
             <!-- HOW IT WORKS -->
             <section id="how-it-works" class="section-block">
                 <div class="section-head">
-                    <h2>How It Works</h2>
-                    <p>Three steps from PDF statement to clean spreadsheet data.</p>
+                    <div>
+                        <h2>How It Works</h2>
+                        <p>Three steps from PDF statement to clean spreadsheet data.</p>
+                    </div>
                 </div>
 
                 <div class="steps-grid">
                     <div class="step-card">
                         <div class="step-num">1</div>
                         <h3>Upload a PDF Statement</h3>
-                        <p>Select a synthetic PDF bank statement (up to 5 MB). Files are read in memory for extraction rather than saved to the database.</p>
+                        <p>Drag and drop a synthetic PDF bank statement (up to 5 MB). Files are read in memory for extraction rather than saved to the database.</p>
                     </div>
                     <div class="step-card">
                         <div class="step-num">2</div>
-                        <h3>Review Summary &amp; Rows</h3>
-                        <p>Inspect opening balance, total debits, total credits, closing balance, and categorized transaction rows right in your dashboard.</p>
+                        <h3>Filter &amp; Review Rows</h3>
+                        <p>Inspect opening balance, total debits, total credits, closing balance, and search or filter categorized rows right in your dashboard.</p>
                     </div>
                     <div class="step-card">
                         <div class="step-num">3</div>
@@ -994,12 +1383,12 @@ footer a:hover {
         </div>
 
         <!-- POST-LOGIN DASHBOARD -->
-        <div id="dashboard" class="hidden">
+        <div id="dashboard" class="hidden fade-in">
 
             <div class="card">
                 <div class="dash-header-row">
                     <div>
-                        <h2 style="margin-bottom:4px;">Dashboard</h2>
+                        <h2 style="margin-bottom:4px;color:var(--heading);">Dashboard</h2>
                         <p id="welcome" style="color:var(--muted);">Welcome!</p>
                     </div>
                     <div id="usage" class="usage-pill">Loading usage...</div>
@@ -1007,20 +1396,36 @@ footer a:hover {
             </div>
 
             <div class="card">
-                <h2 style="margin-bottom:6px;">Upload Bank Statement</h2>
-                <p style="margin-bottom:12px;"><small>Upload a synthetic test PDF (max 5 MB) while testing.</small></p>
+                <h2 style="margin-bottom:6px;color:var(--heading);">Upload Bank Statement</h2>
+                <p style="margin-bottom:8px;"><small>Upload a synthetic test PDF (max 5 MB) while testing.</small></p>
 
-                <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+                <div id="dropzone" class="dropzone" onclick="document.getElementById('pdfFile').click()">
+                    <div class="dropzone-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <div class="dropzone-title">Drop your PDF here, or click to browse</div>
+                    <div class="dropzone-sub">Supports multi-page PDF bank statements up to 5 MB</div>
+                    <div id="selectedFileChip" class="file-chip hidden" onclick="event.stopPropagation()">
+                        <span id="selectedFileName"></span>
+                        <button type="button" class="file-chip-clear" onclick="clearSelectedFile()" aria-label="Remove file">&times;</button>
+                    </div>
+                </div>
+
+                <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf">
+
+                <div id="uploadProgress" class="progress-track hidden">
+                    <div class="progress-bar"></div>
+                </div>
 
                 <button id="uploadBtn" type="button" onclick="uploadPDF()" style="max-width:240px;">Convert PDF</button>
 
                 <p id="message"></p>
             </div>
 
-            <div id="results" class="hidden">
+            <div id="results" class="hidden fade-in">
 
                 <div class="card">
-                    <h2 style="margin-bottom:14px;">Statement Summary</h2>
+                    <h2 style="margin-bottom:14px;color:var(--heading);">Statement Summary</h2>
 
                     <div class="stats" style="margin-bottom:0;">
                         <div class="stat">
@@ -1044,11 +1449,19 @@ footer a:hover {
 
                 <div class="card">
                     <div class="dash-header-row">
-                        <h2 style="margin-bottom:0;">Extracted Transactions</h2>
+                        <h2 style="margin-bottom:0;color:var(--heading);">Extracted Transactions</h2>
                         <div class="action-row" style="margin:0;">
                             <button type="button" onclick="downloadCSV()">Download CSV</button>
                             <button type="button" onclick="downloadExcel()">Download Excel (.xlsx)</button>
                         </div>
+                    </div>
+
+                    <div class="table-controls">
+                        <input id="txSearch" type="text" placeholder="Search description, date, or category..." oninput="renderTransactionTable()">
+                        <select id="txCategoryFilter" onchange="renderTransactionTable()">
+                            <option value="All">All Categories</option>
+                        </select>
+                        <span id="txCount" class="tx-count"></span>
                     </div>
 
                     <div class="table-wrap">
@@ -1080,7 +1493,7 @@ footer a:hover {
                     Delete Account
                 </button>
 
-                <div id="deleteAccountForm" class="hidden" style="margin-top:16px;max-width:420px;">
+                <div id="deleteAccountForm" class="hidden fade-in" style="margin-top:16px;max-width:420px;">
                     <p style="font-size:14px;margin-bottom:8px;"><strong>Confirm your password to continue.</strong></p>
 
                     <div class="password-wrap">
@@ -1132,8 +1545,141 @@ const API = "https://statementflow-xy36.onrender.com";
 let transactions = [];
 let statementSummary = {};
 
-// UI Helpers
+const SAMPLE_TRANSACTIONS = [
+    { Date: "2027-01-02", Description: "ACME PAYROLL DIRECT DEPOSIT", Debit: "-", Credit: "15,000.00", Balance: "39,500.00", Category: "Salary & Income" },
+    { Date: "2027-01-04", Description: "CITY ELECTRIC UTILITY AUTOPAY", Debit: "3,250.00", Credit: "-", Balance: "36,250.00", Category: "Bills & Utilities" },
+    { Date: "2027-01-06", Description: "FRESH MART GROCERY #104", Debit: "1,570.50", Credit: "-", Balance: "34,679.50", Category: "Food & Dining" },
+    { Date: "2027-01-07", Description: "SWIGGY ORDER #8821", Debit: "450.50", Credit: "-", Balance: "34,229.00", Category: "Food & Dining" }
+];
 
+// Theme Toggle
+function syncThemeIcon() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
+    document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
+}
+
+function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = isDark ? "light" : "dark";
+    if (next === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+        document.documentElement.removeAttribute("data-theme");
+    }
+    localStorage.setItem("sf_theme", next);
+    syncThemeIcon();
+    showToast(next === "dark" ? "Dark mode enabled" : "Light mode enabled", "info");
+}
+
+syncThemeIcon();
+
+// Button Click Ripple Micro-Interaction
+document.addEventListener("click", event => {
+    const btn = event.target.closest("button, .btn");
+    if (!btn || btn.disabled || btn.classList.contains("link-btn") || btn.classList.contains("toast-close") || btn.classList.contains("file-chip-clear")) {
+        return;
+    }
+    const rect = btn.getBoundingClientRect();
+    const circle = document.createElement("span");
+    const diameter = Math.max(rect.width, rect.height);
+    circle.style.width = circle.style.height = diameter + "px";
+    circle.style.left = (event.clientX - rect.left - diameter / 2) + "px";
+    circle.style.top = (event.clientY - rect.top - diameter / 2) + "px";
+    circle.className = "ripple";
+    btn.appendChild(circle);
+    setTimeout(() => circle.remove(), 550);
+});
+
+// Toast Notifications
+function showToast(text, type = "info") {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = "toast toast-" + type;
+
+    const span = document.createElement("span");
+    span.textContent = text;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast-close";
+    closeBtn.innerHTML = "&times;";
+    closeBtn.onclick = () => dismissToast(toast);
+
+    toast.appendChild(span);
+    toast.appendChild(closeBtn);
+    container.appendChild(toast);
+
+    setTimeout(() => dismissToast(toast), 3600);
+}
+
+function dismissToast(toast) {
+    if (!toast || !toast.parentNode) return;
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(-6px)";
+    setTimeout(() => toast.remove(), 250);
+}
+
+// Button Loading Helper
+function setButtonLoading(btn, isLoading, loadingText, defaultText) {
+    btn.disabled = isLoading;
+    if (isLoading) {
+        btn.innerHTML = '<span class="spinner"></span><span>' + loadingText + '</span>';
+    } else {
+        btn.textContent = defaultText;
+    }
+}
+
+// Interactive Sample Preview
+function renderSampleRows(category = "All") {
+    const tbody = document.getElementById("sampleRows");
+    tbody.replaceChildren();
+    const filtered = category === "All"
+        ? SAMPLE_TRANSACTIONS
+        : SAMPLE_TRANSACTIONS.filter(r => r.Category === category);
+
+    filtered.forEach(item => {
+        const tr = document.createElement("tr");
+        [item.Date, item.Description, item.Debit, item.Credit, item.Balance].forEach(val => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+        });
+        const catTd = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = "cat-pill";
+        pill.textContent = item.Category;
+        catTd.appendChild(pill);
+        tr.appendChild(catTd);
+        tbody.appendChild(tr);
+    });
+}
+
+function filterSample(category, btn) {
+    document.querySelectorAll("#sampleFilters .filter-pill").forEach(el => el.classList.remove("active"));
+    btn.classList.add("active");
+    renderSampleRows(category);
+}
+
+function downloadSampleCSV() {
+    const cols = ["Date", "Description", "Debit", "Credit", "Balance", "Category"];
+    const rows = [
+        cols.join(","),
+        ...SAMPLE_TRANSACTIONS.map(item => cols.map(c => '"' + String(item[c]).replace(/"/g, '""') + '"').join(","))
+    ];
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "statementflow_sample.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Sample CSV downloaded!", "success");
+}
+
+renderSampleRows("All");
+
+// UI Helpers
 function setAuthMessage(text, type = "info") {
     const box = document.getElementById("authMessage");
     if (!text) {
@@ -1166,7 +1712,6 @@ function focusAuth(mode) {
 }
 
 // Authentication UI
-
 function showRegister() {
     document.getElementById("loginForm").classList.add("hidden");
     document.getElementById("registerForm").classList.remove("hidden");
@@ -1187,7 +1732,6 @@ function message(text) {
     document.getElementById("message").textContent = text;
 }
 
-// Support Enter key inside login & register inputs
 document.getElementById("loginForm").addEventListener("keydown", event => {
     if (event.key === "Enter") {
         event.preventDefault();
@@ -1202,8 +1746,58 @@ document.getElementById("registerForm").addEventListener("keydown", event => {
     }
 });
 
-// Register
+// Drag & Drop File Handling
+const dropzone = document.getElementById("dropzone");
+const pdfInput = document.getElementById("pdfFile");
 
+function updateSelectedFileUI() {
+    const file = pdfInput.files[0];
+    const chip = document.getElementById("selectedFileChip");
+    const nameEl = document.getElementById("selectedFileName");
+    if (!file) {
+        chip.classList.add("hidden");
+        nameEl.textContent = "";
+        return;
+    }
+    const kb = Math.max(1, Math.round(file.size / 1024));
+    nameEl.textContent = file.name + " (" + kb + " KB)";
+    chip.classList.remove("hidden");
+}
+
+function clearSelectedFile() {
+    pdfInput.value = "";
+    updateSelectedFileUI();
+    message("");
+}
+
+pdfInput.addEventListener("change", updateSelectedFileUI);
+
+["dragenter", "dragover"].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+    });
+});
+
+["dragleave", "drop"].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+    });
+});
+
+dropzone.addEventListener("drop", e => {
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        pdfInput.files = dt.files;
+        updateSelectedFileUI();
+        showToast("File selected: " + files[0].name, "info");
+    }
+});
+
+// Register
 async function register() {
     const termsChecked = document.getElementById("regTerms").checked;
     if (!termsChecked) {
@@ -1223,8 +1817,7 @@ async function register() {
     }
 
     const btn = document.getElementById("registerSubmitBtn");
-    btn.disabled = true;
-    btn.textContent = "Creating account...";
+    setButtonLoading(btn, true, "Creating account...", "Register");
     setAuthMessage("Connecting to server (may take a moment if waking up)...", "info");
 
     try {
@@ -1243,17 +1836,16 @@ async function register() {
 
         showLogin();
         setAuthMessage("Registration successful! Please login with your new account.", "success");
+        showToast("Account created! You can now log in.", "success");
 
     } catch (error) {
         setAuthMessage("Could not connect to server. Please try again.", "error");
     } finally {
-        btn.disabled = false;
-        btn.textContent = "Register";
+        setButtonLoading(btn, false, "", "Register");
     }
 }
 
 // Login
-
 async function login() {
     const data = {
         email: document.getElementById("loginEmail").value.trim(),
@@ -1266,8 +1858,7 @@ async function login() {
     }
 
     const btn = document.getElementById("loginSubmitBtn");
-    btn.disabled = true;
-    btn.textContent = "Signing in...";
+    setButtonLoading(btn, true, "Signing in...", "Login");
     setAuthMessage("Connecting to server (may take a moment if waking up)...", "info");
 
     try {
@@ -1287,17 +1878,16 @@ async function login() {
         sessionStorage.setItem("sf_token", result.access_token);
         setAuthMessage("");
         await openDashboard();
+        showToast("Welcome back to StatementFlow!", "success");
 
     } catch (error) {
         setAuthMessage("Could not connect to server. Please try again.", "error");
     } finally {
-        btn.disabled = false;
-        btn.textContent = "Login";
+        setButtonLoading(btn, false, "", "Login");
     }
 }
 
 // Authentication headers
-
 function authHeaders() {
     return {
         "Authorization": "Bearer " + sessionStorage.getItem("sf_token")
@@ -1305,7 +1895,6 @@ function authHeaders() {
 }
 
 // Dashboard
-
 async function openDashboard() {
     try {
         const response = await fetch(API + "/dashboard", {
@@ -1327,8 +1916,7 @@ async function openDashboard() {
         document.getElementById("dashboard").classList.remove("hidden");
         document.getElementById("logoutBtn").classList.remove("hidden");
 
-        document.getElementById("welcome").textContent =
-            "Welcome, " + data.user.name;
+        document.getElementById("welcome").textContent = "Welcome, " + data.user.name;
 
         await loadUsage();
 
@@ -1338,7 +1926,6 @@ async function openDashboard() {
 }
 
 // Usage
-
 async function loadUsage() {
     try {
         const response = await fetch(API + "/usage", {
@@ -1362,23 +1949,82 @@ async function loadUsage() {
     }
 }
 
-// PDF Upload
+// Dashboard Table Rendering & Filtering
+function populateCategoryFilter() {
+    const select = document.getElementById("txCategoryFilter");
+    const categories = Array.from(new Set(transactions.map(t => t.Category || "Other"))).sort();
+    select.replaceChildren();
 
+    const allOpt = document.createElement("option");
+    allOpt.value = "All";
+    allOpt.textContent = "All Categories (" + transactions.length + ")";
+    select.appendChild(allOpt);
+
+    categories.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        select.appendChild(opt);
+    });
+}
+
+function renderTransactionTable() {
+    const query = (document.getElementById("txSearch").value || "").trim().toLowerCase();
+    const selectedCat = document.getElementById("txCategoryFilter").value || "All";
+
+    const filtered = transactions.filter(item => {
+        const cat = item.Category || "Other";
+        if (selectedCat !== "All" && cat !== selectedCat) return false;
+        if (!query) return true;
+        const haystack = [item.Date, item.Description, item.Category].join(" ").toLowerCase();
+        return haystack.includes(query);
+    });
+
+    const tbody = document.getElementById("transactionRows");
+    tbody.replaceChildren();
+
+    filtered.forEach(item => {
+        const tr = document.createElement("tr");
+
+        [item.Date, item.Description, item.Debit, item.Credit, item.Balance].forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value ?? "-";
+            tr.appendChild(td);
+        });
+
+        const catTd = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = "cat-pill";
+        pill.textContent = item.Category ?? "Other";
+        catTd.appendChild(pill);
+        tr.appendChild(catTd);
+
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById("txCount").textContent =
+        "Showing " + filtered.length + " of " + transactions.length;
+}
+
+// PDF Upload
 async function uploadPDF() {
     const file = document.getElementById("pdfFile").files[0];
 
     if (!file) {
         message("Please select a PDF file.");
+        showToast("Please select a PDF file first.", "error");
         return;
     }
 
     if (file.type !== "application/pdf") {
         message("Please select a valid PDF.");
+        showToast("Only PDF files are supported.", "error");
         return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
         message("Maximum file size is 5 MB.");
+        showToast("File exceeds the 5 MB limit.", "error");
         return;
     }
 
@@ -1386,8 +2032,9 @@ async function uploadPDF() {
     formData.append("file", file);
 
     const btn = document.getElementById("uploadBtn");
-    btn.disabled = true;
-    btn.textContent = "Converting...";
+    const progress = document.getElementById("uploadProgress");
+    setButtonLoading(btn, true, "Converting PDF...", "Convert PDF");
+    progress.classList.remove("hidden");
     message("Processing PDF...");
 
     try {
@@ -1400,96 +2047,63 @@ async function uploadPDF() {
         const data = await response.json();
 
         if (!response.ok) {
-            message(data.detail || "PDF conversion failed.");
+            const err = data.detail || "PDF conversion failed.";
+            message(err);
+            showToast(err, "error");
             return;
         }
 
         transactions = data.transactions || [];
         statementSummary = data.summary || {};
 
-        document.getElementById("opening").textContent =
-            statementSummary.opening_balance ?? "-";
+        document.getElementById("opening").textContent = statementSummary.opening_balance ?? "-";
+        document.getElementById("debit").textContent = statementSummary.total_debit ?? "-";
+        document.getElementById("credit").textContent = statementSummary.total_credit ?? "-";
+        document.getElementById("closing").textContent = statementSummary.closing_balance ?? "-";
 
-        document.getElementById("debit").textContent =
-            statementSummary.total_debit ?? "-";
-
-        document.getElementById("credit").textContent =
-            statementSummary.total_credit ?? "-";
-
-        document.getElementById("closing").textContent =
-            statementSummary.closing_balance ?? "-";
-
-        const tbody = document.getElementById("transactionRows");
-        tbody.replaceChildren();
-
-        transactions.forEach(item => {
-            const tr = document.createElement("tr");
-
-            [
-                item.Date,
-                item.Description,
-                item.Debit,
-                item.Credit,
-                item.Balance,
-                item.Category
-            ].forEach(value => {
-                const td = document.createElement("td");
-                td.textContent = value ?? "-";
-                tr.appendChild(td);
-            });
-
-            tbody.appendChild(tr);
-        });
+        document.getElementById("txSearch").value = "";
+        populateCategoryFilter();
+        renderTransactionTable();
 
         document.getElementById("results").classList.remove("hidden");
         message("PDF converted successfully!");
-        document.getElementById("pdfFile").value = "";
+        showToast("Extracted " + transactions.length + " transactions!", "success");
 
+        clearSelectedFile();
         await loadUsage();
 
     } catch (error) {
         message("Server connection failed.");
+        showToast("Server connection failed.", "error");
     } finally {
-        btn.disabled = false;
-        btn.textContent = "Convert PDF";
+        setButtonLoading(btn, false, "", "Convert PDF");
+        progress.classList.add("hidden");
     }
 }
 
 // CSV Export
-
 function downloadCSV() {
     if (!transactions.length) {
-        alert("No transactions available.");
+        showToast("No transactions available to export.", "error");
         return;
     }
 
-    const columns = [
-        "Date", "Description", "Debit",
-        "Credit", "Balance", "Category"
-    ];
+    const columns = ["Date", "Description", "Debit", "Credit", "Balance", "Category"];
 
     const escapeCSV = value => {
         let text = String(value ?? "");
-
         if (/^[\s]*[=+\-@]/.test(text)) {
             text = "'" + text;
         }
-
         return '"' + text.replace(/"/g, '""') + '"';
     };
 
     const rows = [
         columns.map(escapeCSV).join(","),
-        ...transactions.map(item =>
-            columns.map(col => escapeCSV(item[col])).join(",")
-        )
+        ...transactions.map(item => columns.map(col => escapeCSV(item[col])).join(","))
     ];
 
-    const blob = new Blob(
-        ["\uFEFF" + rows.join("\n")],
-        {type: "text/csv;charset=utf-8;"}
-    );
-
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], {type: "text/csv;charset=utf-8;"});
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
@@ -1498,66 +2112,45 @@ function downloadCSV() {
     link.click();
 
     URL.revokeObjectURL(url);
+    showToast("CSV report downloaded!", "success");
 }
 
 // Excel Export - Two Sheets
-
 function downloadExcel() {
     if (!transactions.length) {
-        alert("No transactions available.");
+        showToast("No transactions available to export.", "error");
         return;
     }
 
     if (typeof XLSX === "undefined") {
-        alert("Excel library not loaded. Please check your internet connection and refresh.");
+        showToast("Excel library not loaded. Please refresh and try again.", "error");
         return;
     }
 
     const workbook = XLSX.utils.book_new();
-
-    // Sheet 1: Transactions
-    const columns = [
-        "Date",
-        "Description",
-        "Debit",
-        "Credit",
-        "Balance",
-        "Category"
-    ];
+    const columns = ["Date", "Description", "Debit", "Credit", "Balance", "Category"];
 
     const safeExcelValue = value => {
         if (typeof value !== "string") {
             return value ?? "";
         }
-
         if (/^[\s]*[=+\-@]/.test(value)) {
             return "'" + value;
         }
-
         return value;
     };
 
     const transactionData = [
         columns,
-        ...transactions.map(item =>
-            columns.map(col => safeExcelValue(item[col]))
-        )
+        ...transactions.map(item => columns.map(col => safeExcelValue(item[col])))
     ];
 
     const transactionSheet = XLSX.utils.aoa_to_sheet(transactionData);
-
     transactionSheet["!cols"] = [
-        {wch: 15},
-        {wch: 30},
-        {wch: 15},
-        {wch: 15},
-        {wch: 15},
-        {wch: 20}
+        {wch: 15}, {wch: 30}, {wch: 15}, {wch: 15}, {wch: 15}, {wch: 20}
     ];
-
     XLSX.utils.book_append_sheet(workbook, transactionSheet, "Transactions");
 
-    // Sheet 2: Summary
     const summaryData = [
         ["Statement Summary", "Value"],
         ["Opening Balance", statementSummary.opening_balance ?? 0],
@@ -1568,19 +2161,14 @@ function downloadExcel() {
     ];
 
     const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
-
-    summarySheet["!cols"] = [
-        {wch: 25},
-        {wch: 20}
-    ];
-
+    summarySheet["!cols"] = [{wch: 25}, {wch: 20}];
     XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
 
     XLSX.writeFile(workbook, "statementflow_report.xlsx");
+    showToast("Excel (.xlsx) report downloaded!", "success");
 }
 
 // Account Deletion UI
-
 function showDeleteAccount() {
     document.getElementById("deleteAccountForm").classList.remove("hidden");
     document.getElementById("deletePassword").value = "";
@@ -1592,7 +2180,6 @@ function hideDeleteAccount() {
 }
 
 // Delete Account API
-
 async function deleteAccount() {
     const password = document.getElementById("deletePassword").value;
     const deleteMessage = document.getElementById("deleteMessage");
@@ -1619,9 +2206,7 @@ async function deleteAccount() {
                 ...authHeaders(),
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({
-                password: password
-            })
+            body: JSON.stringify({ password: password })
         });
 
         const data = await response.json();
@@ -1635,8 +2220,8 @@ async function deleteAccount() {
         transactions = [];
         statementSummary = {};
 
-        alert("Your account has been deleted successfully.");
-        location.reload();
+        showToast("Account deleted successfully.", "success");
+        setTimeout(() => location.reload(), 900);
 
     } catch (error) {
         deleteMessage.textContent = "Server connection failed. Please try again.";
@@ -1644,7 +2229,6 @@ async function deleteAccount() {
 }
 
 // Logout
-
 async function logout() {
     const token = sessionStorage.getItem("sf_token");
 
@@ -1666,7 +2250,6 @@ async function logout() {
 }
 
 // Restore session
-
 if (sessionStorage.getItem("sf_token")) {
     openDashboard();
 }
