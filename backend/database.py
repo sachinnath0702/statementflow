@@ -1,5 +1,6 @@
 
 import os
+from functools import lru_cache
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -7,6 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from backend.models import Base
 
 
+@lru_cache(maxsize=1)
 def get_database_engine():
 
     database_url = os.getenv("DATABASE_URL")
@@ -31,25 +33,33 @@ def get_database_engine():
         )
 
     engine = create_engine(
-    database_url,
-    pool_pre_ping=True,
-    connect_args={
-        "sslmode": "require"
-    }
+        database_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=0,
+        pool_timeout=30,
+        pool_recycle=1800,
+        connect_args={
+            "sslmode": "require"
+        }
     )
 
     return engine
 
 
-def get_database_session():
+@lru_cache(maxsize=1)
+def get_session_factory():
 
-    engine = get_database_engine()
-
-    SessionLocal = sessionmaker(
+    return sessionmaker(
         autocommit=False,
         autoflush=False,
-        bind=engine
+        bind=get_database_engine()
     )
+
+
+def get_database_session():
+
+    SessionLocal = get_session_factory()
 
     return SessionLocal()
 
