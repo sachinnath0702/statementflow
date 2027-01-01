@@ -98,26 +98,29 @@ def health_check():
 def database_health_check():
 
     try:
-
         engine = get_database_engine()
 
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
 
         return {
-            "status": "connected",
-            "database": "PostgreSQL"
+            "status": "healthy",
+            "database": "connected",
+            "service": "StatementFlow API"
         }
 
     except Exception:
 
         logger.exception("Database connection failed")
 
-        return {
-            
-            "status": "disconnected",
-            "message": "Database connection unavailable"
-        }
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "degraded",
+                "database": "disconnected",
+                "message": "Database connection unavailable"
+            }
+        )
         
 @app.post(
     "/register",
