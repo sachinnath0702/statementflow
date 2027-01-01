@@ -196,7 +196,50 @@ small {
             <p id="welcome">Welcome!</p>
             <p id="usage">Loading usage...</p>
         </div>
+<div class="card">
+    <h2>Account Settings</h2>
 
+    <p>
+        Permanently delete your StatementFlow account
+        and associated usage records.
+    </p>
+
+    <button
+        onclick="showDeleteAccount()"
+        style="background:#dc2626;"
+    >
+        Delete Account
+    </button>
+
+    <div id="deleteAccountForm" class="hidden">
+
+        <p><strong>Confirm your password to continue.</strong></p>
+
+        <input
+            type="password"
+            id="deletePassword"
+            placeholder="Enter your account password"
+            autocomplete="current-password"
+        >
+
+        <button
+            onclick="deleteAccount()"
+            style="background:#dc2626;"
+        >
+            Permanently Delete My Account
+        </button>
+
+        <button
+            class="secondary"
+            onclick="hideDeleteAccount()"
+        >
+            Cancel
+        </button>
+
+        <p id="deleteMessage"></p>
+
+    </div>
+</div>
         <div class="card">
             <h2>Upload Bank Statement</h2>
 
@@ -646,7 +689,80 @@ function downloadExcel() {
         "statementflow_report.xlsx"
     );
 }
+// Account Deletion UI
 
+function showDeleteAccount() {
+    document.getElementById("deleteAccountForm")
+        .classList.remove("hidden");
+
+    document.getElementById("deletePassword").value = "";
+    document.getElementById("deleteMessage").textContent = "";
+}
+
+function hideDeleteAccount() {
+    document.getElementById("deleteAccountForm")
+        .classList.add("hidden");
+}
+
+// Delete Account API
+
+async function deleteAccount() {
+
+    const password = document.getElementById("deletePassword").value;
+    const deleteMessage = document.getElementById("deleteMessage");
+
+    if (!password) {
+        deleteMessage.textContent = "Please enter your password.";
+        return;
+    }
+
+    const confirmed = confirm(
+        "Are you sure? Your account and usage records will be permanently deleted."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deleteMessage.textContent = "Deleting account...";
+
+    try {
+
+        const response = await fetch(API + "/account", {
+            method: "DELETE",
+            headers: {
+                ...authHeaders(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            deleteMessage.textContent =
+                data.detail || "Account deletion failed.";
+            return;
+        }
+
+        sessionStorage.removeItem("sf_token");
+
+        transactions = [];
+        statementSummary = {};
+
+        alert("Your account has been deleted successfully.");
+
+        location.reload();
+
+    } catch (error) {
+
+        deleteMessage.textContent =
+            "Server connection failed. Please try again.";
+
+    }
+            }
 // Logout
 
 async function logout() {
