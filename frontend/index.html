@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -134,6 +133,7 @@ small {
         margin: 15px auto;
         padding: 12px;
     }
+
     .card {
         padding: 17px;
     }
@@ -145,6 +145,7 @@ small {
 
 <header>
     <div class="logo">StatementFlow</div>
+
     <button id="logoutBtn" class="secondary hidden"
         style="width:auto;padding:10px 18px"
         onclick="logout()">Logout</button>
@@ -157,23 +158,32 @@ small {
 
         <div id="loginForm">
             <h3>Login</h3>
+
             <input id="loginEmail" type="email"
                 placeholder="Email address">
+
             <input id="loginPassword" type="password"
                 placeholder="Password">
+
             <button onclick="login()">Login</button>
+
             <button class="secondary"
                 onclick="showRegister()">Create Account</button>
         </div>
 
         <div id="registerForm" class="hidden">
             <h3>Create Account</h3>
+
             <input id="regName" placeholder="Full name">
+
             <input id="regEmail" type="email"
                 placeholder="Email address">
+
             <input id="regPassword" type="password"
                 placeholder="Password (minimum 12 characters)">
+
             <button onclick="register()">Register</button>
+
             <button class="secondary"
                 onclick="showLogin()">Back to Login</button>
         </div>
@@ -189,9 +199,14 @@ small {
 
         <div class="card">
             <h2>Upload Bank Statement</h2>
+
             <p><small>Upload a synthetic test PDF while testing.</small></p>
-            <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+
+            <input type="file" id="pdfFile"
+                accept=".pdf,application/pdf">
+
             <button onclick="uploadPDF()">Convert PDF</button>
+
             <p id="message"></p>
         </div>
 
@@ -199,31 +214,43 @@ small {
 
             <div class="card">
                 <h2>Statement Summary</h2>
+
                 <div class="stats">
+
                     <div class="stat">
                         Opening Balance
                         <strong id="opening">-</strong>
                     </div>
+
                     <div class="stat">
                         Total Debit
                         <strong id="debit">-</strong>
                     </div>
+
                     <div class="stat">
                         Total Credit
                         <strong id="credit">-</strong>
                     </div>
+
                     <div class="stat">
                         Closing Balance
                         <strong id="closing">-</strong>
                     </div>
+
                 </div>
             </div>
 
             <div class="card">
                 <h2>Extracted Transactions</h2>
+
                 <button onclick="downloadCSV()">
                     Download CSV
                 </button>
+
+                <button onclick="downloadExcel()">
+                    Download Excel (.xlsx)
+                </button>
+
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -236,6 +263,7 @@ small {
                                 <th>Category</th>
                             </tr>
                         </thead>
+
                         <tbody id="transactionRows"></tbody>
                     </table>
                 </div>
@@ -245,10 +273,17 @@ small {
     </div>
 </div>
 
+<!-- Excel library -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <script>
+
 const API = "https://statementflow-xy36.onrender.com";
 
 let transactions = [];
+let statementSummary = {};
+
+// Authentication UI
 
 function showRegister() {
     document.getElementById("loginForm").classList.add("hidden");
@@ -264,7 +299,10 @@ function message(text) {
     document.getElementById("message").textContent = text;
 }
 
+// Register
+
 async function register() {
+
     const data = {
         name: document.getElementById("regName").value.trim(),
         email: document.getElementById("regEmail").value.trim(),
@@ -272,6 +310,7 @@ async function register() {
     };
 
     try {
+
         const response = await fetch(API + "/register", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -293,13 +332,17 @@ async function register() {
     }
 }
 
+// Login
+
 async function login() {
+
     const data = {
         email: document.getElementById("loginEmail").value.trim(),
         password: document.getElementById("loginPassword").value
     };
 
     try {
+
         const response = await fetch(API + "/login", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -314,12 +357,15 @@ async function login() {
         }
 
         sessionStorage.setItem("sf_token", result.access_token);
-        openDashboard();
+
+        await openDashboard();
 
     } catch (error) {
         alert("Could not connect to server.");
     }
 }
+
+// Authentication headers
 
 function authHeaders() {
     return {
@@ -327,14 +373,18 @@ function authHeaders() {
     };
 }
 
+// Dashboard
+
 async function openDashboard() {
+
     try {
+
         const response = await fetch(API + "/dashboard", {
             headers: authHeaders()
         });
 
         if (!response.ok) {
-            logout();
+            await logout();
             return;
         }
 
@@ -347,15 +397,19 @@ async function openDashboard() {
         document.getElementById("welcome").textContent =
             "Welcome, " + data.user.name;
 
-        loadUsage();
+        await loadUsage();
 
     } catch (error) {
         alert("Dashboard connection failed.");
     }
 }
 
+// Usage
+
 async function loadUsage() {
+
     try {
+
         const response = await fetch(API + "/usage", {
             headers: authHeaders()
         });
@@ -377,7 +431,10 @@ async function loadUsage() {
     }
 }
 
+// PDF Upload
+
 async function uploadPDF() {
+
     const file = document.getElementById("pdfFile").files[0];
 
     if (!file) {
@@ -401,6 +458,7 @@ async function uploadPDF() {
     message("Processing PDF...");
 
     try {
+
         const response = await fetch(API + "/upload-pdf", {
             method: "POST",
             headers: authHeaders(),
@@ -408,30 +466,33 @@ async function uploadPDF() {
         });
 
         const data = await response.json();
-        statementSummary = data.summary || {};
+
         if (!response.ok) {
             message(data.detail || "PDF conversion failed.");
             return;
         }
 
         transactions = data.transactions || [];
+        statementSummary = data.summary || {};
 
         document.getElementById("opening").textContent =
-            data.summary.opening_balance ?? "-";
+            statementSummary.opening_balance ?? "-";
 
         document.getElementById("debit").textContent =
-            data.summary.total_debit ?? "-";
+            statementSummary.total_debit ?? "-";
 
         document.getElementById("credit").textContent =
-            data.summary.total_credit ?? "-";
+            statementSummary.total_credit ?? "-";
 
         document.getElementById("closing").textContent =
-            data.summary.closing_balance ?? "-";
+            statementSummary.closing_balance ?? "-";
 
         const tbody = document.getElementById("transactionRows");
+
         tbody.replaceChildren();
 
         transactions.forEach(item => {
+
             const tr = document.createElement("tr");
 
             [
@@ -442,24 +503,32 @@ async function uploadPDF() {
                 item.Balance,
                 item.Category
             ].forEach(value => {
+
                 const td = document.createElement("td");
                 td.textContent = value ?? "-";
                 tr.appendChild(td);
+
             });
 
             tbody.appendChild(tr);
+
         });
 
         document.getElementById("results").classList.remove("hidden");
+
         message("PDF converted successfully!");
-        loadUsage();
+
+        await loadUsage();
 
     } catch (error) {
         message("Server connection failed.");
     }
 }
 
+// CSV Export
+
 function downloadCSV() {
+
     if (!transactions.length) {
         alert("No transactions available.");
         return;
@@ -486,39 +555,60 @@ function downloadCSV() {
     );
 
     const url = URL.createObjectURL(blob);
+
     const link = document.createElement("a");
     link.href = url;
     link.download = "statementflow_transactions.csv";
     link.click();
+
     URL.revokeObjectURL(url);
 }
+
+// Excel Export - Two Sheets
+
 function downloadExcel() {
+
     if (!transactions.length) {
         alert("No transactions available.");
         return;
     }
 
     if (typeof XLSX === "undefined") {
-        alert("Excel library not loaded. Please refresh the page.");
+        alert("Excel library not loaded. Please check your internet connection and refresh.");
         return;
     }
 
     const workbook = XLSX.utils.book_new();
 
     // Sheet 1: Transactions
-    const transactionSheet = XLSX.utils.json_to_sheet(
-        transactions,
-        {
-            header: [
-                "Date",
-                "Description",
-                "Debit",
-                "Credit",
-                "Balance",
-                "Category"
-            ]
-        }
-    );
+
+    const columns = [
+        "Date",
+        "Description",
+        "Debit",
+        "Credit",
+        "Balance",
+        "Category"
+    ];
+
+    const transactionData = [
+        columns,
+        ...transactions.map(item =>
+            columns.map(col => item[col] ?? "")
+        )
+    ];
+
+    const transactionSheet =
+        XLSX.utils.aoa_to_sheet(transactionData);
+
+    transactionSheet["!cols"] = [
+        {wch: 15},
+        {wch: 30},
+        {wch: 15},
+        {wch: 15},
+        {wch: 15},
+        {wch: 20}
+    ];
 
     XLSX.utils.book_append_sheet(
         workbook,
@@ -527,6 +617,7 @@ function downloadExcel() {
     );
 
     // Sheet 2: Summary
+
     const summaryData = [
         ["Statement Summary", "Value"],
         ["Opening Balance", statementSummary.opening_balance ?? 0],
@@ -536,7 +627,13 @@ function downloadExcel() {
         ["Total Transactions", transactions.length]
     ];
 
-    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+    const summarySheet =
+        XLSX.utils.aoa_to_sheet(summaryData);
+
+    summarySheet["!cols"] = [
+        {wch: 25},
+        {wch: 20}
+    ];
 
     XLSX.utils.book_append_sheet(
         workbook,
@@ -549,27 +646,40 @@ function downloadExcel() {
         "statementflow_report.xlsx"
     );
 }
+
+// Logout
+
 async function logout() {
+
     const token = sessionStorage.getItem("sf_token");
 
     try {
+
         if (token) {
             await fetch(API + "/logout", {
                 method: "POST",
                 headers: authHeaders()
             });
         }
+
     } catch (error) {
         console.error("Logout request failed.");
     }
 
     sessionStorage.removeItem("sf_token");
+
+    transactions = [];
+    statementSummary = {};
+
     location.reload();
 }
+
+// Restore session
 
 if (sessionStorage.getItem("sf_token")) {
     openDashboard();
 }
+
 </script>
 
 </body>
