@@ -5,7 +5,9 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from pwdlib import PasswordHash
+import logging
 
+logger = logging.getLogger(__name__)
 
 password_hash = PasswordHash.recommended()
 
@@ -61,19 +63,19 @@ def decode_access_token(token: str):
         )
 
     except jwt.ExpiredSignatureError:
-        print("JWT ERROR: Token expired")
+        logger.warning("JWT token expired")
         return None
 
     except jwt.InvalidSignatureError:
-        print("JWT ERROR: Signature mismatch")
+        logger.warning("JWT signature mismatch")
         return None
 
     except jwt.InvalidTokenError:
-        print("JWT ERROR: Invalid token format")
+        logger.warning("Invalid JWT token")
         return None
 
     except (ValueError, TypeError):
-        print("JWT ERROR: Invalid token data")
+        logger.warning("Invalid JWT token data")
         return None
 
 
