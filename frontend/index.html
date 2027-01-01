@@ -2120,6 +2120,35 @@ footer a:hover {
     color: var(--subtle);
     margin-top: 3px;
 }
+
+/* === Wave 2: Continue with Google === */
+.google-auth-wrap {
+    margin: 4px 0 14px;
+    text-align: center;
+}
+.google-btn-slot {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+}
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
 </style>
 </head>
 
@@ -2198,6 +2227,11 @@ footer a:hover {
                     </div>
 
                     <div id="authMessage" class="status-box hidden" role="status"></div>
+
+                    <div id="googleAuthWrap" class="google-auth-wrap hidden">
+                        <div id="googleSignInBtn" class="google-btn-slot"></div>
+                        <div class="auth-divider">or continue with email</div>
+                    </div>
 
                     <div id="loginForm" class="fade-in">
                         <h2>Welcome back</h2>
@@ -3198,6 +3232,7 @@ function hideAllAuthForms() {
 }
 
 function showForgotForm() {
+    syncGoogleAuthVisibility(false);
     hideAllAuthForms();
     document.getElementById("forgotForm").classList.remove("hidden");
     document.getElementById("tabLogin").classList.remove("active");
@@ -3229,6 +3264,7 @@ function focusAuth(mode) {
 
 // Authentication UI
 function showRegister() {
+    syncGoogleAuthVisibility(true);
     hideAllAuthForms();
     document.getElementById("registerForm").classList.remove("hidden");
     document.getElementById("tabLogin").classList.remove("active");
@@ -3236,7 +3272,18 @@ function showRegister() {
     setAuthMessage("");
 }
 
+function syncGoogleAuthVisibility(show) {
+    const wrap = document.getElementById("googleAuthWrap");
+    if (!wrap) return;
+    if (show && window.__sfGoogleEnabled) {
+        wrap.classList.remove("hidden");
+    } else {
+        wrap.classList.add("hidden");
+    }
+}
+
 function showLogin() {
+    syncGoogleAuthVisibility(true);
     hideAllAuthForms();
     document.getElementById("loginForm").classList.remove("hidden");
     document.getElementById("tabRegister").classList.remove("active");
@@ -5292,6 +5339,131 @@ function selectPricingCard(card) {
 document.querySelectorAll(".pricing-grid .pricing-card").forEach(card => {
     card.addEventListener("click", () => selectPricingCard(card));
 });
+
+// === Wave 2: Continue with Google + Visitor Analytics (GA4 & Microsoft Clarity) ===
+window.__sfGoogleEnabled = false;
+
+async function handleGoogleCredentialResponse(response) {
+    const credential = response && response.credential;
+    if (!credential) {
+        setAuthMessage("Google sign-in was cancelled or incomplete.", "error");
+        return;
+    }
+
+    setAuthMessage("Signing in with Google...", "info");
+    try {
+        const res = await fetch(API + "/auth/google", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credential })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.access_token) {
+            const errMsg = data.detail || "Google sign-in failed. Please try again.";
+            setAuthMessage(errMsg, "error");
+            showToast(errMsg, "error");
+            return;
+        }
+        sessionStorage.setItem("sf_token", data.access_token);
+        showToast("Signed in with Google!", "success");
+        await openDashboard();
+    } catch (_) {
+        setAuthMessage("Unable to connect to server for Google sign-in.", "error");
+        showToast("Server connection failed during Google sign-in.", "error");
+    }
+}
+
+function loadGoogleIdentity(clientId) {
+    if (!clientId) return;
+    window.__sfGoogleEnabled = true;
+
+    function renderGoogleBtn() {
+        if (!window.google || !window.google.accounts || !window.google.accounts.id) return;
+        const slot = document.getElementById("googleSignInBtn");
+        if (!slot) return;
+        slot.innerHTML = "";
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCredentialResponse
+        });
+        window.google.accounts.id.renderButton(slot, {
+            theme: isDark ? "filled_black" : "outline",
+            size: "large",
+            shape: "rectangular",
+            text: "continue_with",
+            width: 300
+        });
+        const forgotVisible = !document.getElementById("forgotForm")?.classList.contains("hidden");
+        const resetVisible = !document.getElementById("resetForm")?.classList.contains("hidden");
+        syncGoogleAuthVisibility(!forgotVisible && !resetVisible);
+    }
+
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+        renderGoogleBtn();
+        return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = renderGoogleBtn;
+    document.head.appendChild(script);
+}
+
+function loadGA4(measurementId) {
+    if (!measurementId || !/^G-[A-Z0-9]+$/i.test(measurementId)) return;
+    if (window.__sfGa4Loaded) return;
+    window.__sfGa4Loaded = true;
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", measurementId);
+}
+
+function loadClarity(projectId) {
+    if (!projectId || !/^[a-z0-9]+$/i.test(projectId)) return;
+    if (window.__sfClarityLoaded) return;
+    window.__sfClarityLoaded = true;
+    (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r);
+        t.async = 1;
+        t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0];
+        y.parentNode.insertBefore(t, y);
+    })(window, document, "clarity", "script", projectId);
+}
+
+async function initPublicIntegrations() {
+    try {
+        const res = await fetch(API + "/auth/public-config");
+        if (!res.ok) return;
+        const cfg = await res.json();
+        if (cfg.google_client_id) loadGoogleIdentity(cfg.google_client_id);
+        if (cfg.ga4_measurement_id) loadGA4(cfg.ga4_measurement_id);
+        if (cfg.clarity_project_id) loadClarity(cfg.clarity_project_id);
+    } catch (_) {
+        // Silent fallback if backend is waking up; retry once after 6s
+        setTimeout(async () => {
+            try {
+                const res = await fetch(API + "/auth/public-config");
+                if (!res.ok) return;
+                const cfg = await res.json();
+                if (cfg.google_client_id && !window.__sfGoogleEnabled) loadGoogleIdentity(cfg.google_client_id);
+                if (cfg.ga4_measurement_id) loadGA4(cfg.ga4_measurement_id);
+                if (cfg.clarity_project_id) loadClarity(cfg.clarity_project_id);
+            } catch (_) {}
+        }, 6000);
+    }
+}
+
+initPublicIntegrations();
 </script>
 </body>
 </html>
