@@ -1896,7 +1896,7 @@ footer a:hover {
                     <!-- TIER 1: STARTER -->
                     <div class="pricing-card">
                         <div>
-                            <span class="pricing-badge">Starter &middot; Launching Soon</span>
+                            <span class="pricing-badge">Starter Plan</span>
                             <h3>Starter</h3>
                             <p class="pricing-desc">For freelancers and solo users managing monthly accounts.</p>
                             <div class="pricing-amount">
@@ -1911,13 +1911,13 @@ footer a:hover {
                                 <li><span class="pricing-check">&#10003;</span>Email support (24&ndash;48h reply)</li>
                             </ul>
                         </div>
-                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Starter%20Plan%20(30%20PDFs%2Fmo)" class="btn btn-outline-dark" style="width:100%;">Request Starter Access</a>
+                        <button type="button" class="secondary" onclick="startPlanFromLanding('starter')">Upgrade to Starter</button>
                     </div>
 
                     <!-- TIER 2: PRO -->
                     <div class="pricing-card featured">
                         <div>
-                            <span class="pricing-badge">Most Popular &middot; Soon</span>
+                            <span class="pricing-badge">Most Popular</span>
                             <h3>Pro</h3>
                             <p class="pricing-desc">For accountants, CAs, and high-volume statement reconciliation.</p>
                             <div class="pricing-amount">
@@ -1933,13 +1933,13 @@ footer a:hover {
                                 <li><span class="pricing-check">&#10003;</span>Faster priority support</li>
                             </ul>
                         </div>
-                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Pro%20Plan%20(150%20PDFs%2Fmo)" class="btn" style="width:100%;">Request Pro Access</a>
+                        <button type="button" onclick="startPlanFromLanding('pro')">Upgrade to Pro</button>
                     </div>
 
                     <!-- TIER 3: BUSINESS -->
                     <div class="pricing-card">
                         <div>
-                            <span class="pricing-badge">Business &middot; Soon</span>
+                            <span class="pricing-badge">Business Plan</span>
                             <h3>Business</h3>
                             <p class="pricing-desc">For finance teams, CA firms, and bulk client reconciliation.</p>
                             <div class="pricing-amount">
@@ -1955,7 +1955,7 @@ footer a:hover {
                                 <li><span class="pricing-check">&#10003;</span>Dedicated priority support</li>
                             </ul>
                         </div>
-                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Business%20Plan%20(500%20PDFs%2Fmo)" class="btn btn-outline-dark" style="width:100%;">Contact for Business</a>
+                        <button type="button" class="secondary" onclick="startPlanFromLanding('business')">Upgrade to Business</button>
                     </div>
                 </div>
 
@@ -2150,6 +2150,58 @@ footer a:hover {
 
             </div>
 
+            <div id="upgradeCard" class="card">
+                <div class="dash-header-row" style="margin-bottom:14px;">
+                    <div>
+                        <h2 style="margin-bottom:2px;color:var(--heading);">Upgrade Your Plan</h2>
+                        <p id="currentPlanInfo" style="font-size:13.5px;color:var(--muted);margin:0;">Current Plan: Free (10 PDFs/mo &middot; 5 MB max)</p>
+                    </div>
+                    <span id="planExpiryBadge" class="usage-pill hidden"></span>
+                </div>
+
+                <div class="pricing-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
+                    <div class="pricing-card">
+                        <div>
+                            <span class="pricing-badge">Starter</span>
+                            <h3>30 PDFs / mo</h3>
+                            <div class="pricing-amount" style="margin:8px 0 12px;">
+                                <span class="amount" style="font-size:28px;" data-plan-price="starter">&#8377;199</span>
+                                <span class="cycle">/ 30 days</span>
+                            </div>
+                            <p class="pricing-desc" style="margin-bottom:14px;">Up to 10 MB per PDF + priority queue.</p>
+                        </div>
+                        <button id="upgradeBtnStarter" type="button" class="secondary" onclick="startUpgradeCheckout('starter')">Upgrade Starter</button>
+                    </div>
+
+                    <div class="pricing-card featured">
+                        <div>
+                            <span class="pricing-badge">Most Popular</span>
+                            <h3>150 PDFs / mo</h3>
+                            <div class="pricing-amount" style="margin:8px 0 12px;">
+                                <span class="amount" style="font-size:28px;" data-plan-price="pro">&#8377;499</span>
+                                <span class="cycle">/ 30 days</span>
+                            </div>
+                            <p class="pricing-desc" style="margin-bottom:14px;">Up to 20 MB per PDF + batch merge &amp; charts.</p>
+                        </div>
+                        <button id="upgradeBtnPro" type="button" onclick="startUpgradeCheckout('pro')">Upgrade Pro</button>
+                    </div>
+
+                    <div class="pricing-card">
+                        <div>
+                            <span class="pricing-badge">Business</span>
+                            <h3>500 PDFs / mo</h3>
+                            <div class="pricing-amount" style="margin:8px 0 12px;">
+                                <span class="amount" style="font-size:28px;" data-plan-price="business">&#8377;1,999</span>
+                                <span class="cycle">/ 30 days</span>
+                            </div>
+                            <p class="pricing-desc" style="margin-bottom:14px;">Up to 50 MB per PDF + dedicated support.</p>
+                        </div>
+                        <button id="upgradeBtnBusiness" type="button" class="secondary" onclick="startUpgradeCheckout('business')">Upgrade Business</button>
+                    </div>
+                </div>
+                <p style="font-size:12.5px;color:var(--subtle);margin-top:12px;">Secure UPI, Cards &amp; NetBanking powered by Razorpay (billed in INR).</p>
+            </div>
+
             <div class="card danger-card">
                 <h2>Account Settings</h2>
                 <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">
@@ -2201,6 +2253,9 @@ footer a:hover {
     <p>&copy; 2027 StatementFlow &middot; Jodhpur, Rajasthan, India &middot; All rights reserved.</p>
 </footer>
 
+<!-- Razorpay Checkout -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
 <!-- Excel library -->
 <script
     src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
@@ -2213,6 +2268,9 @@ const API = "https://statementflow-xy36.onrender.com";
 
 let transactions = [];
 let statementSummary = {};
+let currentPlanTier = "free";
+let currentMaxFileMb = 5;
+let pendingUpgradePlan = "";
 
 const SAMPLE_TRANSACTIONS = [
     { Date: "2027-01-02", Description: "ACME PAYROLL DIRECT DEPOSIT", Debit: "-", Credit: "15,000.00", Balance: "39,500.00", Category: "Salary & Income" },
@@ -2699,6 +2757,12 @@ async function openDashboard() {
         document.getElementById("welcome").textContent = "Welcome, " + data.user.name;
 
         await loadUsage();
+        if (pendingUpgradePlan) {
+            const upCard = document.getElementById("upgradeCard");
+            if (upCard) upCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            showToast("You're signed in! Tap Upgrade " + pendingUpgradePlan.toUpperCase() + " below.", "info");
+            pendingUpgradePlan = "";
+        }
 
     } catch (error) {
         setAuthMessage("Dashboard connection failed. Please try logging in again.", "error");
@@ -2719,10 +2783,30 @@ async function loadUsage() {
             return;
         }
 
+        currentPlanTier = data.plan_tier || "free";
+        currentMaxFileMb = data.max_file_mb || 5;
+        const planLabel = data.plan_name || "Free";
+
         document.getElementById("usage").textContent =
-            "Monthly usage: " + data.conversion_count +
+            planLabel + " Plan · " + data.conversion_count +
             " / " + data.monthly_limit +
-            " | Remaining: " + data.remaining;
+            " PDFs used (" + data.remaining + " left)";
+
+        const planInfoEl = document.getElementById("currentPlanInfo");
+        if (planInfoEl) {
+            planInfoEl.textContent = "Current Plan: " + planLabel + " (" + data.monthly_limit + " PDFs/mo · " + currentMaxFileMb + " MB max per PDF)";
+        }
+
+        const expiryBadge = document.getElementById("planExpiryBadge");
+        if (expiryBadge) {
+            if (data.plan_expires_at && currentPlanTier !== "free") {
+                const expDate = new Date(data.plan_expires_at).toLocaleDateString();
+                expiryBadge.textContent = "Active until " + expDate;
+                expiryBadge.classList.remove("hidden");
+            } else {
+                expiryBadge.classList.add("hidden");
+            }
+        }
 
     } catch (error) {
         message("Could not load usage.");
@@ -2960,9 +3044,9 @@ async function uploadPDF() {
             showToast("Only PDF files are supported.", "error");
             return;
         }
-        if (file.size > 5 * 1024 * 1024) {
-            message("File exceeds 5 MB limit: " + file.name);
-            showToast("Each PDF must be 5 MB or smaller.", "error");
+        if (file.size > currentMaxFileMb * 1024 * 1024) {
+            message("File exceeds your plan's " + currentMaxFileMb + " MB limit: " + file.name);
+            showToast("Each PDF must be " + currentMaxFileMb + " MB or smaller on your current plan.", "error");
             return;
         }
     }
@@ -3346,6 +3430,104 @@ function onCurrencyChange(code) {
 }
 
 applyCurrency(detectDefaultCurrency());
+
+// Razorpay Plan Upgrade Checkout
+function startPlanFromLanding(plan) {
+    if (sessionStorage.getItem("sf_token")) {
+        startUpgradeCheckout(plan);
+        return;
+    }
+    pendingUpgradePlan = plan;
+    focusAuth("register");
+    setAuthMessage("Create an account or log in to upgrade to the " + plan.toUpperCase() + " plan.", "info");
+}
+
+async function startUpgradeCheckout(plan) {
+    if (!sessionStorage.getItem("sf_token")) {
+        startPlanFromLanding(plan);
+        return;
+    }
+
+    const btnMap = {
+        starter: document.getElementById("upgradeBtnStarter"),
+        pro: document.getElementById("upgradeBtnPro"),
+        business: document.getElementById("upgradeBtnBusiness")
+    };
+    const btn = btnMap[plan];
+    const defaultLabel = btn ? btn.textContent : "Upgrade";
+    if (btn) setButtonLoading(btn, true, "Opening checkout...", defaultLabel);
+
+    try {
+        const res = await fetch(API + "/billing/create-order", {
+            method: "POST",
+            headers: {
+                ...authHeaders(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ plan })
+        });
+        const order = await res.json();
+
+        if (!res.ok) {
+            showToast(order.detail || "Could not start checkout.", "error");
+            return;
+        }
+
+        if (typeof Razorpay === "undefined") {
+            showToast("Razorpay Checkout failed to load. Please refresh and try again.", "error");
+            return;
+        }
+
+        const options = {
+            key: order.key_id,
+            amount: order.amount,
+            currency: order.currency,
+            name: "StatementFlow",
+            description: order.plan_name + " Plan (30 days)",
+            order_id: order.order_id,
+            prefill: {
+                name: order.user_name || "",
+                email: order.user_email || ""
+            },
+            theme: { color: "#2563eb" },
+            handler: async function (response) {
+                try {
+                    const verifyRes = await fetch(API + "/billing/verify-payment", {
+                        method: "POST",
+                        headers: {
+                            ...authHeaders(),
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature
+                        })
+                    });
+                    const verifyData = await verifyRes.json();
+                    if (!verifyRes.ok) {
+                        showToast(verifyData.detail || "Payment verification failed.", "error");
+                        return;
+                    }
+                    showToast(verifyData.message || "Plan upgraded successfully!", "success");
+                    await loadUsage();
+                } catch (_) {
+                    showToast("Verification error. If charged, contact support.statementflow@gmail.com.", "error");
+                }
+            }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", function (resp) {
+            showToast((resp.error && resp.error.description) || "Payment was not completed.", "error");
+        });
+        rzp.open();
+    } catch (_) {
+        showToast("Could not connect to billing server.", "error");
+    } finally {
+        if (btn) setButtonLoading(btn, false, "", defaultLabel);
+    }
+}
 
 // Detect password reset link in URL
 const urlParams = new URLSearchParams(window.location.search);
