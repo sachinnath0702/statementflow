@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="StatementFlow converts PDF bank statements into clean, categorized CSV and two-sheet Excel (.xlsx) reports with opening, debit, credit, and closing summaries.">
 <link rel="icon" type="image/png" href="logo.png">
+<meta name="theme-color" content="#0f1d38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StatementFlow">
+<meta property="og:title" content="StatementFlow — Convert PDF Bank Statements to CSV, Excel & Tally">
+<meta property="og:description" content="Extract structured transactions, visual spending charts, and clean Excel/Tally reports from multi-page & password-protected bank PDFs in seconds.">
+<meta property="og:url" content="https://statementflow-1.onrender.com/">
+<meta property="og:image" content="https://statementflow-1.onrender.com/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="StatementFlow — PDF Bank Statement Converter">
+<meta name="twitter:description" content="Turn multi-page & password-protected bank PDFs into CSV, Excel (.xlsx), and Tally reports in seconds.">
+<meta name="twitter:image" content="https://statementflow-1.onrender.com/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>StatementFlow | PDF Statement Converter</title>
 
 <script>
@@ -104,7 +118,7 @@ html {
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.55;
@@ -1715,6 +1729,123 @@ footer a:hover {
     font-size: 12px;
 }
 
+
+/* Pro SaaS Visual Polish */
+.hero-grid {
+    position: relative;
+}
+
+.hero-grid::before {
+    content: "";
+    position: absolute;
+    top: -36px;
+    left: -60px;
+    width: 420px;
+    height: 320px;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(56, 189, 248, 0.05) 45%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hero-grid > * {
+    position: relative;
+    z-index: 1;
+}
+
+.security-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    padding: 12px 18px;
+    margin: 0 0 22px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    box-shadow: var(--shadow-card);
+}
+
+.security-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.security-badge svg {
+    color: #10b981;
+    flex-shrink: 0;
+}
+
+/* Password Strength Meter */
+.pw-strength-wrap {
+    margin: -4px 0 12px;
+}
+
+.pw-strength-track {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.pw-strength-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.pw-strength-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--subtle);
+}
+
+/* Scroll Reveal */
+.reveal-section {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.reveal-section.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Back to Top Button */
+.back-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.back-to-top.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
 @media (max-width: 1060px) {
     .pricing-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1817,8 +1948,8 @@ footer a:hover {
 
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-<div class="beta-banner">
-    <strong>Beta Prototype:</strong> StatementFlow is currently in testing. Please upload <strong>synthetic test PDFs only</strong> — do not upload real bank statements.
+<div class="beta-banner" style="background:var(--pill-bg);color:var(--pill-text);border-bottom-color:var(--pill-border);">
+    <strong>100% In-Memory Parsing:</strong> Your bank PDFs are never stored on our servers &middot; Start free with <strong>10 PDFs/month</strong>.
 </div>
 
 <header>
@@ -1919,8 +2050,12 @@ footer a:hover {
 
                         <label class="field-label" for="regPassword">Password (minimum 12 characters)</label>
                         <div class="password-wrap">
-                            <input id="regPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password">
+                            <input id="regPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password" oninput="updatePasswordStrength('regPassword', 'regPwBar', 'regPwLabel')">
                             <button type="button" class="toggle-pw" onclick="togglePassword('regPassword', this)">Show</button>
+                        </div>
+                        <div class="pw-strength-wrap">
+                            <div class="pw-strength-track"><div id="regPwBar" class="pw-strength-bar"></div></div>
+                            <span id="regPwLabel" class="pw-strength-label">Use 12+ characters with letters, numbers &amp; symbols</span>
                         </div>
 
                         <label class="checkbox-row">
@@ -1949,8 +2084,12 @@ footer a:hover {
 
                         <label class="field-label" for="resetNewPassword">New password</label>
                         <div class="password-wrap">
-                            <input id="resetNewPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password">
+                            <input id="resetNewPassword" type="password" placeholder="At least 12 characters" autocomplete="new-password" oninput="updatePasswordStrength('resetNewPassword', 'resetPwBar', 'resetPwLabel')">
                             <button type="button" class="toggle-pw" onclick="togglePassword('resetNewPassword', this)">Show</button>
+                        </div>
+                        <div class="pw-strength-wrap">
+                            <div class="pw-strength-track"><div id="resetPwBar" class="pw-strength-bar"></div></div>
+                            <span id="resetPwLabel" class="pw-strength-label">Use 12+ characters with letters, numbers &amp; symbols</span>
                         </div>
 
                         <label class="field-label" for="resetConfirmPassword">Confirm new password</label>
@@ -1964,6 +2103,14 @@ footer a:hover {
                     </div>
                 </div>
             </section>
+
+            <!-- SECURITY TRUST BAR -->
+            <div class="security-strip" aria-label="Security guarantees">
+                <span class="security-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Zero File Storage</span>
+                <span class="security-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>256-bit HTTPS Encrypted</span>
+                <span class="security-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>In-Memory PDF Parsing</span>
+                <span class="security-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Razorpay Secured Billing</span>
+            </div>
 
             <!-- SUPPORTED BANKS TRUST STRIP -->
             <section class="bank-strip" aria-label="Supported bank statement formats">
@@ -2391,6 +2538,7 @@ footer a:hover {
                             <button type="button" onclick="downloadCSV()">Download CSV</button>
                             <button type="button" onclick="downloadExcel()">Download Excel (.xlsx)</button>
                             <button type="button" class="secondary" onclick="downloadTallyCSV()">Tally / CA CSV</button>
+                            <button type="button" class="secondary" onclick="openFinancialSummaryReport()">Summary PDF</button>
                         </div>
                     </div>
 
@@ -2540,6 +2688,8 @@ footer a:hover {
         </div>
     </div>
 </div>
+
+<button id="backToTopBtn" type="button" class="back-to-top" onclick="window.scrollTo({top:0, behavior:'smooth'})" aria-label="Back to top" title="Back to top">&#8593;</button>
 
 <footer>
     <div class="footer-links">
@@ -4024,7 +4174,9 @@ function openPrintableReceipt(item) {
     body.appendChild(sub);
 
     const tbl = doc.createElement("table");
+    const invNum = item.invoice_number || ("SF-" + new Date().getFullYear() + "-" + String(item.id || 1).padStart(4, "0"));
     const rows = [
+        ["Invoice No.", invNum],
         ["Customer", (currentUserName || "Account Holder") + (currentUserEmail ? " (" + currentUserEmail + ")" : "")],
         ["Plan", (item.plan_name || item.plan_tier) + " Plan (30 days)"],
         ["Amount Paid", "INR " + Number(item.amount_inr || 0).toFixed(2)],
@@ -4129,6 +4281,184 @@ async function loadBillingHistory() {
         // Silent fail; user can click Refresh
     }
 }
+
+// Password Strength Meter
+function updatePasswordStrength(inputId, barId, labelId) {
+    const val = (document.getElementById(inputId)?.value || "");
+    const bar = document.getElementById(barId);
+    const label = document.getElementById(labelId);
+    if (!bar || !label) return;
+
+    if (!val) {
+        bar.style.width = "0%";
+        label.textContent = "Use 12+ characters with letters, numbers & symbols";
+        label.style.color = "var(--subtle)";
+        return;
+    }
+
+    let score = 0;
+    if (val.length >= 12) score += 2;
+    else if (val.length >= 8) score += 1;
+    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score += 1;
+    if (/[0-9]/.test(val)) score += 1;
+    if (/[^A-Za-z0-9]/.test(val)) score += 1;
+
+    if (val.length < 12) {
+        bar.style.width = "30%";
+        bar.style.backgroundColor = "#ef4444";
+        label.textContent = "Too short (" + val.length + "/12 minimum characters)";
+        label.style.color = "#ef4444";
+    } else if (score <= 3) {
+        bar.style.width = "60%";
+        bar.style.backgroundColor = "#f59e0b";
+        label.textContent = "Fair password — add numbers or symbols to strengthen";
+        label.style.color = "#d97706";
+    } else if (score === 4) {
+        bar.style.width = "82%";
+        bar.style.backgroundColor = "#3b82f6";
+        label.textContent = "Good password";
+        label.style.color = "#2563eb";
+    } else {
+        bar.style.width = "100%";
+        bar.style.backgroundColor = "#10b981";
+        label.textContent = "Strong password";
+        label.style.color = "#10b981";
+    }
+}
+
+// 1-Click Printable Financial Summary PDF Report
+function openFinancialSummaryReport() {
+    if (!transactions.length) {
+        showToast("Convert a PDF first to generate a summary report.", "error");
+        return;
+    }
+    const win = window.open("", "_blank", "width=760,height=860");
+    if (!win) {
+        showToast("Please allow popups to open the Summary PDF report.", "error");
+        return;
+    }
+
+    const totalsByCat = {};
+    transactions.forEach(item => {
+        const debit = parseNumericAmount(item.Debit);
+        if (debit > 0) {
+            const cat = item.Category || "Other";
+            totalsByCat[cat] = (totalsByCat[cat] || 0) + debit;
+        }
+    });
+    const catEntries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
+    const totalDebit = parseNumericAmount(statementSummary.total_debit);
+    const totalCredit = parseNumericAmount(statementSummary.total_credit);
+    const netCashflow = totalCredit - totalDebit;
+
+    const doc = win.document;
+    doc.open();
+    doc.write("<!DOCTYPE html><html><head><title>StatementFlow Financial Summary</title><style>body{font-family:Arial,sans-serif;max-width:680px;margin:28px auto;padding:24px;color:#0f172a;}h1{margin:0 0 4px;color:#0f1d38;font-size:24px;}.meta{color:#64748b;font-size:13px;margin:0 0 22px;}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px;}.box{border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;}.box span{display:block;font-size:12px;color:#64748b;margin-bottom:4px;}.box strong{font-size:18px;color:#0f1d38;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13.5px;}th{background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;}@media print{.no-print{display:none;}}</style></head><body></body></html>");
+    doc.close();
+
+    const body = doc.body;
+    const h1 = doc.createElement("h1");
+    h1.textContent = "StatementFlow Financial Summary Report";
+    body.appendChild(h1);
+
+    const meta = doc.createElement("p");
+    meta.className = "meta";
+    meta.textContent = "Prepared for " + (currentUserName || "Account Holder") + " · Generated " + new Date().toLocaleDateString() + " · " + transactions.length + " transactions";
+    body.appendChild(meta);
+
+    const grid = doc.createElement("div");
+    grid.className = "grid";
+    [
+        ["Opening Balance", formatAmount(parseNumericAmount(statementSummary.opening_balance))],
+        ["Closing Balance", formatAmount(parseNumericAmount(statementSummary.closing_balance))],
+        ["Total Credit (Inflow)", formatAmount(totalCredit)],
+        ["Total Debit (Outflow)", formatAmount(totalDebit)],
+        ["Net Cashflow", (netCashflow >= 0 ? "+" : "-") + formatAmount(Math.abs(netCashflow))],
+        ["Total Transactions", String(transactions.length)]
+    ].forEach(([k, v]) => {
+        const b = doc.createElement("div");
+        b.className = "box";
+        const sp = doc.createElement("span");
+        sp.textContent = k;
+        const st = doc.createElement("strong");
+        st.textContent = v;
+        b.appendChild(sp);
+        b.appendChild(st);
+        grid.appendChild(b);
+    });
+    body.appendChild(grid);
+
+    const h2 = doc.createElement("h2");
+    h2.textContent = "Spending Breakdown by Category";
+    h2.style.cssText = "font-size:16px;color:#0f1d38;margin:18px 0 8px;";
+    body.appendChild(h2);
+
+    const tbl = doc.createElement("table");
+    const thead = doc.createElement("thead");
+    const htr = doc.createElement("tr");
+    ["Category", "Total Spend", "Share (%)"].forEach(c => {
+        const th = doc.createElement("th");
+        th.textContent = c;
+        htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    tbl.appendChild(thead);
+
+    const tb = doc.createElement("tbody");
+    catEntries.forEach(([cat, amt]) => {
+        const tr = doc.createElement("tr");
+        const pct = totalDebit > 0 ? ((amt / totalDebit) * 100).toFixed(1) + "%" : "0.0%";
+        [cat, formatAmount(amt), pct].forEach(val => {
+            const td = doc.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    body.appendChild(tbl);
+
+    const btn = doc.createElement("button");
+    btn.className = "no-print";
+    btn.textContent = "Print / Save as PDF";
+    btn.style.cssText = "margin-top:20px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;";
+    btn.onclick = () => win.print();
+    body.appendChild(btn);
+}
+
+// Enter-key submit for Forgot & Reset forms
+document.getElementById("forgotForm")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); requestPasswordReset(); }
+});
+document.getElementById("resetForm")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); submitPasswordReset(); }
+});
+
+// Scroll Reveal & Back-to-Top Button
+(function initPolishEffects() {
+    const sections = document.querySelectorAll(".section-block");
+    if ("IntersectionObserver" in window && sections.length) {
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("revealed");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08 });
+        sections.forEach(s => {
+            s.classList.add("reveal-section");
+            observer.observe(s);
+        });
+    }
+
+    const topBtn = document.getElementById("backToTopBtn");
+    if (topBtn) {
+        window.addEventListener("scroll", () => {
+            topBtn.classList.toggle("visible", window.scrollY > 420);
+        }, { passive: true });
+    }
+})();
 
 // Detect password reset link in URL
 const urlParams = new URLSearchParams(window.location.search);
