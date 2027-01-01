@@ -1549,6 +1549,113 @@ footer a:hover {
     50% { opacity: 1; transform: scale(1.15); }
 }
 
+
+/* Supported Banks Trust Strip */
+.bank-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 34px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+}
+
+.bank-strip-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--subtle);
+    margin-bottom: 12px;
+}
+
+.bank-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.bank-pill {
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+
+/* FAQ Accordion */
+.faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.faq-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+}
+
+.faq-item[open] {
+    border-color: var(--primary);
+}
+
+.faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--heading);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+}
+
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-item summary::after {
+    content: "+";
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--primary);
+    line-height: 1;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.faq-item[open] summary::after {
+    content: "\2212";
+}
+
+.faq-answer {
+    padding: 0 20px 18px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.65;
+}
+
+.faq-answer a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.faq-answer a:hover {
+    text-decoration: underline;
+}
+
 @media (max-width: 1060px) {
     .pricing-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1667,6 +1774,7 @@ footer a:hover {
             <a href="#sample-output">Sample Output</a>
             <a href="#how-it-works">How It Works</a>
             <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQ</a>
             <a href="#contact">Contact</a>
         </nav>
 
@@ -1795,6 +1903,21 @@ footer a:hover {
                         <button id="resetSubmitBtn" type="button" onclick="submitPasswordReset()">Update Password</button>
                         <button type="button" class="secondary" onclick="showLogin()">Back to Login</button>
                     </div>
+                </div>
+            </section>
+
+            <!-- SUPPORTED BANKS TRUST STRIP -->
+            <section class="bank-strip" aria-label="Supported bank statement formats">
+                <div class="bank-strip-label">Compatible with standard PDF statements from leading Indian &amp; global banks</div>
+                <div class="bank-pills">
+                    <span class="bank-pill">SBI</span>
+                    <span class="bank-pill">HDFC Bank</span>
+                    <span class="bank-pill">ICICI Bank</span>
+                    <span class="bank-pill">Axis Bank</span>
+                    <span class="bank-pill">Kotak Mahindra</span>
+                    <span class="bank-pill">PNB</span>
+                    <span class="bank-pill">Bank of Baroda</span>
+                    <span class="bank-pill">Global Multi-Page PDFs</span>
                 </div>
             </section>
 
@@ -2003,6 +2126,53 @@ footer a:hover {
                 <p id="currencyFootnote" class="pricing-footnote">
                     Prices are automatically displayed for your country. You can switch currencies anytime above.
                 </p>
+            </section>
+
+            <!-- FAQ -->
+            <section id="faq" class="section-block">
+                <div class="section-head">
+                    <div>
+                        <h2>Frequently Asked Questions</h2>
+                        <p>Quick answers about security, password-protected PDFs, exports, and billing.</p>
+                    </div>
+                </div>
+
+                <div class="faq-list">
+                    <details class="faq-item" open>
+                        <summary>Are my bank statements stored on your servers?</summary>
+                        <div class="faq-answer">
+                            No. Uploaded PDFs are processed strictly in memory to extract your transactions and are never saved to disk or our database. We only store your account profile, monthly conversion count, and payment receipts.
+                        </div>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>Does StatementFlow work with password-protected bank PDFs?</summary>
+                        <div class="faq-answer">
+                            Yes. Most Indian bank statements (such as SBI, HDFC, ICICI, Axis, and Kotak) are password-protected. Simply enter the PDF password in the optional unlock field before clicking Convert — it is used in memory only and never logged or saved.
+                        </div>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>Can I combine multiple months of statements into one Excel file?</summary>
+                        <div class="faq-answer">
+                            Yes. In your dashboard, select or drag-and-drop multiple PDF files at once. StatementFlow merges all extracted transactions, updates your combined spending charts, and exports a single clean CSV or two-sheet Excel (.xlsx) workbook.
+                        </div>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>What columns and formats do I get in the exported file?</summary>
+                        <div class="faq-answer">
+                            Every export includes <strong>Date, Description, Debit, Credit, Balance, and Category</strong> (with automatic Indian merchant categorization and spreadsheet formula-injection protection), plus a separate Summary sheet in Excel (.xlsx).
+                        </div>
+                    </details>
+
+                    <details class="faq-item">
+                        <summary>How do paid upgrades, cancellations, and refunds work?</summary>
+                        <div class="faq-answer">
+                            Starter, Pro, and Business plans activate immediately for 30 days upon payment via Razorpay (UPI, Cards, and NetBanking). For duplicate charges or technical billing issues, we offer a 7-day refund window — see our <a href="refund.html">Refund &amp; Cancellation Policy</a> for full details.
+                        </div>
+                    </details>
+                </div>
             </section>
 
             <!-- CONTACT & SUPPORT -->
