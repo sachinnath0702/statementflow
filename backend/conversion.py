@@ -6,6 +6,20 @@ import pandas as pd
 import pdfplumber
 from pdfminer.pdfdocument import PDFEncryptionError, PDFPasswordIncorrect
 from pdfminer.pdfparser import PDFSyntaxError
+from pdfplumber.utils.exceptions import PdfminerException
+
+
+def _raise_pdf_error(exc: Exception, pdf_password: str | None = None):
+    inner = exc.args[0] if isinstance(exc, PdfminerException) and exc.args else exc
+    if isinstance(inner, (PDFPasswordIncorrect, PDFEncryptionError)):
+        if pdf_password:
+            raise ValueError(
+                "Incorrect PDF password. Please check the password and try again."
+            ) from exc
+        raise ValueError(
+            "This PDF is password-protected. Please enter the PDF password and try again."
+        ) from exc
+    raise ValueError("Invalid or corrupted PDF document.") from exc
 
 
 HEADER_KEYWORDS = {
@@ -71,47 +85,39 @@ SKIP_DESCRIPTION_HEADERS = {
 }
 
 
-def extract_pdf_text(pdf_bytes: bytes) -> str:
+def extract_pdf_text(pdf_bytes: bytes, pdf_password: str | None = None) -> str:
     extracted_text = []
 
     try:
-        with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+        with pdfplumber.open(BytesIO(pdf_bytes), password=pdf_password or None) as pdf:
             for page in pdf.pages:
                 page_text = page.extract_text()
                 if page_text:
                     extracted_text.append(page_text)
-    except (PDFPasswordIncorrect, PDFEncryptionError):
-        raise ValueError(
-            "Password-protected PDFs are not supported. Please unlock the PDF first."
-        )
-    except PDFSyntaxError:
-        raise ValueError("Invalid or corrupted PDF document.")
+    except (PdfminerException, PDFPasswordIncorrect, PDFEncryptionError, PDFSyntaxError) as exc:
+        _raise_pdf_error(exc, pdf_password)
 
     return "\n".join(extracted_text)
 
 
-def extract_pdf_tables(pdf_bytes: bytes):
+def extract_pdf_tables(pdf_bytes: bytes, pdf_password: str | None = None):
     all_tables = []
 
     try:
-        with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+        with pdfplumber.open(BytesIO(pdf_bytes), password=pdf_password or None) as pdf:
             for page in pdf.pages:
                 tables = page.extract_tables()
                 if tables:
                     for table in tables:
                         if table:
                             all_tables.append(table)
-    except (PDFPasswordIncorrect, PDFEncryptionError):
-        raise ValueError(
-            "Password-protected PDFs are not supported. Please unlock the PDF first."
-        )
-    except PDFSyntaxError:
-        raise ValueError("Invalid or corrupted PDF document.")
+    except (PdfminerException, PDFPasswordIncorrect, PDFEncryptionError, PDFSyntaxError) as exc:
+        _raise_pdf_error(exc, pdf_password)
 
     return all_tables
 
 
-def get_table_candidates(pdf_file):
+def get_table_candidates(pdf_file, pdf_password: str | None = None):
     candidates = []
 
     MAX_PAGES = 50
@@ -122,7 +128,7 @@ def get_table_candidates(pdf_file):
     total_rows = 0
 
     try:
-        with pdfplumber.open(pdf_file) as pdf:
+        with pdfplumber.open(pdf_file, password=pdf_password or None) as pdf:
             if len(pdf.pages) > MAX_PAGES:
                 raise ValueError(
                     "PDF exceeds maximum allowed pages (50)."
@@ -179,12 +185,8 @@ def get_table_candidates(pdf_file):
                             "rows": cleaned_rows
                         })
 
-    except (PDFPasswordIncorrect, PDFEncryptionError):
-        raise ValueError(
-            "Password-protected PDFs are not supported. Please unlock the PDF first."
-        )
-    except PDFSyntaxError:
-        raise ValueError("Invalid or corrupted PDF document.")
+    except (PdfminerException, PDFPasswordIncorrect, PDFEncryptionError, PDFSyntaxError) as exc:
+        _raise_pdf_error(exc, pdf_password)
 
     return candidates
 
@@ -322,9 +324,10 @@ def extract_statement(
     pdf_file,
     manual_mapping=None,
     selected_candidate=0,
-    header_row=0
+    header_row=0,
+    pdf_password: str | None = None
 ):
-    candidates = get_table_candidates(pdf_file)
+    candidates = get_table_candidates(pdf_file, pdf_password=pdf_password)
 
     if not candidates:
         raise ValueError(

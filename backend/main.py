@@ -8,6 +8,7 @@ from fastapi import (
     Depends,
     FastAPI,
     File,
+    Form,
     HTTPException,
     Request,
     UploadFile,
@@ -518,6 +519,7 @@ def get_user_usage(
 async def upload_pdf(
     request: Request,
     file: UploadFile = File(...),
+    pdf_password: str | None = Form(default=None),
     user_id: int = Depends(get_authenticated_user_id)
 ):
     try:
@@ -566,10 +568,18 @@ async def upload_pdf(
                 detail="Invalid PDF file."
             )
 
+        clean_password = pdf_password if pdf_password else None
+        if clean_password and len(clean_password) > 128:
+            raise HTTPException(
+                status_code=400,
+                detail="PDF password is too long."
+            )
+
         # Offload CPU-bound pdfplumber parsing to threadpool so event loop stays responsive
         df, summary = await run_in_threadpool(
             extract_statement,
-            BytesIO(pdf_bytes)
+            BytesIO(pdf_bytes),
+            pdf_password=clean_password
         )
 
         if "Date" not in df.columns:
