@@ -1512,6 +1512,43 @@ footer a:hover {
     }
 }
 
+
+/* Silent Server Wake-Up Indicator */
+.server-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--subtle);
+    margin-bottom: 10px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f59e0b;
+    display: inline-block;
+    animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+.status-dot.ready {
+    background: #10b981;
+    animation: none;
+}
+
+.status-dot.offline {
+    background: #ef4444;
+    animation: none;
+}
+
+@keyframes pulseDot {
+    0%, 100% { opacity: 0.45; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.15); }
+}
+
 @media (max-width: 1060px) {
     .pricing-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1673,6 +1710,10 @@ footer a:hover {
 
                 <!-- AUTH CARD (Preserves original IDs & handlers) -->
                 <div id="authSection" class="card auth-card">
+                    <div class="server-status-row" title="Live backend server status">
+                        <span id="serverStatusDot" class="status-dot"></span>
+                        <span id="serverStatusText">Waking up server...</span>
+                    </div>
                     <div class="auth-tabs" role="tablist">
                         <button id="tabLogin" type="button" class="auth-tab active" onclick="showLogin()">Login</button>
                         <button id="tabRegister" type="button" class="auth-tab" onclick="showRegister()">Create Account</button>
@@ -3528,6 +3569,51 @@ async function startUpgradeCheckout(plan) {
         if (btn) setButtonLoading(btn, false, "", defaultLabel);
     }
 }
+
+// Silent Background Server Wake-Up (Render Free Tier Warm-Up)
+let backendAwake = false;
+
+async function warmUpBackend(attempt = 1) {
+    const dot = document.getElementById("serverStatusDot");
+    const txt = document.getElementById("serverStatusText");
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 55000);
+
+    try {
+        const res = await fetch(API + "/health", {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (res.ok) {
+            backendAwake = true;
+            if (dot) {
+                dot.classList.remove("offline");
+                dot.classList.add("ready");
+            }
+            if (txt) txt.textContent = "Server Ready";
+            return;
+        }
+        throw new Error("Non-OK health response");
+    } catch (_) {
+        clearTimeout(timer);
+        if (attempt < 2) {
+            if (txt) txt.textContent = "Starting server (few seconds)...";
+            setTimeout(() => warmUpBackend(attempt + 1), 2500);
+        } else {
+            if (dot) {
+                dot.classList.remove("ready");
+                dot.classList.add("offline");
+            }
+            if (txt) txt.textContent = "Server waking slowly — retry shortly";
+        }
+    }
+}
+
+warmUpBackend();
 
 // Detect password reset link in URL
 const urlParams = new URLSearchParams(window.location.search);
