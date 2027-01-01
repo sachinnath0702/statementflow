@@ -1153,6 +1153,149 @@ footer a:hover {
     }
 }
 
+
+/* Pricing & Contact Sections */
+.pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.pricing-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-card);
+    position: relative;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pricing-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.pricing-card.featured {
+    border: 2px solid var(--primary);
+}
+
+.pricing-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--pill-border);
+    margin-bottom: 12px;
+    width: fit-content;
+}
+
+.pricing-card h3 {
+    font-size: 20px;
+    color: var(--heading);
+    margin-bottom: 6px;
+}
+
+.pricing-desc {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+}
+
+.pricing-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.pricing-amount .amount {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--heading);
+    line-height: 1;
+}
+
+.pricing-amount .cycle {
+    font-size: 14px;
+    color: var(--subtle);
+    font-weight: 500;
+}
+
+.pricing-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 22px;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.pricing-features li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.pricing-check {
+    color: #10b981;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.contact-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+}
+
+.contact-item h3 {
+    font-size: 15px;
+    color: var(--heading);
+    margin-bottom: 6px;
+}
+
+.contact-item p {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+    word-break: break-word;
+}
+
+.contact-item a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.contact-item a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 820px) {
+    .pricing-grid,
+    .contact-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 640px) {
     .beta-banner {
         font-size: 12px;
@@ -1248,7 +1391,8 @@ footer a:hover {
         <nav id="publicNav" class="nav-links" aria-label="Primary">
             <a href="#sample-output">Sample Output</a>
             <a href="#how-it-works">How It Works</a>
-            <a href="#free-plan">Free Plan</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#contact">Contact</a>
         </nav>
 
         <div class="nav-actions">
@@ -1458,16 +1602,79 @@ footer a:hover {
                 </div>
             </section>
 
-            <!-- FREE PLAN -->
-            <section id="free-plan" class="section-block">
-                <div class="plan-card">
+            <!-- PRICING -->
+            <section id="pricing" class="section-block">
+                <div class="section-head">
                     <div>
-                        <h3>Free Prototype Plan</h3>
-                        <p>Create an account to test StatementFlow with up to <strong>10 PDF conversions per month</strong>, including CSV export, two-sheet Excel (.xlsx) export, and instant usage tracking.</p>
+                        <h2>Simple, Transparent Pricing</h2>
+                        <p>Start free with 10 PDF conversions every month. Upgrade only when you need higher volume.</p>
                     </div>
-                    <div class="plan-price">
-                        <div class="price">$0</div>
-                        <div class="period">10 PDFs / month</div>
+                </div>
+
+                <div class="pricing-grid">
+                    <div class="pricing-card">
+                        <div>
+                            <span class="pricing-badge">Active Now</span>
+                            <h3>Free Plan</h3>
+                            <p class="pricing-desc">Ideal for individuals and quick monthly bank statement checks.</p>
+                            <div class="pricing-amount">
+                                <span class="amount">&#8377;0</span>
+                                <span class="cycle">/ month</span>
+                            </div>
+                            <ul class="pricing-features">
+                                <li><span class="pricing-check">&#10003;</span>Up to 10 PDF conversions / month</li>
+                                <li><span class="pricing-check">&#10003;</span>UTF-8 CSV &amp; two-sheet Excel (.xlsx) export</li>
+                                <li><span class="pricing-check">&#10003;</span>Password-protected PDF unlock (in-memory)</li>
+                                <li><span class="pricing-check">&#10003;</span>Automatic transaction categorization</li>
+                                <li><span class="pricing-check">&#10003;</span>Instant usage &amp; balance summaries</li>
+                            </ul>
+                        </div>
+                        <button type="button" onclick="focusAuth('register')">Get Started Free</button>
+                    </div>
+
+                    <div class="pricing-card featured">
+                        <div>
+                            <span class="pricing-badge">Pro &middot; Launching Soon</span>
+                            <h3>Pro Plan</h3>
+                            <p class="pricing-desc">Built for freelancers, accountants, and high-volume statement workflows.</p>
+                            <div class="pricing-amount">
+                                <span class="amount">&#8377;299</span>
+                                <span class="cycle">/ month</span>
+                            </div>
+                            <ul class="pricing-features">
+                                <li><span class="pricing-check">&#10003;</span>Up to 100 PDF conversions / month</li>
+                                <li><span class="pricing-check">&#10003;</span>Everything in Free Plan</li>
+                                <li><span class="pricing-check">&#10003;</span>Multi-PDF batch merge into one workbook</li>
+                                <li><span class="pricing-check">&#10003;</span>Visual category &amp; cashflow charts</li>
+                                <li><span class="pricing-check">&#10003;</span>Priority email support (UPI / Card billing)</li>
+                            </ul>
+                        </div>
+                        <a href="mailto:support.statementflow@gmail.com?subject=StatementFlow%20Pro%20Early%20Access" class="btn btn-outline-dark" style="width:100%;">Request Pro Early Access</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTACT & SUPPORT -->
+            <section id="contact" class="section-block">
+                <div class="section-head">
+                    <div>
+                        <h2>Contact &amp; Support</h2>
+                        <p>Questions about conversions, billing, or account support? Reach out anytime.</p>
+                    </div>
+                </div>
+
+                <div class="contact-grid">
+                    <div class="contact-item">
+                        <h3>Support Email</h3>
+                        <p><a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a></p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>Operating Location</h3>
+                        <p>New Delhi, India (Online Digital SaaS)</p>
+                    </div>
+                    <div class="contact-item">
+                        <h3>Support Hours</h3>
+                        <p>Mon &ndash; Sat, 10:00 AM &ndash; 6:00 PM IST<br>Typical reply within 24&ndash;48 hours</p>
                     </div>
                 </div>
             </section>
@@ -1625,11 +1832,13 @@ footer a:hover {
 
 <footer>
     <div class="footer-links">
+        <a href="#pricing">Pricing</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="refund.html">Refund &amp; Cancellation Policy</a>
         <a href="mailto:support.statementflow@gmail.com">Contact Support</a>
     </div>
-    <p>&copy; 2027 StatementFlow. All rights reserved.</p>
+    <p>&copy; 2027 StatementFlow &middot; New Delhi, India &middot; All rights reserved.</p>
 </footer>
 
 <!-- Excel library -->

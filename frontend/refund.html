@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Refund, Cancellation, and Digital Delivery Policy for StatementFlow.">
+    <link rel="icon" type="image/png" href="logo.png">
+    <title>Refund &amp; Cancellation Policy - StatementFlow</title>
+    <script>
+    (function () {
+        const saved = localStorage.getItem("sf_theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+        }
+    })();
+    </script>
+    <style>
+        :root {
+            --header-bg: #0f1d38;
+            --bg: #f4f7fb;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --heading: #0f1d38;
+            --text: #1e293b;
+            --subtle: #64748b;
+            --primary: #2563eb;
+            --shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+        [data-theme="dark"] {
+            --header-bg: #091020;
+            --bg: #0b1120;
+            --surface: #111827;
+            --border: #1f2937;
+            --heading: #f8fafc;
+            --text: #cbd5e1;
+            --subtle: #94a3b8;
+            --primary: #60a5fa;
+            --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            line-height: 1.7;
+            color: var(--text);
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        header {
+            background: var(--header-bg);
+            color: #ffffff;
+            padding: 14px 24px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+        }
+        .header-inner {
+            max-width: 840px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo {
+            font-size: 19px;
+            font-weight: 800;
+            color: #ffffff;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            white-space: nowrap;
+        }
+        .logo-img {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .logo-accent {
+            color: #38bdf8;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .back-link {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            color: #ffffff;
+        }
+        .theme-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .theme-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .hidden { display: none !important; }
+        .page-wrap {
+            flex: 1;
+            padding: 32px 20px 48px;
+        }
+        main {
+            max-width: 840px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 34px 36px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        h1 {
+            color: var(--heading);
+            font-size: 30px;
+            margin-bottom: 6px;
+        }
+        .meta {
+            color: var(--subtle);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        h2 {
+            color: var(--heading);
+            font-size: 19px;
+            margin: 26px 0 10px;
+        }
+        p {
+            margin-bottom: 12px;
+        }
+        ul {
+            margin: 8px 0 14px 22px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        footer {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            text-align: center;
+            padding: 20px 16px;
+            color: var(--subtle);
+            font-size: 13.5px;
+        }
+        @media (max-width: 600px) {
+            main {
+                padding: 22px 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo"><img src="logo.png" alt="StatementFlow" class="logo-img"><span>Statement<span class="logo-accent">Flow</span></span></a>
+        <div class="header-right">
+            <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">
+                <svg id="themeIconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+            <a href="index.html" class="back-link">&larr; Back to App</a>
+        </div>
+    </div>
+</header>
+
+<div class="page-wrap">
+    <main>
+        <h1>Refund &amp; Cancellation Policy</h1>
+        <p class="meta"><strong>StatementFlow</strong> &middot; Last updated: January 1, 2027</p>
+
+        <h2>1. Digital Service Delivery</h2>
+        <p>
+            StatementFlow is a 100% online digital software service (SaaS). No physical goods are shipped.
+            Account features, monthly PDF conversion quotas, and paid plan upgrades (when active) are delivered
+            digitally and activated immediately upon successful payment confirmation.
+        </p>
+
+        <h2>2. Subscription Cancellation</h2>
+        <ul>
+            <li>You may cancel an active paid subscription at any time before the next billing renewal date.</li>
+            <li>After cancellation, you will not be billed again, and your paid access continues until the end of your current billing period.</li>
+            <li>We do not provide prorated refunds for partial unused days within an active billing cycle.</li>
+        </ul>
+
+        <h2>3. Refund Eligibility</h2>
+        <p>Refund requests are considered within <strong>7 days</strong> of the transaction date in the following cases:</p>
+        <ul>
+            <li>Duplicate or accidental multiple charges for the same billing period.</li>
+            <li>Payment was deducted from your bank/UPI/card, but your plan quota was not activated due to a technical error.</li>
+            <li>A verified platform outage or technical defect prevented you from using the service during your billing cycle.</li>
+        </ul>
+
+        <h2>4. Refund Processing Timeline</h2>
+        <p>
+            Once a refund request is verified and approved, we initiate the refund within <strong>2 business days</strong>.
+            Depending on your bank, UPI provider, or card issuer, the refunded amount is typically credited back to your
+            original payment method within <strong>5&ndash;7 business days</strong>.
+        </p>
+
+        <h2>5. How to Request a Cancellation or Refund</h2>
+        <p>
+            To request a cancellation or refund, email us at
+            <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a>
+            from your registered StatementFlow email address with:
+        </p>
+        <ul>
+            <li>Your registered account email.</li>
+            <li>The payment date and Payment ID / transaction reference.</li>
+            <li>A brief description of the issue.</li>
+        </ul>
+        <p>Our support team (New Delhi, India) responds within <strong>24&ndash;48 business hours</strong> (Mon&ndash;Sat, 10:00 AM &ndash; 6:00 PM IST).</p>
+    </main>
+</div>
+
+<footer>
+    &copy; 2027 StatementFlow &middot;
+    <a href="index.html">Home</a> &middot;
+    <a href="privacy.html">Privacy Policy</a> &middot;
+    <a href="terms.html">Terms &amp; Conditions</a> &middot;
+    <a href="refund.html">Refund &amp; Cancellation</a> &middot;
+    <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a>
+</footer>
+
+<script>
+function syncThemeIcon() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
+    document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
+}
+function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    if (isDark) {
+        document.documentElement.removeAttribute("data-theme");
+        localStorage.setItem("sf_theme", "light");
+    } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+        localStorage.setItem("sf_theme", "dark");
+    }
+    syncThemeIcon();
+}
+syncThemeIcon();
+</script>
+</body>
+</html>
