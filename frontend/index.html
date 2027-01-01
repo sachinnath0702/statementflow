@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatementFlow | PDF Statement Converter</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f4f7fb;
+    color: #172033;
+}
+
+header {
+    background: #14213d;
+    color: white;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.container {
+    max-width: 1050px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+    box-shadow: 0 3px 15px #0000000c;
+}
+
+h2 {
+    margin-bottom: 18px;
+}
+
+input, button {
+    width: 100%;
+    padding: 13px;
+    margin: 9px 0;
+    border-radius: 7px;
+    border: 1px solid #d5dce8;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.secondary {
+    background: #64748b;
+}
+
+.hidden {
+    display: none;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+}
+
+.stat {
+    background: #eff6ff;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 22px;
+    margin-top: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    min-width: 650px;
+}
+
+th, td {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 12px;
+    text-align: left;
+    font-size: 13px;
+}
+
+th {
+    background: #eff6ff;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+#message {
+    margin: 12px 0;
+    color: #2563eb;
+    overflow-wrap: anywhere;
+}
+
+small {
+    color: #64748b;
+}
+
+@media(max-width:600px) {
+    .container {
+        margin: 15px auto;
+        padding: 12px;
+    }
+    .card {
+        padding: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">StatementFlow</div>
+    <button id="logoutBtn" class="secondary hidden"
+        style="width:auto;padding:10px 18px"
+        onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <div id="authSection" class="card">
+        <h2>Welcome to StatementFlow</h2>
+
+        <div id="loginForm">
+            <h3>Login</h3>
+            <input id="loginEmail" type="email"
+                placeholder="Email address">
+            <input id="loginPassword" type="password"
+                placeholder="Password">
+            <button onclick="login()">Login</button>
+            <button class="secondary"
+                onclick="showRegister()">Create Account</button>
+        </div>
+
+        <div id="registerForm" class="hidden">
+            <h3>Create Account</h3>
+            <input id="regName" placeholder="Full name">
+            <input id="regEmail" type="email"
+                placeholder="Email address">
+            <input id="regPassword" type="password"
+                placeholder="Password (minimum 12 characters)">
+            <button onclick="register()">Register</button>
+            <button class="secondary"
+                onclick="showLogin()">Back to Login</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+
+        <div class="card">
+            <h2>Dashboard</h2>
+            <p id="welcome">Welcome!</p>
+            <p id="usage">Loading usage...</p>
+        </div>
+
+        <div class="card">
+            <h2>Upload Bank Statement</h2>
+            <p><small>Upload a synthetic test PDF while testing.</small></p>
+            <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+            <button onclick="uploadPDF()">Convert PDF</button>
+            <p id="message"></p>
+        </div>
+
+        <div id="results" class="hidden">
+
+            <div class="card">
+                <h2>Statement Summary</h2>
+                <div class="stats">
+                    <div class="stat">
+                        Opening Balance
+                        <strong id="opening">-</strong>
+                    </div>
+                    <div class="stat">
+                        Total Debit
+                        <strong id="debit">-</strong>
+                    </div>
+                    <div class="stat">
+                        Total Credit
+                        <strong id="credit">-</strong>
+                    </div>
+                    <div class="stat">
+                        Closing Balance
+                        <strong id="closing">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Extracted Transactions</h2>
+                <button onclick="downloadCSV()">
+                    Download CSV
+                </button>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Debit</th>
+                                <th>Credit</th>
+                                <th>Balance</th>
+                                <th>Category</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionRows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+const API = "https://statementflow-xy36.onrender.com";
+
+let transactions = [];
+
+function showRegister() {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("registerForm").classList.remove("hidden");
+}
+
+function showLogin() {
+    document.getElementById("registerForm").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+}
+
+function message(text) {
+    document.getElementById("message").textContent = text;
+}
+
+async function register() {
+    const data = {
+        name: document.getElementById("regName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        password: document.getElementById("regPassword").value
+    };
+
+    try {
+        const response = await fetch(API + "/register", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.detail || "Registration failed");
+            return;
+        }
+
+        alert("Registration successful! Please login.");
+        showLogin();
+
+    } catch (error) {
+        alert("Could not connect to server.");
+    }
+}
+
+async function login() {
+    const data = {
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+    };
+
+    try {
+        const response = await fetch(API + "/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.detail || "Login failed");
+            return;
+        }
+
+        sessionStorage.setItem("sf_token", result.access_token);
+        openDashboard();
+
+    } catch (error) {
+        alert("Could not connect to server.");
+    }
+}
+
+function authHeaders() {
+    return {
+        "Authorization": "Bearer " + sessionStorage.getItem("sf_token")
+    };
+}
+
+async function openDashboard() {
+    try {
+        const response = await fetch(API + "/dashboard", {
+            headers: authHeaders()
+        });
+
+        if (!response.ok) {
+            logout();
+            return;
+        }
+
+        const data = await response.json();
+
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        document.getElementById("welcome").textContent =
+            "Welcome, " + data.user.name;
+
+        loadUsage();
+
+    } catch (error) {
+        alert("Dashboard connection failed.");
+    }
+}
+
+async function loadUsage() {
+    try {
+        const response = await fetch(API + "/usage", {
+            headers: authHeaders()
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            message(data.detail || "Could not load usage.");
+            return;
+        }
+
+        document.getElementById("usage").textContent =
+            "Monthly usage: " + data.conversion_count +
+            " / " + data.monthly_limit +
+            " | Remaining: " + data.remaining;
+
+    } catch (error) {
+        message("Could not load usage.");
+    }
+}
+
+async function uploadPDF() {
+    const file = document.getElementById("pdfFile").files[0];
+
+    if (!file) {
+        message("Please select a PDF file.");
+        return;
+    }
+
+    if (file.type !== "application/pdf") {
+        message("Please select a valid PDF.");
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        message("Maximum file size is 5 MB.");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    message("Processing PDF...");
+
+    try {
+        const response = await fetch(API + "/upload-pdf", {
+            method: "POST",
+            headers: authHeaders(),
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            message(data.detail || "PDF conversion failed.");
+            return;
+        }
+
+        transactions = data.transactions || [];
+
+        document.getElementById("opening").textContent =
+            data.summary.opening_balance ?? "-";
+
+        document.getElementById("debit").textContent =
+            data.summary.total_debit ?? "-";
+
+        document.getElementById("credit").textContent =
+            data.summary.total_credit ?? "-";
+
+        document.getElementById("closing").textContent =
+            data.summary.closing_balance ?? "-";
+
+        const tbody = document.getElementById("transactionRows");
+        tbody.replaceChildren();
+
+        transactions.forEach(item => {
+            const tr = document.createElement("tr");
+
+            [
+                item.Date,
+                item.Description,
+                item.Debit,
+                item.Credit,
+                item.Balance,
+                item.Category
+            ].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value ?? "-";
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById("results").classList.remove("hidden");
+        message("PDF converted successfully!");
+        loadUsage();
+
+    } catch (error) {
+        message("Server connection failed.");
+    }
+}
+
+function downloadCSV() {
+    if (!transactions.length) {
+        alert("No transactions available.");
+        return;
+    }
+
+    const columns = [
+        "Date", "Description", "Debit",
+        "Credit", "Balance", "Category"
+    ];
+
+    const escapeCSV = value =>
+        '"' + String(value ?? "").replace(/"/g, '""') + '"';
+
+    const rows = [
+        columns.map(escapeCSV).join(","),
+        ...transactions.map(item =>
+            columns.map(col => escapeCSV(item[col])).join(",")
+        )
+    ];
+
+    const blob = new Blob(
+        ["\uFEFF" + rows.join("\n")],
+        {type: "text/csv;charset=utf-8;"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "statementflow_transactions.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+async function logout() {
+    const token = sessionStorage.getItem("sf_token");
+
+    try {
+        if (token) {
+            await fetch(API + "/logout", {
+                method: "POST",
+                headers: authHeaders()
+            });
+        }
+    } catch (error) {
+        console.error("Logout request failed.");
+    }
+
+    sessionStorage.removeItem("sf_token");
+    location.reload();
+}
+
+if (sessionStorage.getItem("sf_token")) {
+    openDashboard();
+}
+</script>
+
+</body>
+</html>
