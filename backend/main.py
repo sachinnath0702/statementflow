@@ -12,6 +12,7 @@ from io import BytesIO
 
 import pandas as pd
 from fastapi import (
+    BackgroundTasks,
     Depends,
     FastAPI,
     File,
@@ -324,7 +325,7 @@ def database_health_check():
     status_code=status.HTTP_201_CREATED
 )
 @limiter.limit("5/minute")
-def register_user(request: Request, user_data: UserRegister):
+def register_user(request: Request, user_data: UserRegister, background_tasks: BackgroundTasks):
     db = get_database_session()
 
     try:
@@ -349,6 +350,7 @@ def register_user(request: Request, user_data: UserRegister):
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
+        background_tasks.add_task(send_welcome_email, new_user.email, new_user.name)
 
         return new_user
 
@@ -556,6 +558,46 @@ def send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
         "reset email not sent."
     )
     return False
+
+def send_welcome_email(to_email: str, user_name: str) -> bool:
+    safe_name = html.escape((user_name or "there").strip())
+    safe_url = html.escape(FRONTEND_URL, quote=True)
+    subject = "Welcome to StatementFlow!"
+    html_body = (
+        f"<p>Hi {safe_name},</p>"
+        "<p>Welcome to <strong>StatementFlow</strong>! Your account is ready with "
+        "<strong>10 free PDF conversions every month</strong>.</p>"
+        "<ul>"
+        "<li>Convert multi-page &amp; password-protected bank PDFs into CSV, Excel (.xlsx), or Tally/CA CSV</li>"
+        "<li>Automatic Indian &amp; global transaction categorization + visual spending charts</li>"
+        "<li>Zero file storage — PDFs are parsed strictly in memory</li>"
+        "</ul>"
+        f'<p><a href="{safe_url}" style="display:inline-block;padding:12px 20px;'
+        'background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;'
+        'font-weight:bold;">Open StatementFlow Dashboard</a></p>'
+        "<p>Need help? Just reply to support.statementflow@gmail.com.</p>"
+    )
+    text_body = (
+        f"Hi {user_name or 'there'},\n\n"
+        "Welcome to StatementFlow! Your account is ready with 10 free PDF conversions every month.\n"
+        f"Open your dashboard: {FRONTEND_URL}\n\n"
+        "Need help? Email support.statementflow@gmail.com."
+    )
+
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_api_key:
+        return _send_via_brevo(
+            brevo_api_key, to_email, user_name, subject, html_body, text_body
+        )
+
+    resend_api_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_api_key:
+        return _send_via_resend(
+            resend_api_key, to_email, subject, html_body, text_body
+        )
+
+    return False
+
 
 
 @app.post("/forgot-password")
@@ -1303,8 +1345,10 @@ def get_billing_history(
         items = []
         for o in orders:
             cfg = PLAN_CONFIG.get(o.plan_tier, {})
+            inv_year = (o.paid_at or o.created_at or datetime.now(timezone.utc)).year
             items.append({
                 "id": o.id,
+                "invoice_number": f"SF-{inv_year}-{o.id:04d}",
                 "plan_tier": o.plan_tier,
                 "plan_name": cfg.get("name", o.plan_tier.title()),
                 "amount_inr": round((o.amount_paise or 0) / 100.0, 2),
