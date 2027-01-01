@@ -87,18 +87,23 @@
 
     <h2>7. Data Retention and Deletion</h2>
     <p>
-        Account and usage records may remain in the database.
-        A complete data retention and account deletion process has
-        not yet been established. Contact us for questions about
-        information associated with an account.
+        Users can request permanent account deletion through the Account Settings section of StatementFlow.
+        Account deletion requires password confirmation. Once the deletion request is successfully processed:
+
+        - The user's account record is deleted from the application database.
+        - Associated monthly usage records are deleted through database cascading.
+        - The deleted account can no longer authenticate using its previous account credentials.
+
+        Important retention limitations:
+        Account deletion from the application database does not necessarily remove information immediately from infrastructure logs, temporary files, provider backups, or other technical records. Such information may remain subject to the retention practices of our hosting and infrastructure providers.
+        We are continuing to review our data retention and deletion practices. For privacy-related questions, contact support.statementflow@gmail.com.
     </p>
 
     <h2>8. Prototype Notice</h2>
     <p>
-        StatementFlow is currently a testing-stage prototype.
-        Do not upload real bank statements, sensitive financial
-        documents, or other personal financial information.
-        Use synthetic test files only.
+        StatementFlow is currently a testing-stage prototype and is not intended for processing real customer financial documents.
+        Do not upload real bank statements, sensitive financial documents, or personal financial information. Use synthetic test files only.
+        The service has not completed a full production security, privacy, or compliance review. Do not rely on StatementFlow for financial decisions or official financial records.
     </p>
 
     <h2>9. Children's Privacy</h2>
