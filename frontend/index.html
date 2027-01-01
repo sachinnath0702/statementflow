@@ -1679,6 +1679,42 @@ footer a:hover {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
+
+/* Billing History Badges */
+.pay-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.pay-badge-paid {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border: 1px solid var(--success-border);
+}
+
+.pay-badge-created {
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--pill-border);
+}
+
+.pay-badge-failed {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid var(--error-border);
+}
+
+.receipt-btn {
+    width: auto;
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
 @media (max-width: 1060px) {
     .pricing-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -2437,6 +2473,34 @@ footer a:hover {
                 <p style="font-size:12.5px;color:var(--subtle);margin-top:12px;">Secure UPI, Cards &amp; NetBanking powered by Razorpay (billed in INR).</p>
             </div>
 
+            <div id="billingHistoryCard" class="card">
+                <div class="dash-header-row" style="margin-bottom:14px;">
+                    <div>
+                        <h2 style="margin-bottom:2px;color:var(--heading);">Billing &amp; Payment History</h2>
+                        <p style="font-size:13px;color:var(--muted);margin:0;">View your recent plan upgrades and download printable receipts.</p>
+                    </div>
+                    <button type="button" class="secondary btn-inline" onclick="loadBillingHistory()">Refresh</button>
+                </div>
+
+                <p id="billingHistoryEmpty" style="font-size:13.5px;color:var(--subtle);margin:4px 0 0;">No payments recorded yet.</p>
+
+                <div id="billingHistoryTableWrap" class="table-wrap hidden">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Plan</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Payment ID</th>
+                                <th>Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billingHistoryRows"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="card danger-card">
                 <h2>Account Settings</h2>
                 <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">
@@ -2989,9 +3053,12 @@ async function openDashboard() {
         document.getElementById("dashboard").classList.remove("hidden");
         document.getElementById("logoutBtn").classList.remove("hidden");
 
+        currentUserName = data.user.name || "";
+        currentUserEmail = data.user.email || "";
         document.getElementById("welcome").textContent = "Welcome, " + data.user.name;
 
         await loadUsage();
+        await loadBillingHistory();
         if (pendingUpgradePlan) {
             const upCard = document.getElementById("upgradeCard");
             if (upCard) upCard.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3862,6 +3929,7 @@ async function startUpgradeCheckout(plan) {
                     }
                     showToast(verifyData.message || "Plan upgraded successfully!", "success");
                     await loadUsage();
+                    await loadBillingHistory();
                 } catch (_) {
                     showToast("Verification error. If charged, contact support.statementflow@gmail.com.", "error");
                 }
@@ -3924,6 +3992,143 @@ async function warmUpBackend(attempt = 1) {
 }
 
 warmUpBackend();
+
+// Billing & Payment History
+let currentUserEmail = "";
+let currentUserName = "";
+
+function openPrintableReceipt(item) {
+    const win = window.open("", "_blank", "width=640,height=720");
+    if (!win) {
+        showToast("Please allow popups to view printable receipt.", "error");
+        return;
+    }
+
+    const paidDate = item.paid_at || item.created_at
+        ? new Date(item.paid_at || item.created_at).toLocaleString()
+        : "-";
+
+    const doc = win.document;
+    doc.open();
+    doc.write("<!DOCTYPE html><html><head><title>StatementFlow Receipt</title><style>body{font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:24px;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;}h1{font-size:22px;margin:0 0 4px;color:#0f1d38;}.muted{color:#64748b;font-size:13px;margin:0 0 20px;}table{width:100%;border-collapse:collapse;margin:18px 0;}td{padding:10px 6px;border-bottom:1px solid #e2e8f0;font-size:14px;}td.k{color:#475569;font-weight:600;width:42%;}.foot{font-size:12px;color:#64748b;margin-top:20px;}@media print{.no-print{display:none;}}</style></head><body></body></html>");
+    doc.close();
+
+    const body = doc.body;
+    const h1 = doc.createElement("h1");
+    h1.textContent = "StatementFlow Payment Receipt";
+    body.appendChild(h1);
+
+    const sub = doc.createElement("p");
+    sub.className = "muted";
+    sub.textContent = "Jodhpur, Rajasthan, India · support.statementflow@gmail.com";
+    body.appendChild(sub);
+
+    const tbl = doc.createElement("table");
+    const rows = [
+        ["Customer", (currentUserName || "Account Holder") + (currentUserEmail ? " (" + currentUserEmail + ")" : "")],
+        ["Plan", (item.plan_name || item.plan_tier) + " Plan (30 days)"],
+        ["Amount Paid", "INR " + Number(item.amount_inr || 0).toFixed(2)],
+        ["Status", String(item.status || "").toUpperCase()],
+        ["Payment ID", item.razorpay_payment_id || "-"],
+        ["Order ID", item.razorpay_order_id || "-"],
+        ["Date", paidDate]
+    ];
+    rows.forEach(([k, v]) => {
+        const tr = doc.createElement("tr");
+        const tdK = doc.createElement("td");
+        tdK.className = "k";
+        tdK.textContent = k;
+        const tdV = doc.createElement("td");
+        tdV.textContent = v;
+        tr.appendChild(tdK);
+        tr.appendChild(tdV);
+        tbl.appendChild(tr);
+    });
+    body.appendChild(tbl);
+
+    const btn = doc.createElement("button");
+    btn.className = "no-print";
+    btn.textContent = "Print / Save as PDF";
+    btn.style.cssText = "padding:10px 16px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;";
+    btn.onclick = () => win.print();
+    body.appendChild(btn);
+
+    const foot = doc.createElement("p");
+    foot.className = "foot";
+    foot.textContent = "This is an electronically generated receipt for your StatementFlow digital subscription.";
+    body.appendChild(foot);
+}
+
+async function loadBillingHistory() {
+    const emptyEl = document.getElementById("billingHistoryEmpty");
+    const wrapEl = document.getElementById("billingHistoryTableWrap");
+    const tbody = document.getElementById("billingHistoryRows");
+    if (!emptyEl || !wrapEl || !tbody) return;
+
+    try {
+        const res = await fetch(API + "/billing/history", {
+            headers: authHeaders()
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const payments = data.payments || [];
+
+        if (!payments.length) {
+            emptyEl.classList.remove("hidden");
+            wrapEl.classList.add("hidden");
+            return;
+        }
+
+        emptyEl.classList.add("hidden");
+        wrapEl.classList.remove("hidden");
+        tbody.replaceChildren();
+
+        payments.forEach(item => {
+            const tr = document.createElement("tr");
+
+            const dt = item.paid_at || item.created_at
+                ? new Date(item.paid_at || item.created_at).toLocaleDateString()
+                : "-";
+
+            [dt, (item.plan_name || item.plan_tier) + " Plan", "\u20B9" + Number(item.amount_inr || 0).toFixed(2)].forEach(val => {
+                const td = document.createElement("td");
+                td.textContent = val;
+                tr.appendChild(td);
+            });
+
+            const statusTd = document.createElement("td");
+            const badge = document.createElement("span");
+            const st = String(item.status || "created").toLowerCase();
+            badge.className = "pay-badge " + (st === "paid" ? "pay-badge-paid" : st === "failed" ? "pay-badge-failed" : "pay-badge-created");
+            badge.textContent = st === "created" ? "Pending" : st;
+            statusTd.appendChild(badge);
+            tr.appendChild(statusTd);
+
+            const pidTd = document.createElement("td");
+            pidTd.style.fontFamily = "monospace";
+            pidTd.style.fontSize = "12px";
+            pidTd.textContent = item.razorpay_payment_id || item.razorpay_order_id || "-";
+            tr.appendChild(pidTd);
+
+            const actTd = document.createElement("td");
+            if (st === "paid") {
+                const rBtn = document.createElement("button");
+                rBtn.type = "button";
+                rBtn.className = "secondary receipt-btn";
+                rBtn.textContent = "Receipt";
+                rBtn.onclick = () => openPrintableReceipt(item);
+                actTd.appendChild(rBtn);
+            } else {
+                actTd.textContent = "-";
+            }
+            tr.appendChild(actTd);
+
+            tbody.appendChild(tr);
+        });
+    } catch (_) {
+        // Silent fail; user can click Refresh
+    }
+}
 
 // Detect password reset link in URL
 const urlParams = new URLSearchParams(window.location.search);
