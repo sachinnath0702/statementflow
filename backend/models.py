@@ -37,6 +37,8 @@ class User(Base):
 
     plan_expires_at = Column(DateTime(timezone=True), nullable=True)
 
+    expiry_reminder_sent_for = Column(DateTime(timezone=True), nullable=True)
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
@@ -125,6 +127,12 @@ class PaymentOrder(Base):
     amount_paise = Column(Integer, nullable=False)
 
     currency = Column(String(10), default="INR", nullable=False)
+
+    billing_cycle = Column(String(16), default="monthly", nullable=False)
+
+    duration_days = Column(Integer, default=30, nullable=False)
+
+    coupon_code = Column(String(32), nullable=True)
 
     razorpay_order_id = Column(
         String(128),

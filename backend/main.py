@@ -32,11 +32,11 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
-from backend.conversion import extract_statement
+from backend.conversion import extract_statement, get_table_candidates
 from backend.database import (
     get_database_engine,
     get_database_session
@@ -47,6 +47,7 @@ from backend.schemas import (
     CreateOrderRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    ValidateCouponRequest,
     VerifyPaymentRequest,
     TokenResponse,
     UserLogin,
@@ -99,6 +100,69 @@ PLAN_CONFIG = {
 }
 
 
+
+ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.getenv(
+        "ADMIN_EMAIL",
+        "support.statementflow@gmail.com"
+    ).split(",")
+    if e.strip()
+}
+
+COUPON_CODES = {
+    "LAUNCH20": 20,
+    "FIRST50": 50,
+    "STUDENT25": 25,
+}
+
+
+def is_admin_email(email: str | None) -> bool:
+    return bool(email and email.strip().lower() in ADMIN_EMAILS)
+
+
+def calculate_order_pricing(
+    plan: str,
+    billing_cycle: str = "monthly",
+    coupon_code: str | None = None
+) -> dict:
+    plan_cfg = PLAN_CONFIG.get(plan)
+    if not plan_cfg or plan_cfg["amount_paise"] <= 0:
+        raise ValueError("Invalid subscription plan.")
+
+    base_monthly = plan_cfg["amount_paise"]
+    if billing_cycle == "yearly":
+        # 20% off annual billing
+        base_paise = int(round(base_monthly * 12 * 0.80))
+        duration_days = 365
+    else:
+        base_paise = base_monthly
+        duration_days = getattr(order, "duration_days", None) or plan_cfg["duration_days"] or 30
+
+    applied_coupon = None
+    discount_pct = 0
+    if coupon_code:
+        clean_code = coupon_code.strip().upper()
+        if clean_code in COUPON_CODES:
+            applied_coupon = clean_code
+            discount_pct = COUPON_CODES[clean_code]
+        else:
+            raise ValueError("Invalid or expired coupon code.")
+
+    discount_paise = int(round(base_paise * (discount_pct / 100.0)))
+    final_paise = max(100, base_paise - discount_paise)
+
+    return {
+        "base_paise": base_paise,
+        "discount_paise": discount_paise,
+        "final_paise": final_paise,
+        "discount_pct": discount_pct,
+        "applied_coupon": applied_coupon,
+        "duration_days": duration_days,
+        "billing_cycle": billing_cycle,
+    }
+
+
 def get_effective_plan(user: User) -> tuple[str, dict]:
     tier = (getattr(user, "plan_tier", None) or "free").lower()
     if tier not in PLAN_CONFIG:
@@ -127,7 +191,24 @@ def ensure_billing_schema() -> None:
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
                 "plan_expires_at TIMESTAMPTZ"
             ))
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "expiry_reminder_sent_for TIMESTAMPTZ"
+            ))
         PaymentOrder.__table__.create(bind=engine, checkfirst=True)
+        with engine.begin() as conn:
+            conn.execute(text(
+                "ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS "
+                "billing_cycle VARCHAR(16) NOT NULL DEFAULT 'monthly'"
+            ))
+            conn.execute(text(
+                "ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS "
+                "duration_days INTEGER NOT NULL DEFAULT 30"
+            ))
+            conn.execute(text(
+                "ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS "
+                "coupon_code VARCHAR(32)"
+            ))
     except Exception:
         logger.exception("Auto billing schema check failed")
 
@@ -598,6 +679,87 @@ def send_welcome_email(to_email: str, user_name: str) -> bool:
 
     return False
 
+def send_expiry_reminder_email(
+    to_email: str,
+    user_name: str,
+    plan_name: str,
+    expires_at: datetime
+) -> bool:
+    safe_name = html.escape((user_name or "there").strip())
+    safe_plan = html.escape(plan_name)
+    safe_url = html.escape(FRONTEND_URL, quote=True)
+    exp_str = expires_at.strftime("%B %d, %Y")
+    subject = f"Your StatementFlow {plan_name} Plan expires on {exp_str}"
+    html_body = (
+        f"<p>Hi {safe_name},</p>"
+        f"<p>Friendly reminder: your StatementFlow <strong>{safe_plan} Plan</strong> "
+        f"will expire on <strong>{exp_str}</strong>.</p>"
+        "<p>Renew anytime from your dashboard to keep your higher monthly PDF quota, "
+        "larger file limits, and priority extraction active without interruption.</p>"
+        f'<p><a href="{safe_url}" style="display:inline-block;padding:12px 20px;'
+        'background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;'
+        'font-weight:bold;">Renew Plan in Dashboard</a></p>'
+        "<p>Questions? Reply to support.statementflow@gmail.com.</p>"
+    )
+    text_body = (
+        f"Hi {user_name or 'there'},\n\n"
+        f"Your StatementFlow {plan_name} Plan expires on {exp_str}.\n"
+        f"Renew anytime from your dashboard: {FRONTEND_URL}\n"
+    )
+
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_api_key:
+        return _send_via_brevo(
+            brevo_api_key, to_email, user_name, subject, html_body, text_body
+        )
+
+    resend_api_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_api_key:
+        return _send_via_resend(
+            resend_api_key, to_email, subject, html_body, text_body
+        )
+
+    return False
+
+
+def run_expiry_reminders_sweep() -> int:
+    """Send 3-day expiry reminders to eligible paid users (idempotent)."""
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc + timedelta(days=3)
+    sent_count = 0
+
+    db = get_database_session()
+    try:
+        candidates = (
+            db.query(User)
+            .filter(
+                User.is_active == True,
+                User.plan_tier != "free",
+                User.plan_expires_at.isnot(None),
+                User.plan_expires_at > now_utc,
+                User.plan_expires_at <= cutoff,
+            )
+            .all()
+        )
+        for u in candidates:
+            if u.expiry_reminder_sent_for and u.expiry_reminder_sent_for == u.plan_expires_at:
+                continue
+            plan_cfg = PLAN_CONFIG.get(u.plan_tier, PLAN_CONFIG["starter"])
+            ok = send_expiry_reminder_email(
+                u.email, u.name, plan_cfg["name"], u.plan_expires_at
+            )
+            if ok:
+                u.expiry_reminder_sent_for = u.plan_expires_at
+                db.commit()
+                sent_count += 1
+    except Exception:
+        logger.exception("Expiry reminder sweep failed")
+    finally:
+        db.close()
+
+    return sent_count
+
+
 
 
 @app.post("/forgot-password")
@@ -892,6 +1054,7 @@ def get_current_user(
 
 @app.get("/dashboard")
 def user_dashboard(
+    background_tasks: BackgroundTasks,
     user_id: int = Depends(get_authenticated_user_id)
 ):
     db = get_database_session()
@@ -914,6 +1077,17 @@ def user_dashboard(
             )
 
         plan_tier, plan_cfg = get_effective_plan(user)
+        if plan_tier != "free" and user.plan_expires_at:
+            now_utc = datetime.now(timezone.utc)
+            exp_utc = (
+                user.plan_expires_at
+                if user.plan_expires_at.tzinfo
+                else user.plan_expires_at.replace(tzinfo=timezone.utc)
+            )
+            if now_utc < exp_utc <= now_utc + timedelta(days=3):
+                if user.expiry_reminder_sent_for != user.plan_expires_at:
+                    background_tasks.add_task(run_expiry_reminders_sweep)
+
         return {
             "message": "Welcome to StatementFlow Dashboard",
             "user": {
@@ -922,6 +1096,7 @@ def user_dashboard(
                 "email": user.email,
                 "plan_tier": plan_tier
             },
+            "is_admin": is_admin_email(user.email),
             "account_status": "active",
             "subscription": plan_tier,
             "plan_name": plan_cfg["name"],
@@ -993,6 +1168,7 @@ async def upload_pdf(
     request: Request,
     file: UploadFile = File(...),
     pdf_password: str | None = Form(default=None),
+    manual_mapping: str | None = Form(default=None),
     user_id: int = Depends(get_authenticated_user_id)
 ):
     try:
@@ -1054,10 +1230,27 @@ async def upload_pdf(
                 detail="PDF password is too long."
             )
 
+        parsed_mapping = None
+        if manual_mapping:
+            try:
+                raw_map = json.loads(manual_mapping)
+                if isinstance(raw_map, dict):
+                    parsed_mapping = {
+                        str(k): int(v)
+                        for k, v in raw_map.items()
+                        if v is not None and str(v) != ""
+                    }
+            except Exception:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid custom column mapping."
+                )
+
         # Offload CPU-bound pdfplumber parsing to threadpool so event loop stays responsive
         df, summary = await run_in_threadpool(
             extract_statement,
             BytesIO(pdf_bytes),
+            manual_mapping=parsed_mapping,
             pdf_password=clean_password
         )
 
@@ -1159,8 +1352,14 @@ async def create_billing_order(
         )
 
     plan_cfg = PLAN_CONFIG.get(payload.plan)
-    if not plan_cfg or plan_cfg["amount_paise"] <= 0:
-        raise HTTPException(status_code=400, detail="Invalid subscription plan.")
+    try:
+        pricing = calculate_order_pricing(
+            payload.plan,
+            payload.billing_cycle,
+            payload.coupon_code
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
     db = get_database_session()
     try:
@@ -1178,9 +1377,14 @@ async def create_billing_order(
             _create_razorpay_order_api,
             key_id,
             key_secret,
-            plan_cfg["amount_paise"],
+            pricing["final_paise"],
             receipt,
-            {"user_id": str(user_id), "plan_tier": payload.plan}
+            {
+                "user_id": str(user_id),
+                "plan_tier": payload.plan,
+                "billing_cycle": pricing["billing_cycle"],
+                "coupon": pricing["applied_coupon"] or ""
+            }
         )
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="ignore")[:300]
@@ -1205,8 +1409,11 @@ async def create_billing_order(
         db_order = PaymentOrder(
             user_id=user_id,
             plan_tier=payload.plan,
-            amount_paise=plan_cfg["amount_paise"],
+            amount_paise=pricing["final_paise"],
             currency="INR",
+            billing_cycle=pricing["billing_cycle"],
+            duration_days=pricing["duration_days"],
+            coupon_code=pricing["applied_coupon"],
             razorpay_order_id=order_id,
             status="created"
         )
@@ -1217,11 +1424,15 @@ async def create_billing_order(
 
     return {
         "order_id": order_id,
-        "amount": plan_cfg["amount_paise"],
+        "amount": pricing["final_paise"],
         "currency": "INR",
         "key_id": key_id,
         "plan": payload.plan,
         "plan_name": plan_cfg["name"],
+        "billing_cycle": pricing["billing_cycle"],
+        "duration_days": pricing["duration_days"],
+        "applied_coupon": pricing["applied_coupon"],
+        "discount_pct": pricing["discount_pct"],
         "user_name": user_name,
         "user_email": user_email
     }
@@ -1363,3 +1574,161 @@ def get_billing_history(
         return {"payments": items}
     finally:
         db.close()
+
+
+@app.post("/preview-pdf-tables")
+@limiter.limit("10/minute")
+async def preview_pdf_tables(
+    request: Request,
+    file: UploadFile = File(...),
+    pdf_password: str | None = Form(default=None),
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    pdf_bytes = await file.read(15 * 1024 * 1024)
+    if not pdf_bytes or not pdf_bytes.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file.")
+
+    clean_pw = pdf_password if pdf_password else None
+    try:
+        candidates = await run_in_threadpool(
+            get_table_candidates,
+            BytesIO(pdf_bytes),
+            pdf_password=clean_pw
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if not candidates:
+        raise HTTPException(
+            status_code=400,
+            detail="No tables found in this PDF for manual column mapping."
+        )
+
+    rows = candidates[0]["rows"][:6]
+    max_cols = max((len(r) for r in rows), default=0)
+    return {
+        "columns_count": max_cols,
+        "preview_rows": rows
+    }
+
+
+@app.post("/billing/validate-coupon")
+@limiter.limit("15/minute")
+def validate_coupon(
+    request: Request,
+    payload: ValidateCouponRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    try:
+        pricing = calculate_order_pricing(
+            payload.plan,
+            payload.billing_cycle,
+            payload.coupon_code
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return {
+        "valid": True,
+        "coupon_code": pricing["applied_coupon"],
+        "discount_pct": pricing["discount_pct"],
+        "base_inr": round(pricing["base_paise"] / 100.0, 2),
+        "final_inr": round(pricing["final_paise"] / 100.0, 2),
+        "duration_days": pricing["duration_days"]
+    }
+
+
+def _require_admin_user(db, user_id: int) -> User:
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or not user.is_active or not is_admin_email(user.email):
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    return user
+
+
+@app.get("/admin/stats")
+def get_admin_stats(
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    db = get_database_session()
+    try:
+        _require_admin_user(db, user_id)
+        now_utc = datetime.now(timezone.utc)
+        current_month = now_utc.strftime("%Y-%m")
+
+        total_users = db.query(func.count(User.id)).scalar() or 0
+        paid_users = (
+            db.query(User)
+            .filter(
+                User.plan_tier != "free",
+                User.plan_expires_at.isnot(None),
+                User.plan_expires_at > now_utc
+            )
+            .all()
+        )
+        tier_counts = {"starter": 0, "pro": 0, "business": 0}
+        for pu in paid_users:
+            if pu.plan_tier in tier_counts:
+                tier_counts[pu.plan_tier] += 1
+
+        total_rev_paise = (
+            db.query(func.coalesce(func.sum(PaymentOrder.amount_paise), 0))
+            .filter(PaymentOrder.status == "paid")
+            .scalar()
+            or 0
+        )
+        month_conversions = (
+            db.query(func.coalesce(func.sum(Usage.conversion_count), 0))
+            .filter(Usage.month == current_month)
+            .scalar()
+            or 0
+        )
+
+        recent_payments = (
+            db.query(PaymentOrder, User.email)
+            .join(User, PaymentOrder.user_id == User.id)
+            .order_by(PaymentOrder.created_at.desc())
+            .limit(10)
+            .all()
+        )
+
+        return {
+            "total_users": int(total_users),
+            "active_paid_users": len(paid_users),
+            "tier_counts": tier_counts,
+            "total_revenue_inr": round(float(total_rev_paise) / 100.0, 2),
+            "month_conversions": int(month_conversions),
+            "current_month": current_month,
+            "recent_payments": [
+                {
+                    "email": email,
+                    "plan_tier": po.plan_tier,
+                    "billing_cycle": getattr(po, "billing_cycle", "monthly"),
+                    "amount_inr": round((po.amount_paise or 0) / 100.0, 2),
+                    "status": po.status,
+                    "coupon_code": getattr(po, "coupon_code", None),
+                    "date": (po.paid_at or po.created_at).isoformat() if (po.paid_at or po.created_at) else None
+                }
+                for po, email in recent_payments
+            ]
+        }
+    finally:
+        db.close()
+
+
+@app.post("/admin/send-expiry-reminders")
+@limiter.limit("3/minute")
+async def trigger_expiry_reminders(
+    request: Request,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    db = get_database_session()
+    try:
+        _require_admin_user(db, user_id)
+    finally:
+        db.close()
+
+    sent = await run_in_threadpool(run_expiry_reminders_sweep)
+    return {
+        "message": f"Expiry reminder check complete. Sent {sent} email(s).",
+        "sent_count": sent
+    }

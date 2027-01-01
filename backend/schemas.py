@@ -82,6 +82,15 @@ class ResetPasswordRequest(BaseModel):
 class CreateOrderRequest(BaseModel):
 
     plan: Literal["starter", "pro", "business"]
+    billing_cycle: Literal["monthly", "yearly"] = "monthly"
+    coupon_code: str | None = Field(default=None, max_length=32)
+
+
+class ValidateCouponRequest(BaseModel):
+
+    plan: Literal["starter", "pro", "business"]
+    billing_cycle: Literal["monthly", "yearly"] = "monthly"
+    coupon_code: str = Field(min_length=2, max_length=32)
 
 
 class VerifyPaymentRequest(BaseModel):
