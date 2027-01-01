@@ -1,93 +1,117 @@
-
+import math
 import re
-import pdfplumber
-import pandas as pd
-from pdfminer.pdfparser import PDFSyntaxError
 from io import BytesIO
+
+import pandas as pd
+import pdfplumber
+from pdfminer.pdfdocument import PDFEncryptionError, PDFPasswordIncorrect
+from pdfminer.pdfparser import PDFSyntaxError
 
 
 HEADER_KEYWORDS = {
-
     "Date": [
         "date",
         "txn date",
+        "txn dt",
         "transaction date",
         "value date",
-        "posting date"
+        "value dt",
+        "posting date",
+        "tran date"
     ],
-
     "Description": [
         "description",
         "narration",
         "particular",
+        "particulars",
         "details",
         "transaction details",
         "remarks"
     ],
-
     "Debit": [
         "debit",
         "withdrawal",
+        "withdrawal amt",
         "withdraw",
         "dr amount",
-        "debit amt"
+        "debit amt",
+        "debit amount"
     ],
-
     "Credit": [
         "credit",
         "deposit",
+        "deposit amt",
         "cr amount",
-        "credit amt"
+        "credit amt",
+        "credit amount"
     ],
-
     "Balance": [
         "balance",
         "closing balance",
+        "closing bal",
         "available balance",
         "running balance"
     ]
+}
 
+EXACT_HEADER_ALIASES = {
+    "Debit": {"dr", "dr.", "wdl"},
+    "Credit": {"cr", "cr.", "dep"},
+    "Balance": {"bal", "bal."},
+}
+
+SKIP_DESCRIPTION_HEADERS = {
+    "description",
+    "particular",
+    "particulars",
+    "narration",
+    "transaction details",
+    "details",
+    "remarks",
 }
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> str:
-
     extracted_text = []
 
-    with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
-
-        for page in pdf.pages:
-
-            page_text = page.extract_text()
-
-            if page_text:
-                extracted_text.append(page_text)
+    try:
+        with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+            for page in pdf.pages:
+                page_text = page.extract_text()
+                if page_text:
+                    extracted_text.append(page_text)
+    except (PDFPasswordIncorrect, PDFEncryptionError):
+        raise ValueError(
+            "Password-protected PDFs are not supported. Please unlock the PDF first."
+        )
+    except PDFSyntaxError:
+        raise ValueError("Invalid or corrupted PDF document.")
 
     return "\n".join(extracted_text)
 
 
 def extract_pdf_tables(pdf_bytes: bytes):
-
     all_tables = []
 
-    with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
-
-        for page in pdf.pages:
-
-            tables = page.extract_tables()
-
-            if tables:
-
-                for table in tables:
-
-                    if table:
-                        all_tables.append(table)
+    try:
+        with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+            for page in pdf.pages:
+                tables = page.extract_tables()
+                if tables:
+                    for table in tables:
+                        if table:
+                            all_tables.append(table)
+    except (PDFPasswordIncorrect, PDFEncryptionError):
+        raise ValueError(
+            "Password-protected PDFs are not supported. Please unlock the PDF first."
+        )
+    except PDFSyntaxError:
+        raise ValueError("Invalid or corrupted PDF document.")
 
     return all_tables
 
 
 def get_table_candidates(pdf_file):
-
     candidates = []
 
     MAX_PAGES = 50
@@ -99,28 +123,24 @@ def get_table_candidates(pdf_file):
 
     try:
         with pdfplumber.open(pdf_file) as pdf:
-
             if len(pdf.pages) > MAX_PAGES:
                 raise ValueError(
                     "PDF exceeds maximum allowed pages (50)."
                 )
 
             for page_number, page in enumerate(pdf.pages):
-
                 tables = page.extract_tables()
 
                 if not tables:
                     continue
 
                 for table in tables:
-
                     if not table:
                         continue
 
                     cleaned_rows = []
 
                     for row in table:
-
                         if len(row) > MAX_COLUMNS:
                             raise ValueError(
                                 "PDF table has too many columns."
@@ -129,7 +149,6 @@ def get_table_candidates(pdf_file):
                         cleaned_row = []
 
                         for cell in row:
-
                             value = (
                                 str(cell).strip()
                                 if cell is not None
@@ -144,7 +163,6 @@ def get_table_candidates(pdf_file):
                             cleaned_row.append(value)
 
                         if any(cleaned_row):
-
                             total_rows += 1
 
                             if total_rows > MAX_ROWS:
@@ -155,13 +173,16 @@ def get_table_candidates(pdf_file):
                             cleaned_rows.append(cleaned_row)
 
                     if cleaned_rows:
-
                         candidates.append({
                             "page": page_number + 1,
                             "table": table,
                             "rows": cleaned_rows
                         })
 
+    except (PDFPasswordIncorrect, PDFEncryptionError):
+        raise ValueError(
+            "Password-protected PDFs are not supported. Please unlock the PDF first."
+        )
     except PDFSyntaxError:
         raise ValueError("Invalid or corrupted PDF document.")
 
@@ -169,7 +190,6 @@ def get_table_candidates(pdf_file):
 
 
 def normalize_header(value):
-
     return re.sub(
         r"[^a-z0-9 ]",
         " ",
@@ -178,7 +198,6 @@ def normalize_header(value):
 
 
 def find_mapping(header):
-
     normalized = [
         normalize_header(value)
         for value in header
@@ -187,14 +206,16 @@ def find_mapping(header):
     mapping = {}
 
     for field, keywords in HEADER_KEYWORDS.items():
+        exact_aliases = EXACT_HEADER_ALIASES.get(field, set())
 
         for index, value in enumerate(normalized):
+            if index in mapping.values():
+                continue
 
-            if any(
+            if value in exact_aliases or any(
                 keyword in value
                 for keyword in keywords
             ):
-
                 mapping[field] = index
                 break
 
@@ -204,8 +225,18 @@ def find_mapping(header):
     return None
 
 
-def clean_amount(value):
+def _mapping_fits_rows(mapping, rows):
+    if not mapping or not rows:
+        return False
 
+    required_max = max(
+        mapping["Date"],
+        mapping["Description"]
+    )
+    return any(len(row) > required_max for row in rows)
+
+
+def clean_amount(value):
     if value is None:
         return None
 
@@ -214,31 +245,22 @@ def clean_amount(value):
 
     text = str(value).strip()
 
-    if text in ["", "-", "—", "NA", "N/A"]:
+    if text in ["", "-", "—", "NA", "N/A", "nil", "NIL"]:
         return None
 
     negative = text.startswith("(") and text.endswith(")")
 
     text = text.replace(",", "")
+    text = re.sub(r"(?i)\b(?:inr|rs)\b\.?", "", text)
     text = re.sub(r"[₹$€£]", "", text)
     text = text.replace("(", "")
     text = text.replace(")", "")
-
-    text = re.sub(
-        r"(?i)\b(dr|cr)\b",
-        "",
-        text
-    ).strip()
+    text = re.sub(r"(?i)\b(dr|cr)\b", "", text).strip()
 
     try:
         number = float(text)
 
-        if not pd.notna(number):
-            return None
-
-        import math
-
-        if not math.isfinite(number):
+        if not pd.notna(number) or not math.isfinite(number):
             return None
 
         if negative:
@@ -251,62 +273,50 @@ def clean_amount(value):
 
 
 def categorize_transaction(description):
-
     text = str(description).lower()
 
     categories = {
-
         "Salary & Income": [
-            "salary", "payroll", "income"
+            "salary", "payroll", "income", "dividend", "refund"
         ],
-
         "Food & Dining": [
             "restaurant", "cafe", "coffee", "food",
-            "grocery", "swiggy", "zomato"
+            "grocery", "swiggy", "zomato", "blinkit", "zepto"
         ],
-
         "Shopping": [
             "amazon", "flipkart", "shopping",
-            "store", "bookstore"
+            "store", "bookstore", "myntra", "ajio"
         ],
-
         "Bills & Utilities": [
             "electricity", "water bill", "mobile",
-            "recharge", "internet"
+            "recharge", "internet", "broadband", "utility", "gas bill"
         ],
-
         "Travel & Transport": [
-            "uber", "ola", "fuel", "petrol",
-            "train", "flight"
+            "uber", "ola", "rapido", "fuel", "petrol",
+            "diesel", "train", "irctc", "flight", "metro"
         ],
-
         "Healthcare": [
-            "hospital", "pharmacy", "medical", "clinic"
+            "hospital", "pharmacy", "medical", "clinic", "apollo"
         ],
-
         "Education": [
-            "school", "college", "course", "university"
+            "school", "college", "course", "university", "tuition"
         ],
-
         "Entertainment": [
             "movie", "cinema", "music", "game",
-            "subscription"
+            "subscription", "netflix", "spotify"
         ],
-
         "Bank Charges": [
-            "charge", "fee", "maintenance", "interest"
+            "charge", "fee", "maintenance", "interest", "gst"
         ]
-
     }
 
     for category, keywords in categories.items():
-
         for keyword in keywords:
-
             if keyword in text:
                 return category
 
     return "Other"
+
 
 def extract_statement(
     pdf_file,
@@ -314,7 +324,6 @@ def extract_statement(
     selected_candidate=0,
     header_row=0
 ):
-
     candidates = get_table_candidates(pdf_file)
 
     if not candidates:
@@ -323,16 +332,14 @@ def extract_statement(
         )
 
     transactions = []
-
     opening_balance = None
     closing_balance = None
+    last_mapping = None
 
     for candidate_index, candidate in enumerate(candidates):
-
         rows = candidate["rows"]
 
         if candidate_index == selected_candidate and manual_mapping:
-
             if not isinstance(manual_mapping, dict):
                 raise ValueError("Invalid manual column mapping.")
 
@@ -360,7 +367,6 @@ def extract_statement(
             mapping = {}
 
             for field, index in manual_mapping.items():
-
                 if (
                     isinstance(index, bool)
                     or not isinstance(index, int)
@@ -374,19 +380,24 @@ def extract_statement(
                 mapping[field] = index
 
             start_row = current_header + 1
+            last_mapping = mapping
         else:
-
             mapping = None
             start_row = 0
 
             for row_index, row in enumerate(rows):
-
                 detected_mapping = find_mapping(row)
-
                 if detected_mapping:
                     mapping = detected_mapping
                     start_row = row_index + 1
+                    last_mapping = mapping
                     break
+
+            # Multi-page carry-forward: reuse Page 1 mapping when subsequent
+            # pages omit repeated column headers.
+            if not mapping and _mapping_fits_rows(last_mapping, rows):
+                mapping = last_mapping
+                start_row = 0
 
         if not mapping:
             continue
@@ -398,49 +409,33 @@ def extract_statement(
         balance_index = mapping.get("Balance")
 
         for row in rows[start_row:]:
-
             try:
-
                 if date_index is None or description_index is None:
                     continue
 
                 if max(date_index, description_index) >= len(row):
                     continue
 
-                date_value = row[date_index]
-                description = row[description_index]
-
-                if not date_value or not description:
-                    continue
-
-                description = str(description).strip()
+                date_value = str(row[date_index]).strip()
+                description = str(row[description_index]).strip()
                 description_lower = description.lower()
 
-                if description_lower in [
-                    "description",
-                    "particulars",
-                    "transaction details"
-                ]:
+                if description_lower in SKIP_DESCRIPTION_HEADERS:
                     continue
 
                 debit_value = (
                     row[debit_index]
-                    if debit_index is not None
-                    and debit_index < len(row)
+                    if debit_index is not None and debit_index < len(row)
                     else None
                 )
-
                 credit_value = (
                     row[credit_index]
-                    if credit_index is not None
-                    and credit_index < len(row)
+                    if credit_index is not None and credit_index < len(row)
                     else None
                 )
-
                 balance_value = (
                     row[balance_index]
-                    if balance_index is not None
-                    and balance_index < len(row)
+                    if balance_index is not None and balance_index < len(row)
                     else None
                 )
 
@@ -456,20 +451,30 @@ def extract_statement(
                     closing_balance = balance
                     continue
 
+                # Handle wrapped multi-line descriptions where Date & amounts are empty
+                if (
+                    not date_value
+                    and description
+                    and debit is None
+                    and credit is None
+                    and balance is None
+                    and transactions
+                ):
+                    merged = f"{transactions[-1]['Description']} {description}".strip()
+                    transactions[-1]["Description"] = merged
+                    transactions[-1]["Category"] = categorize_transaction(merged)
+                    continue
+
+                if not date_value or not description:
+                    continue
+
                 transactions.append({
-
-                    "Date": str(date_value).strip(),
-
+                    "Date": date_value,
                     "Description": description,
-
                     "Debit": debit,
-
                     "Credit": credit,
-
                     "Balance": balance,
-
                     "Category": categorize_transaction(description)
-
                 })
 
             except (IndexError, TypeError, ValueError):
@@ -489,7 +494,6 @@ def extract_statement(
     )
 
     for column in ["Debit", "Credit", "Balance"]:
-
         df[column] = pd.to_numeric(
             df[column],
             errors="coerce"
@@ -506,9 +510,9 @@ def extract_statement(
 
     if closing_balance is None:
         last_balance = df.iloc[-1]["Balance"]
-
         if pd.notna(last_balance):
-            closing_balance = float(last_balance) 
+            closing_balance = float(last_balance)
+
     summary = {
         "opening_balance": (
             round(float(opening_balance), 2)

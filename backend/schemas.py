@@ -1,6 +1,4 @@
-
-
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserRegister(BaseModel):
@@ -30,12 +28,13 @@ class UserRegister(BaseModel):
 
 class UserPublic(BaseModel):
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     email: EmailStr
 
-    class Config:
-        from_attributes = True
+
 class UserLogin(BaseModel):
 
     email: EmailStr
@@ -50,6 +49,8 @@ class TokenResponse(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
 class AccountDeleteRequest(BaseModel):
 
     password: str = Field(

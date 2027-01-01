@@ -1,63 +1,91 @@
-
 import logging
-from io import BytesIO
+import os
 from datetime import datetime, timezone
+from io import BytesIO
 
 import pandas as pd
-from slowapi.middleware import SlowAPIMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
-from slowapi.errors import RateLimitExceeded
 from fastapi import (
+    Depends,
     FastAPI,
+    File,
+    HTTPException,
     Request,
     UploadFile,
-    File,
-    Depends,
-    HTTPException,
     status
 )
-
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-
 from fastapi.security import (
-    HTTPBearer,
-    HTTPAuthorizationCredentials
+    HTTPAuthorizationCredentials,
+    HTTPBearer
 )
-
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from backend.conversion import extract_statement
-from backend.models import User, Usage, RevokedToken
-from backend.schemas import (
-    UserRegister,
-    UserPublic,
-    UserLogin,
-    TokenResponse,
-    AccountDeleteRequest
-)
 from backend.database import (
-    get_database_session,
-    get_database_engine
+    get_database_engine,
+    get_database_session
+)
+from backend.models import RevokedToken, Usage, User
+from backend.schemas import (
+    AccountDeleteRequest,
+    TokenResponse,
+    UserLogin,
+    UserPublic,
+    UserRegister
+)
+from backend.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password
 )
 
-from backend.security import (
-    decode_access_token,
-    verify_password,
-    create_access_token,
-    hash_password
-)
 logger = logging.getLogger(__name__)
+
+MONTHLY_CONVERSION_LIMIT = int(os.getenv("MONTHLY_CONVERSION_LIMIT", "10"))
+ENABLE_DOCS = os.getenv("ENABLE_DOCS", "true").lower() == "true"
+
+_raw_origins = os.getenv(
+    "CORS_ORIGINS",
+    "https://statementflow-1.onrender.com"
+)
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in _raw_origins.split(",")
+    if origin.strip()
+]
+
+
+def get_client_ip(request: Request) -> str:
+    """Resolve real client IP behind Cloudflare/Render reverse proxies."""
+    cf_ip = request.headers.get("cf-connecting-ip")
+    if cf_ip:
+        return cf_ip.strip()
+
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        return xff.split(",")[0].strip()
+
+    return get_remote_address(request)
 
 
 app = FastAPI(
     title="StatementFlow API",
     description="StatementFlow Backend API",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_DOCS else None
 )
-limiter = Limiter(key_func=get_remote_address)
+
+limiter = Limiter(key_func=get_client_ip)
 
 app.state.limiter = limiter
 app.add_exception_handler(
@@ -67,18 +95,26 @@ app.add_exception_handler(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-    "https://statementflow-1.onrender.com"
-],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 app.add_middleware(SlowAPIMiddleware)
 
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/")
 def home():
-
     return {
         "message": "Welcome to StatementFlow API",
         "status": "running"
@@ -87,7 +123,6 @@ def home():
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
         "service": "StatementFlow API"
@@ -96,7 +131,6 @@ def health_check():
 
 @app.get("/db-health")
 def database_health_check():
-
     try:
         engine = get_database_engine()
 
@@ -110,7 +144,6 @@ def database_health_check():
         }
 
     except Exception:
-
         logger.exception("Database connection failed")
 
         raise HTTPException(
@@ -121,7 +154,8 @@ def database_health_check():
                 "message": "Database connection unavailable"
             }
         )
-        
+
+
 @app.post(
     "/register",
     response_model=UserPublic,
@@ -129,7 +163,6 @@ def database_health_check():
 )
 @limiter.limit("5/minute")
 def register_user(request: Request, user_data: UserRegister):
-
     db = get_database_session()
 
     try:
@@ -167,6 +200,7 @@ def register_user(request: Request, user_data: UserRegister):
 
     finally:
         db.close()
+
 
 @app.post(
     "/login",
@@ -206,11 +240,13 @@ def login_user(request: Request, user_data: UserLogin):
     finally:
         db.close()
 
+
 auth_scheme = HTTPBearer()
+
+
 def get_authenticated_user_id(
     credentials: HTTPAuthorizationCredentials = Depends(auth_scheme)
 ):
-
     payload = decode_access_token(
         credentials.credentials
     )
@@ -250,6 +286,7 @@ def get_authenticated_user_id(
                 status_code=401,
                 detail="Token has been revoked. Please login again."
             )
+
         user = db.query(User).filter(
             User.id == user_id
         ).first()
@@ -259,17 +296,18 @@ def get_authenticated_user_id(
                 status_code=401,
                 detail="User account is inactive or not found"
             )
+
         return user_id
 
     finally:
         db.close()
+
 
 @app.post("/logout")
 def logout_user(
     credentials: HTTPAuthorizationCredentials = Depends(auth_scheme),
     user_id: int = Depends(get_authenticated_user_id)
 ):
-
     payload = decode_access_token(
         credentials.credentials
     )
@@ -307,12 +345,18 @@ def logout_user(
         db.add(revoked_token)
         db.commit()
 
-        return {
-            "message": "Successfully logged out"
-        }
+    except IntegrityError:
+        # Idempotent logout if duplicate concurrent requests arrive
+        db.rollback()
 
     finally:
         db.close()
+
+    return {
+        "message": "Successfully logged out"
+    }
+
+
 @app.delete("/account")
 @limiter.limit("5/minute")
 def delete_account(
@@ -355,7 +399,6 @@ def delete_account(
 
     except Exception:
         db.rollback()
-
         logger.exception("Account deletion failed")
 
         raise HTTPException(
@@ -364,12 +407,13 @@ def delete_account(
         )
 
     finally:
-        db.close()      
+        db.close()
+
+
 @app.get("/me", response_model=UserPublic)
 def get_current_user(
     user_id: int = Depends(get_authenticated_user_id)
 ):
-
     db = get_database_session()
 
     try:
@@ -393,11 +437,12 @@ def get_current_user(
 
     finally:
         db.close()
+
+
 @app.get("/dashboard")
 def user_dashboard(
     user_id: int = Depends(get_authenticated_user_id)
 ):
-
     db = get_database_session()
 
     try:
@@ -430,6 +475,8 @@ def user_dashboard(
 
     finally:
         db.close()
+
+
 @app.get("/usage")
 def get_user_usage(
     user_id: int = Depends(get_authenticated_user_id)
@@ -450,7 +497,7 @@ def get_user_usage(
             usage.conversion_count if usage else 0
         )
 
-        monthly_limit = 10
+        monthly_limit = MONTHLY_CONVERSION_LIMIT
 
         return {
             "month": current_month,
@@ -464,6 +511,7 @@ def get_user_usage(
 
     finally:
         db.close()
+
 
 @app.post("/upload-pdf")
 @limiter.limit("5/minute")
@@ -479,8 +527,25 @@ async def upload_pdf(
                 detail="Only PDF files are allowed"
             )
 
-        MAX_FILE_SIZE = 5 * 1024 * 1024
+        # Pre-check monthly quota before reading/parsing PDF to avoid wasting CPU
+        current_month = datetime.now(timezone.utc).strftime("%Y-%m")
+        monthly_limit = MONTHLY_CONVERSION_LIMIT
 
+        db_check = get_database_session()
+        try:
+            existing_usage = db_check.query(Usage).filter(
+                Usage.user_id == user_id,
+                Usage.month == current_month
+            ).first()
+            if existing_usage and existing_usage.conversion_count >= monthly_limit:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Monthly conversion limit reached."
+                )
+        finally:
+            db_check.close()
+
+        MAX_FILE_SIZE = 5 * 1024 * 1024
         pdf_bytes = await file.read(MAX_FILE_SIZE + 1)
 
         if not pdf_bytes:
@@ -501,7 +566,9 @@ async def upload_pdf(
                 detail="Invalid PDF file."
             )
 
-        df, summary = extract_statement(
+        # Offload CPU-bound pdfplumber parsing to threadpool so event loop stays responsive
+        df, summary = await run_in_threadpool(
+            extract_statement,
             BytesIO(pdf_bytes)
         )
 
@@ -520,12 +587,6 @@ async def upload_pdf(
         db = get_database_session()
 
         try:
-            current_month = datetime.now(
-                timezone.utc
-            ).strftime("%Y-%m")
-
-            monthly_limit = 10
-
             usage_statement = (
                 insert(Usage)
                 .values(
@@ -539,8 +600,7 @@ async def upload_pdf(
                         Usage.month
                     ],
                     set_={
-                        "conversion_count":
-                            Usage.conversion_count + 1
+                        "conversion_count": Usage.conversion_count + 1
                     },
                     where=(
                         Usage.conversion_count < monthly_limit
@@ -593,5 +653,3 @@ async def upload_pdf(
 
     finally:
         await file.close()
-        
-

@@ -1,11 +1,10 @@
+import logging
 import os
 import uuid
-
 from datetime import datetime, timedelta, timezone
 
 import jwt
 from pwdlib import PasswordHash
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +16,9 @@ if not JWT_SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is missing")
 
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 15
+ACCESS_TOKEN_EXPIRE_MINUTES = int(
+    os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
+)
 
 
 def hash_password(password: str) -> str:
@@ -35,7 +36,6 @@ def verify_password(
 
 
 def create_access_token(user_id: int) -> str:
-
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
@@ -54,7 +54,6 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str):
-
     try:
         return jwt.decode(
             token,
@@ -80,7 +79,6 @@ def decode_access_token(token: str):
 
 
 def verify_access_token(token: str):
-
     payload = decode_access_token(token)
 
     if payload is None:
