@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import os
@@ -258,31 +259,94 @@ FRONTEND_URL = os.getenv(
 ).rstrip("/")
 
 
-def send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
-    api_key = os.getenv("RESEND_API_KEY")
-    if not api_key:
-        logger.warning("RESEND_API_KEY is not configured; reset email not sent.")
+def _build_reset_email_content(user_name: str, reset_link: str) -> tuple[str, str, str]:
+    safe_name = html.escape((user_name or "there").strip())
+    safe_link = html.escape(reset_link, quote=True)
+    subject = "Reset your StatementFlow password"
+    html_body = (
+        f"<p>Hi {safe_name},</p>"
+        "<p>We received a request to reset your StatementFlow password. "
+        "Click the button below to set a new password (link expires in 15 minutes):</p>"
+        f'<p><a href="{safe_link}" style="display:inline-block;padding:12px 20px;'
+        'background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;'
+        'font-weight:bold;">Reset Password</a></p>'
+        f"<p>Or copy this link into your browser:<br>{safe_link}</p>"
+        "<p>If you did not request this, you can safely ignore this email.</p>"
+    )
+    text_body = (
+        f"Hi {user_name or 'there'},\n\n"
+        "We received a request to reset your StatementFlow password. "
+        "Open the link below within 15 minutes to set a new password:\n\n"
+        f"{reset_link}\n\n"
+        "If you did not request this, you can safely ignore this email."
+    )
+    return subject, html_body, text_body
+
+
+def _send_via_brevo(
+    api_key: str,
+    to_email: str,
+    user_name: str,
+    subject: str,
+    html_body: str,
+    text_body: str
+) -> bool:
+    sender_email = os.getenv(
+        "BREVO_SENDER_EMAIL",
+        "support.statementflow@gmail.com"
+    ).strip()
+    sender_name = os.getenv("BREVO_SENDER_NAME", "StatementFlow").strip()
+
+    payload = json.dumps({
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": to_email, "name": (user_name or "").strip() or to_email}],
+        "subject": subject,
+        "htmlContent": html_body,
+        "textContent": text_body
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "api-key": api_key,
+            "accept": "application/json",
+            "content-type": "application/json",
+            "User-Agent": "StatementFlow/1.0"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+        logger.error("Brevo API error %s: %s", exc.code, err_body)
+        return False
+    except (urllib.error.URLError, TimeoutError):
+        logger.exception("Failed to send password reset email via Brevo")
         return False
 
+
+def _send_via_resend(
+    api_key: str,
+    to_email: str,
+    subject: str,
+    html_body: str,
+    text_body: str
+) -> bool:
     from_email = os.getenv(
         "RESEND_FROM_EMAIL",
         "StatementFlow <onboarding@resend.dev>"
-    )
+    ).strip()
 
     payload = json.dumps({
         "from": from_email,
         "to": [to_email],
-        "subject": "Reset your StatementFlow password",
-        "html": (
-            f"<p>Hi {user_name},</p>"
-            "<p>We received a request to reset your StatementFlow password. "
-            "Click the button below to set a new password (link expires in 15 minutes):</p>"
-            f'<p><a href="{reset_link}" style="display:inline-block;padding:12px 20px;'
-            'background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;'
-            'font-weight:bold;">Reset Password</a></p>'
-            f"<p>Or copy this link into your browser:<br>{reset_link}</p>"
-            "<p>If you did not request this, you can safely ignore this email.</p>"
-        )
+        "subject": subject,
+        "html": html_body,
+        "text": text_body
     }).encode("utf-8")
 
     req = urllib.request.Request(
@@ -299,9 +363,47 @@ def send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+        logger.error("Resend API error %s: %s", exc.code, err_body)
+        return False
     except (urllib.error.URLError, TimeoutError):
         logger.exception("Failed to send password reset email via Resend")
         return False
+
+
+def send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
+    subject, html_body, text_body = _build_reset_email_content(
+        user_name,
+        reset_link
+    )
+
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_api_key:
+        return _send_via_brevo(
+            brevo_api_key,
+            to_email,
+            user_name,
+            subject,
+            html_body,
+            text_body
+        )
+
+    resend_api_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_api_key:
+        return _send_via_resend(
+            resend_api_key,
+            to_email,
+            subject,
+            html_body,
+            text_body
+        )
+
+    logger.warning(
+        "Neither BREVO_API_KEY nor RESEND_API_KEY is configured; "
+        "reset email not sent."
+    )
+    return False
 
 
 @app.post("/forgot-password")
