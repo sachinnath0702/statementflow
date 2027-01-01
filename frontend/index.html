@@ -1233,8 +1233,43 @@ footer a:hover {
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
+.pricing-card {
+    cursor: pointer;
+}
 .pricing-card.featured {
     border: 2px solid var(--primary);
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.14);
+}
+.price-strike-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+    min-height: 22px;
+}
+.price-strike-row.hidden {
+    display: none;
+}
+.price-original {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--subtle);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.8px;
+    text-decoration-color: #ef4444;
+}
+.price-save-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    letter-spacing: 0.02em;
+}
+[data-theme="dark"] .price-save-pill {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
 }
 
 .pricing-badge {
@@ -4376,9 +4411,48 @@ function applyCurrency(code) {
         return match[1] + annual.toLocaleString("en-US") + match[3];
     }
 
+    function formatOriginalAnnualPrice(monthlyStr, tier) {
+        if (tier === "free") return "";
+        if (chosen === "INR") {
+            const exactOrigInr = { starter: "\u20B92,388", pro: "\u20B95,988", business: "\u20B923,988" };
+            if (exactOrigInr[tier]) return exactOrigInr[tier];
+        }
+        const match = String(monthlyStr).match(/^([^0-9]*)([0-9,]+)(.*)$/);
+        if (!match) return "";
+        const num = parseInt(match[2].replace(/,/g, ""), 10);
+        if (Number.isNaN(num) || num <= 0) return "";
+        const fullAnnual = num * 12;
+        return match[1] + fullAnnual.toLocaleString("en-US") + match[3];
+    }
+
     document.querySelectorAll("[data-plan-price]").forEach(el => {
         const tier = el.getAttribute("data-plan-price");
-        if (rates[tier]) el.textContent = formatScaledPrice(rates[tier], tier);
+        if (!rates[tier]) return;
+        el.textContent = formatScaledPrice(rates[tier], tier);
+
+        const amountWrap = el.closest(".pricing-amount");
+        if (!amountWrap) return;
+        let strikeRow = amountWrap.previousElementSibling;
+        if (!strikeRow || !strikeRow.classList.contains("price-strike-row")) {
+            strikeRow = document.createElement("div");
+            strikeRow.className = "price-strike-row hidden";
+            amountWrap.parentNode.insertBefore(strikeRow, amountWrap);
+        }
+        if (isYearly && tier !== "free") {
+            const origStr = formatOriginalAnnualPrice(rates[tier], tier);
+            strikeRow.innerHTML = "";
+            const origSpan = document.createElement("span");
+            origSpan.className = "price-original";
+            origSpan.textContent = origStr;
+            const savePill = document.createElement("span");
+            savePill.className = "price-save-pill";
+            savePill.textContent = "Save 20%";
+            strikeRow.appendChild(origSpan);
+            strikeRow.appendChild(savePill);
+            strikeRow.classList.remove("hidden");
+        } else {
+            strikeRow.classList.add("hidden");
+        }
     });
 
     document.querySelectorAll(".pricing-amount .cycle").forEach(el => {
@@ -5199,6 +5273,25 @@ if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(() => {});
     });
 }
+
+// === Interactive Pricing Card Selection (Blue Box Highlight on Click) ===
+function selectPricingCard(card) {
+    if (!card) return;
+    const grid = card.closest(".pricing-grid");
+    if (!grid) return;
+    grid.querySelectorAll(".pricing-card").forEach(c => {
+        const isSelected = c === card;
+        c.classList.toggle("featured", isSelected);
+        const ctaBtn = c.querySelector("button");
+        if (ctaBtn) {
+            ctaBtn.classList.toggle("secondary", !isSelected);
+        }
+    });
+}
+
+document.querySelectorAll(".pricing-grid .pricing-card").forEach(card => {
+    card.addEventListener("click", () => selectPricingCard(card));
+});
 </script>
 </body>
 </html>
