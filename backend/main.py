@@ -1284,3 +1284,38 @@ async def razorpay_webhook(request: Request):
         return {"status": "ok"}
     finally:
         db.close()
+
+
+@app.get("/billing/history")
+def get_billing_history(
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    db = get_database_session()
+    try:
+        orders = (
+            db.query(PaymentOrder)
+            .filter(PaymentOrder.user_id == user_id)
+            .order_by(PaymentOrder.created_at.desc())
+            .limit(25)
+            .all()
+        )
+
+        items = []
+        for o in orders:
+            cfg = PLAN_CONFIG.get(o.plan_tier, {})
+            items.append({
+                "id": o.id,
+                "plan_tier": o.plan_tier,
+                "plan_name": cfg.get("name", o.plan_tier.title()),
+                "amount_inr": round((o.amount_paise or 0) / 100.0, 2),
+                "currency": o.currency or "INR",
+                "status": o.status,
+                "razorpay_order_id": o.razorpay_order_id,
+                "razorpay_payment_id": o.razorpay_payment_id,
+                "created_at": o.created_at.isoformat() if o.created_at else None,
+                "paid_at": o.paid_at.isoformat() if o.paid_at else None
+            })
+
+        return {"payments": items}
+    finally:
+        db.close()
