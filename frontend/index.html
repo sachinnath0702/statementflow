@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="StatementFlow converts PDF bank statements into clean, categorized CSV and two-sheet Excel (.xlsx) reports with opening, debit, credit, and closing summaries.">
+<link rel="icon" type="image/png" href="logo.png">
 <title>StatementFlow | PDF Statement Converter</title>
 
 <script>
@@ -99,6 +100,7 @@
 
 html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
 }
 
 body {
@@ -110,6 +112,7 @@ body {
     display: flex;
     flex-direction: column;
     transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
 }
 
 /* Animations */
@@ -184,7 +187,22 @@ header {
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.logo-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
+}
+
+.logo-accent {
+    color: #38bdf8;
 }
 
 .logo-badge {
@@ -305,6 +323,7 @@ button:disabled {
     width: auto;
     margin: 0;
     padding: 9px 15px;
+    white-space: nowrap;
 }
 
 .btn-outline-light {
@@ -1135,12 +1154,55 @@ footer a:hover {
 }
 
 @media (max-width: 640px) {
-    .nav-links {
-        display: none;
+    .beta-banner {
+        font-size: 12px;
+        padding: 8px 12px;
+    }
+
+    header {
+        padding: 12px 14px;
+    }
+
+    .logo {
+        font-size: 17px;
+        gap: 7px;
+    }
+
+    .logo-img {
+        width: 28px;
+        height: 28px;
+    }
+
+    .logo-badge,
+    .nav-links,
+    #navRegisterBtn {
+        display: none !important;
+    }
+
+    .nav-actions {
+        gap: 8px;
+    }
+
+    .theme-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .nav-actions .btn-inline {
+        padding: 8px 13px;
+        font-size: 13.5px;
     }
 
     .hero-copy h1 {
-        font-size: 30px;
+        font-size: 29px;
+    }
+
+    .hero-cta-row {
+        flex-direction: column;
+    }
+
+    .hero-cta-row .btn {
+        width: 100%;
     }
 
     .trust-list {
@@ -1178,7 +1240,8 @@ footer a:hover {
 <header>
     <div class="header-inner">
         <a href="index.html" class="logo">
-            StatementFlow
+            <img src="logo.png" alt="StatementFlow" class="logo-img">
+            <span>Statement<span class="logo-accent">Flow</span></span>
             <span class="logo-badge">Beta</span>
         </a>
 

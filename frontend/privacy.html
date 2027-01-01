@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Privacy Policy for StatementFlow, the PDF bank statement converter prototype.">
+    <link rel="icon" type="image/png" href="logo.png">
     <title>Privacy Policy - StatementFlow</title>
     <script>
     (function () {
@@ -67,10 +68,23 @@
             gap: 12px;
         }
         .logo {
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 800;
             color: #ffffff;
             text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            white-space: nowrap;
+        }
+        .logo-img {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .logo-accent {
+            color: #38bdf8;
         }
         .header-right {
             display: flex;
@@ -166,7 +180,7 @@
 
 <header>
     <div class="header-inner">
-        <a href="index.html" class="logo">StatementFlow</a>
+        <a href="index.html" class="logo"><img src="logo.png" alt="StatementFlow" class="logo-img"><span>Statement<span class="logo-accent">Flow</span></span></a>
         <div class="header-right">
             <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode">
                 <svg id="themeIconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
