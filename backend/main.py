@@ -71,7 +71,7 @@ app.add_middleware(
     "https://statementflow-1.onrender.com"
 ],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 app.add_middleware(SlowAPIMiddleware)
@@ -310,6 +310,58 @@ def logout_user(
 
     finally:
         db.close()
+@app.delete("/account")
+@limiter.limit("5/minute")
+def delete_account(
+    request: Request,
+    delete_data: AccountDeleteRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    db = get_database_session()
+
+    try:
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=404,
+                detail="Account not found"
+            )
+
+        if not verify_password(
+            delete_data.password,
+            user.password_hash
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Incorrect password"
+            )
+
+        db.delete(user)
+        db.commit()
+
+        return {
+            "message": "Account deleted successfully"
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+
+        logger.exception("Account deletion failed")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete account"
+        )
+
+    finally:
+        db.close()      
 @app.get("/me", response_model=UserPublic)
 def get_current_user(
     user_id: int = Depends(get_authenticated_user_id)
