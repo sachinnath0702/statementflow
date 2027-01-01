@@ -1,0 +1,17 @@
+{
+  "name": "StatementFlow \u2014 PDF Bank Statement Converter",
+  "short_name": "StatementFlow",
+  "description": "Convert multi-page & password-protected PDF bank statements into CSV, Excel (.xlsx), and Tally reports.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0f1d38",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

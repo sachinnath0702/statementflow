@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="StatementFlow converts PDF bank statements into clean, categorized CSV and two-sheet Excel (.xlsx) reports with opening, debit, credit, and closing summaries.">
 <link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="logo.png">
 <meta name="theme-color" content="#0f1d38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="StatementFlow">
@@ -1941,6 +1943,148 @@ footer a:hover {
         max-width: none;
     }
 }
+
+/* === Wave 1: Billing Toggle, Coupon Bar, Date Filter, Column Mapper & Admin Panel === */
+.billing-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+}
+.billing-toggle-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+    transition: background 0.18s ease, color 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.billing-toggle-btn:hover {
+    background: transparent;
+    color: var(--heading);
+}
+.billing-toggle-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+.save-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #10b981;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+}
+.coupon-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 16px;
+    padding: 12px 14px;
+    background: var(--surface-alt);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+}
+.coupon-bar input {
+    max-width: 210px;
+    margin: 0;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.coupon-status {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+.coupon-status.valid {
+    color: #059669;
+}
+.coupon-status.invalid {
+    color: #dc2626;
+}
+.date-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.date-filter-group input[type="date"] {
+    width: auto;
+    min-width: 138px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+.mapper-box {
+    margin-top: 16px;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+}
+.mapper-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+}
+.mapper-grid label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+.mapper-grid select {
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+.admin-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin: 14px 0 18px;
+}
+.admin-kpi {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+.admin-kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.admin-kpi-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--heading);
+    margin-top: 4px;
+}
+.admin-kpi-sub {
+    font-size: 12px;
+    color: var(--subtle);
+    margin-top: 3px;
+}
 </style>
 </head>
 
@@ -1973,6 +2117,7 @@ footer a:hover {
                 <svg id="themeIconSun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                 <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
             </button>
+            <button id="installAppBtn" type="button" class="btn-inline btn-outline-light hidden" onclick="promptInstallApp()">Install App</button>
             <button id="navLoginBtn" type="button" class="btn-inline btn-outline-light" onclick="focusAuth('login')">Login</button>
             <button id="navRegisterBtn" type="button" class="btn-inline" onclick="focusAuth('register')">Get Started</button>
             <button id="logoutBtn" type="button" class="secondary btn-inline hidden" onclick="logout()">Logout</button>
@@ -2217,6 +2362,11 @@ footer a:hover {
                         <h2>Simple, Transparent Pricing</h2>
                         <p>Start free with 10 PDFs/month, or upgrade as your statement volume grows.</p>
                     </div>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+                        <div class="billing-toggle-wrap" role="group" aria-label="Billing cycle">
+                            <button type="button" class="billing-toggle-btn active" data-billing-toggle="monthly" onclick="setBillingCycle('monthly')">Monthly</button>
+                            <button type="button" class="billing-toggle-btn" data-billing-toggle="yearly" onclick="setBillingCycle('yearly')">Yearly <span class="save-badge">Save 20%</span></button>
+                        </div>
                     <div class="currency-bar">
                         <label for="currencySelect">Currency:</label>
                         <select id="currencySelect" onchange="onCurrencyChange(this.value)" aria-label="Select display currency">
@@ -2238,6 +2388,7 @@ footer a:hover {
                             <option value="ZAR">ZAR (R) &ndash; South Africa</option>
                             <option value="NGN">NGN (&#8358;) &ndash; Nigeria</option>
                         </select>
+                    </div>
                     </div>
                 </div>
 
@@ -2451,7 +2602,60 @@ footer a:hover {
                     <div class="progress-bar"></div>
                 </div>
 
-                <button id="uploadBtn" type="button" onclick="uploadPDF()" style="max-width:240px;">Convert PDF</button>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                    <button id="uploadBtn" type="button" onclick="uploadPDF()" style="max-width:240px;">Convert PDF</button>
+                    <button id="openMapperBtn" type="button" class="secondary btn-inline" onclick="openColumnMapper()">Map Columns Manually</button>
+                </div>
+
+                <div id="columnMapperBox" class="mapper-box hidden">
+                    <div class="dash-header-row" style="margin-bottom:8px;">
+                        <div>
+                            <h3 style="margin:0;font-size:15.5px;color:var(--heading);">Custom Column Mapper</h3>
+                            <p style="margin:2px 0 0;font-size:12.5px;color:var(--muted);">Unusual bank layout? Match each column number from the preview below and extract cleanly.</p>
+                        </div>
+                        <button type="button" class="secondary btn-inline" onclick="closeColumnMapper()">Close</button>
+                    </div>
+                    <div id="mapperPreviewWrap" class="table-wrap" style="max-height:220px;margin-top:10px;">
+                        <table id="mapperPreviewTable">
+                            <thead id="mapperPreviewHead"></thead>
+                            <tbody id="mapperPreviewBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="mapper-grid">
+                        <div>
+                            <label for="mapColDate">Date (Required)</label>
+                            <select id="mapColDate"></select>
+                        </div>
+                        <div>
+                            <label for="mapColDescription">Description (Required)</label>
+                            <select id="mapColDescription"></select>
+                        </div>
+                        <div>
+                            <label for="mapColDebit">Debit / Withdrawal</label>
+                            <select id="mapColDebit"></select>
+                        </div>
+                        <div>
+                            <label for="mapColCredit">Credit / Deposit</label>
+                            <select id="mapColCredit"></select>
+                        </div>
+                        <div>
+                            <label for="mapColAmount">Single Amount (Optional)</label>
+                            <select id="mapColAmount"></select>
+                        </div>
+                        <div>
+                            <label for="mapColType">Dr/Cr Type (Optional)</label>
+                            <select id="mapColType"></select>
+                        </div>
+                        <div>
+                            <label for="mapColBalance">Balance (Optional)</label>
+                            <select id="mapColBalance"></select>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                        <button id="applyMapperBtn" type="button" class="btn-inline" onclick="runManualMappingExtract()">Extract with Custom Mapping</button>
+                        <small style="margin:0;color:var(--subtle);">Tip: Select either Debit + Credit columns, or Single Amount + Dr/Cr Type.</small>
+                    </div>
+                </div>
 
                 <p id="message"></p>
             </div>
@@ -2547,6 +2751,12 @@ footer a:hover {
                         <select id="txCategoryFilter" onchange="renderTransactionTable()">
                             <option value="All">All Categories</option>
                         </select>
+                        <div class="date-filter-group">
+                            <input id="txDateFrom" type="date" aria-label="From date" title="From Date" onchange="renderTransactionTable()">
+                            <span style="font-size:12px;color:var(--subtle);">to</span>
+                            <input id="txDateTo" type="date" aria-label="To date" title="To Date" onchange="renderTransactionTable()">
+                            <button id="txDateResetBtn" type="button" class="secondary btn-inline" onclick="resetTxFilters()">Reset</button>
+                        </div>
                         <span id="txCount" class="tx-count"></span>
                     </div>
 
@@ -2575,7 +2785,21 @@ footer a:hover {
                         <h2 style="margin-bottom:2px;color:var(--heading);">Upgrade Your Plan</h2>
                         <p id="currentPlanInfo" style="font-size:13.5px;color:var(--muted);margin:0;">Current Plan: Free (10 PDFs/mo &middot; 5 MB max)</p>
                     </div>
-                    <span id="planExpiryBadge" class="usage-pill hidden"></span>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                        <div class="billing-toggle-wrap" role="group" aria-label="Dashboard billing cycle">
+                            <button type="button" class="billing-toggle-btn active" data-billing-toggle="monthly" onclick="setBillingCycle('monthly')">Monthly</button>
+                            <button type="button" class="billing-toggle-btn" data-billing-toggle="yearly" onclick="setBillingCycle('yearly')">Yearly <span class="save-badge">Save 20%</span></button>
+                        </div>
+                        <span id="planExpiryBadge" class="usage-pill hidden"></span>
+                    </div>
+                </div>
+
+                <div class="coupon-bar">
+                    <span style="font-size:13px;font-weight:600;color:var(--heading);">Have a promo code?</span>
+                    <input id="couponInput" type="text" placeholder="e.g. LAUNCH20" maxlength="32" autocomplete="off">
+                    <button id="applyCouponBtn" type="button" class="secondary btn-inline" onclick="applyCouponCode()">Apply</button>
+                    <button id="clearCouponBtn" type="button" class="secondary btn-inline hidden" onclick="clearCouponCode()">Remove</button>
+                    <span id="couponStatus" class="coupon-status"></span>
                 </div>
 
                 <div class="pricing-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));">
@@ -2645,6 +2869,61 @@ footer a:hover {
                             </tr>
                         </thead>
                         <tbody id="billingHistoryRows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adminPanelCard" class="card hidden">
+                <div class="dash-header-row" style="margin-bottom:10px;">
+                    <div>
+                        <span class="pricing-badge" style="margin-bottom:6px;display:inline-block;">Founder Admin</span>
+                        <h2 style="margin-bottom:2px;color:var(--heading);">Business Overview</h2>
+                        <p style="font-size:13px;color:var(--muted);margin:0;">Private live metrics visible only to admin accounts.</p>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                        <button id="adminRefreshBtn" type="button" class="secondary btn-inline" onclick="loadAdminStats()">Refresh Stats</button>
+                        <button id="adminReminderBtn" type="button" class="btn-inline" onclick="triggerExpiryReminders()">Send 3-Day Expiry Reminders</button>
+                    </div>
+                </div>
+
+                <div class="admin-kpi-grid">
+                    <div class="admin-kpi">
+                        <div class="admin-kpi-label">Total Users</div>
+                        <div id="adminTotalUsers" class="admin-kpi-val">0</div>
+                        <div class="admin-kpi-sub">Registered accounts</div>
+                    </div>
+                    <div class="admin-kpi">
+                        <div class="admin-kpi-label">Active Paid Plans</div>
+                        <div id="adminPaidUsers" class="admin-kpi-val">0</div>
+                        <div id="adminTierBreakdown" class="admin-kpi-sub">Starter: 0 &middot; Pro: 0 &middot; Business: 0</div>
+                    </div>
+                    <div class="admin-kpi">
+                        <div class="admin-kpi-label">Total Revenue</div>
+                        <div id="adminTotalRevenue" class="admin-kpi-val">&#8377;0</div>
+                        <div class="admin-kpi-sub">Confirmed Razorpay orders</div>
+                    </div>
+                    <div class="admin-kpi">
+                        <div class="admin-kpi-label">Monthly PDFs</div>
+                        <div id="adminMonthConversions" class="admin-kpi-val">0</div>
+                        <div id="adminCurrentMonth" class="admin-kpi-sub">Current month</div>
+                    </div>
+                </div>
+
+                <h3 style="font-size:14.5px;margin:6px 0 10px;color:var(--heading);">Recent Payment Orders</h3>
+                <p id="adminPaymentsEmpty" style="font-size:13px;color:var(--subtle);margin:0;">No payment orders yet.</p>
+                <div id="adminPaymentsWrap" class="table-wrap hidden">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>User Email</th>
+                                <th>Plan</th>
+                                <th>Amount</th>
+                                <th>Coupon</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminPaymentsRows"></tbody>
                     </table>
                 </div>
             </div>
@@ -3209,6 +3488,13 @@ async function openDashboard() {
 
         await loadUsage();
         await loadBillingHistory();
+        const adminCard = document.getElementById("adminPanelCard");
+        if (data.is_admin && adminCard) {
+            adminCard.classList.remove("hidden");
+            await loadAdminStats();
+        } else if (adminCard) {
+            adminCard.classList.add("hidden");
+        }
         if (pendingUpgradePlan) {
             const upCard = document.getElementById("upgradeCard");
             if (upCard) upCard.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3314,15 +3600,55 @@ function updateRowCategory(txIndex, newCategory) {
     showToast("Category updated to " + newCategory, "info");
 }
 
+function normalizeTxDateIso(raw) {
+    if (!raw) return "";
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+    if (dmy) {
+        let y = dmy[3];
+        if (y.length === 2) y = "20" + y;
+        return y + "-" + dmy[2].padStart(2, "0") + "-" + dmy[1].padStart(2, "0");
+    }
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, "0");
+        const d = String(parsed.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+    }
+    return "";
+}
+
+function resetTxFilters() {
+    const s = document.getElementById("txSearch");
+    const c = document.getElementById("txCategoryFilter");
+    const f = document.getElementById("txDateFrom");
+    const t = document.getElementById("txDateTo");
+    if (s) s.value = "";
+    if (c) c.value = "All";
+    if (f) f.value = "";
+    if (t) t.value = "";
+    renderTransactionTable();
+}
+
 function renderTransactionTable() {
     const query = (document.getElementById("txSearch").value || "").trim().toLowerCase();
     const selectedCat = document.getElementById("txCategoryFilter").value || "All";
+    const dateFrom = (document.getElementById("txDateFrom")?.value || "").trim();
+    const dateTo = (document.getElementById("txDateTo")?.value || "").trim();
 
     const filtered = transactions
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => {
             const cat = item.Category || "Other";
             if (selectedCat !== "All" && cat !== selectedCat) return false;
+            if (dateFrom || dateTo) {
+                const iso = normalizeTxDateIso(item.Date);
+                if (!iso) return false;
+                if (dateFrom && iso < dateFrom) return false;
+                if (dateTo && iso > dateTo) return false;
+            }
             if (!query) return true;
             const haystack = [item.Date, item.Description, item.Category].join(" ").toLowerCase();
             return haystack.includes(query);
@@ -3527,7 +3853,7 @@ function renderAnalyticsCharts(txList, summary, fileCount) {
 }
 
 // PDF Upload (supports single PDF or Multi-PDF batch merge)
-async function uploadPDF() {
+async function uploadPDF(manualMappingObj = null) {
     const files = Array.from(document.getElementById("pdfFile").files || []);
 
     if (!files.length) {
@@ -3557,6 +3883,8 @@ async function uploadPDF() {
     progress.classList.remove("hidden");
 
     let combinedTx = [];
+    const priorFilesSignatures = new Set();
+    let duplicatesRemoved = 0;
     let firstOpening = null;
     let lastClosing = null;
     let totalDebit = 0;
@@ -3576,6 +3904,9 @@ async function uploadPDF() {
             if (pdfPassword) {
                 formData.append("pdf_password", pdfPassword);
             }
+            if (manualMappingObj) {
+                formData.append("manual_mapping", JSON.stringify(manualMappingObj));
+            }
 
             const response = await fetch(API + "/upload-pdf", {
                 method: "POST",
@@ -3592,13 +3923,33 @@ async function uploadPDF() {
                 if (typeof err === "string" && err.toLowerCase().includes("password")) {
                     const pwEl = document.getElementById("pdfPassword");
                     if (pwEl) pwEl.focus();
+                } else if (typeof err === "string" && /column|table|extract|header|date/i.test(err)) {
+                    showToast("Tip: Click 'Map Columns Manually' to map unusual bank layouts.", "info");
+                    const mapBtn = document.getElementById("openMapperBtn");
+                    if (mapBtn) mapBtn.focus();
                 }
                 break;
             }
 
             const txs = data.transactions || [];
             const sum = data.summary || {};
-            combinedTx = combinedTx.concat(txs);
+            const currentFileSigs = [];
+            for (const row of txs) {
+                const sig = [
+                    normalizeTxDateIso(row.Date) || String(row.Date || "").trim(),
+                    String(row.Description || "").trim().toLowerCase().replace(/\s+/g, " "),
+                    Number(parseNumericAmount(row.Debit)).toFixed(2),
+                    Number(parseNumericAmount(row.Credit)).toFixed(2),
+                    row.Balance !== undefined && row.Balance !== null ? Number(parseNumericAmount(row.Balance)).toFixed(2) : ""
+                ].join("|");
+                if (i > 0 && priorFilesSignatures.has(sig)) {
+                    duplicatesRemoved += 1;
+                    continue;
+                }
+                combinedTx.push(row);
+                currentFileSigs.push(sig);
+            }
+            for (const s of currentFileSigs) priorFilesSignatures.add(s);
 
             if (firstOpening === null && sum.opening_balance !== undefined && sum.opening_balance !== null) {
                 firstOpening = parseNumericAmount(sum.opening_balance);
@@ -3612,6 +3963,10 @@ async function uploadPDF() {
         }
 
         if (successCount > 0) {
+            if (duplicatesRemoved > 0) {
+                totalDebit = combinedTx.reduce((acc, r) => acc + parseNumericAmount(r.Debit), 0);
+                totalCredit = combinedTx.reduce((acc, r) => acc + parseNumericAmount(r.Credit), 0);
+            }
             transactions = combinedTx;
             statementSummary = {
                 opening_balance: firstOpening !== null ? Number(firstOpening.toFixed(2)) : 0,
@@ -3626,9 +3981,22 @@ async function uploadPDF() {
             document.getElementById("closing").textContent = formatAmount(statementSummary.closing_balance);
 
             document.getElementById("txSearch").value = "";
+            const dfEl = document.getElementById("txDateFrom");
+            const dtEl = document.getElementById("txDateTo");
+            if (dfEl) dfEl.value = "";
+            if (dtEl) dtEl.value = "";
+            closeColumnMapper();
             populateCategoryFilter();
             renderTransactionTable();
             renderAnalyticsCharts(transactions, statementSummary, successCount);
+            if (duplicatesRemoved > 0) {
+                const badgeEl = document.getElementById("batchInfoBadge");
+                if (badgeEl) {
+                    badgeEl.textContent = successCount + " PDFs merged · " + duplicatesRemoved + " duplicate" + (duplicatesRemoved > 1 ? "s" : "") + " removed";
+                    badgeEl.classList.remove("hidden");
+                }
+                showToast("Removed " + duplicatesRemoved + " overlapping duplicate transaction" + (duplicatesRemoved > 1 ? "s" : "") + " while merging.", "info");
+            }
 
             document.getElementById("results").classList.remove("hidden");
             if (successCount === files.length) {
@@ -3888,6 +4256,22 @@ async function logout() {
 }
 
 // Country-aware Currency Pricing (17 regional currencies + automatic detection)
+let currentBillingCycle = "monthly";
+let appliedCouponCode = "";
+let appliedCouponPct = 0;
+
+function setBillingCycle(cycle) {
+    currentBillingCycle = cycle === "yearly" ? "yearly" : "monthly";
+    document.querySelectorAll("[data-billing-toggle]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-billing-toggle") === currentBillingCycle);
+    });
+    const curSel = document.getElementById("currencySelect");
+    applyCurrency(curSel ? curSel.value : detectDefaultCurrency());
+    if (appliedCouponCode) {
+        applyCouponCode(true);
+    }
+}
+
 const CURRENCY_PRICING = {
     INR: { free: "\u20B90", starter: "\u20B9199", pro: "\u20B9499", business: "\u20B91,999", note: "Showing India pricing in INR (\u20B9). UPI, Cards & NetBanking supported at launch." },
     USD: { free: "$0", starter: "$5", pro: "$12", business: "$39", note: "Showing US / Global pricing in USD ($). You can switch currency anytime above." },
@@ -3976,17 +4360,45 @@ function detectDefaultCurrency() {
 function applyCurrency(code) {
     const chosen = CURRENCY_PRICING[code] ? code : "USD";
     const rates = CURRENCY_PRICING[chosen];
+    const isYearly = currentBillingCycle === "yearly";
+
+    function formatScaledPrice(monthlyStr, tier) {
+        if (!isYearly || tier === "free") return monthlyStr;
+        if (chosen === "INR") {
+            const exactInr = { starter: "\u20B91,910", pro: "\u20B94,790", business: "\u20B919,190" };
+            if (exactInr[tier]) return exactInr[tier];
+        }
+        const match = String(monthlyStr).match(/^([^0-9]*)([0-9,]+)(.*)$/);
+        if (!match) return monthlyStr;
+        const num = parseInt(match[2].replace(/,/g, ""), 10);
+        if (Number.isNaN(num) || num <= 0) return monthlyStr;
+        const annual = Math.round(num * 12 * 0.8);
+        return match[1] + annual.toLocaleString("en-US") + match[3];
+    }
 
     document.querySelectorAll("[data-plan-price]").forEach(el => {
         const tier = el.getAttribute("data-plan-price");
-        if (rates[tier]) el.textContent = rates[tier];
+        if (rates[tier]) el.textContent = formatScaledPrice(rates[tier], tier);
+    });
+
+    document.querySelectorAll(".pricing-amount .cycle").forEach(el => {
+        const card = el.closest(".pricing-card");
+        const priceEl = card ? card.querySelector("[data-plan-price]") : null;
+        const tier = priceEl ? priceEl.getAttribute("data-plan-price") : "";
+        if (tier === "free") return;
+        const inDash = Boolean(el.closest("#upgradeCard"));
+        if (isYearly) {
+            el.textContent = inDash ? "/ year (365 days)" : "/ year";
+        } else {
+            el.textContent = inDash ? "/ 30 days" : "/ month";
+        }
     });
 
     const selectEl = document.getElementById("currencySelect");
     if (selectEl) selectEl.value = chosen;
 
     const noteEl = document.getElementById("currencyFootnote");
-    if (noteEl) noteEl.textContent = rates.note;
+    if (noteEl) noteEl.textContent = rates.note + (isYearly ? " Showing annual billing with 20% savings." : "");
 }
 
 function onCurrencyChange(code) {
@@ -4032,7 +4444,7 @@ async function startUpgradeCheckout(plan) {
                 ...authHeaders(),
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ plan })
+            body: JSON.stringify({ plan, billing_cycle: currentBillingCycle, coupon_code: appliedCouponCode || null })
         });
         const order = await res.json();
 
@@ -4051,7 +4463,7 @@ async function startUpgradeCheckout(plan) {
             amount: order.amount,
             currency: order.currency,
             name: "StatementFlow",
-            description: order.plan_name + " Plan (30 days)",
+            description: order.plan_name + " Plan (" + (order.billing_cycle === "yearly" ? "365 days · Yearly" : "30 days") + (order.applied_coupon ? " · " + order.applied_coupon : "") + ")",
             order_id: order.order_id,
             prefill: {
                 name: order.user_name || "",
@@ -4476,6 +4888,317 @@ if (resetTokenFromUrl) {
     openDashboard();
 }
 
+
+// === Wave 1: Promo / Coupon Validation ===
+async function applyCouponCode(silent = false) {
+    const input = document.getElementById("couponInput");
+    const statusEl = document.getElementById("couponStatus");
+    const clearBtn = document.getElementById("clearCouponBtn");
+    const code = (input?.value || "").trim().toUpperCase();
+    if (!code) {
+        if (!silent) showToast("Enter a promo code first.", "error");
+        return;
+    }
+
+    try {
+        const res = await fetch(API + "/billing/validate-coupon", {
+            method: "POST",
+            headers: {
+                ...authHeaders(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                plan: "pro",
+                billing_cycle: currentBillingCycle,
+                coupon_code: code
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            appliedCouponCode = "";
+            appliedCouponPct = 0;
+            if (statusEl) {
+                statusEl.textContent = data.detail || "Invalid promo code.";
+                statusEl.className = "coupon-status invalid";
+            }
+            if (clearBtn) clearBtn.classList.add("hidden");
+            if (!silent) showToast(data.detail || "Invalid promo code.", "error");
+            return;
+        }
+        appliedCouponCode = data.coupon_code || code;
+        appliedCouponPct = data.discount_pct || 0;
+        if (input) input.value = appliedCouponCode;
+        if (statusEl) {
+            statusEl.textContent = appliedCouponCode + " applied (" + appliedCouponPct + "% off checkout!)";
+            statusEl.className = "coupon-status valid";
+        }
+        if (clearBtn) clearBtn.classList.remove("hidden");
+        if (!silent) showToast("Promo code " + appliedCouponCode + " applied (" + appliedCouponPct + "% off)!", "success");
+    } catch (_) {
+        if (!silent) showToast("Could not validate promo code right now.", "error");
+    }
+}
+
+function clearCouponCode() {
+    appliedCouponCode = "";
+    appliedCouponPct = 0;
+    const input = document.getElementById("couponInput");
+    const statusEl = document.getElementById("couponStatus");
+    const clearBtn = document.getElementById("clearCouponBtn");
+    if (input) input.value = "";
+    if (statusEl) {
+        statusEl.textContent = "";
+        statusEl.className = "coupon-status";
+    }
+    if (clearBtn) clearBtn.classList.add("hidden");
+}
+
+// === Wave 1: Custom Column Mapper (Fallback UI) ===
+async function openColumnMapper() {
+    const files = Array.from(document.getElementById("pdfFile").files || []);
+    if (!files.length) {
+        showToast("Select a PDF file first to inspect its columns.", "error");
+        return;
+    }
+
+    const btn = document.getElementById("openMapperBtn");
+    setButtonLoading(btn, true, "Inspecting PDF...", "Map Columns Manually");
+    try {
+        const formData = new FormData();
+        formData.append("file", files[0]);
+        const pdfPassword = document.getElementById("pdfPassword")?.value || "";
+        if (pdfPassword) formData.append("pdf_password", pdfPassword);
+
+        const res = await fetch(API + "/preview-pdf-tables", {
+            method: "POST",
+            headers: authHeaders(),
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.detail || "Could not preview PDF tables.", "error");
+            return;
+        }
+
+        const colCount = data.columns_count || 0;
+        const rows = data.preview_rows || [];
+        if (!colCount || !rows.length) {
+            showToast("No table rows detected in this PDF.", "error");
+            return;
+        }
+
+        const headEl = document.getElementById("mapperPreviewHead");
+        const bodyEl = document.getElementById("mapperPreviewBody");
+        if (headEl) {
+            const tr = document.createElement("tr");
+            for (let c = 0; c < colCount; c++) {
+                const th = document.createElement("th");
+                th.textContent = "Col " + (c + 1);
+                tr.appendChild(th);
+            }
+            headEl.innerHTML = "";
+            headEl.appendChild(tr);
+        }
+        if (bodyEl) {
+            bodyEl.innerHTML = "";
+            rows.slice(0, 6).forEach(r => {
+                const tr = document.createElement("tr");
+                for (let c = 0; c < colCount; c++) {
+                    const td = document.createElement("td");
+                    td.textContent = (r[c] || "").toString().slice(0, 60);
+                    tr.appendChild(td);
+                }
+                bodyEl.appendChild(tr);
+            });
+        }
+
+        const selectIds = [
+            "mapColDate",
+            "mapColDescription",
+            "mapColDebit",
+            "mapColCredit",
+            "mapColAmount",
+            "mapColType",
+            "mapColBalance"
+        ];
+        selectIds.forEach((id, idx) => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            sel.innerHTML = "";
+            const noneOpt = document.createElement("option");
+            noneOpt.value = "";
+            noneOpt.textContent = idx < 2 ? "-- Select column --" : "-- None --";
+            sel.appendChild(noneOpt);
+            for (let c = 0; c < colCount; c++) {
+                const opt = document.createElement("option");
+                opt.value = String(c);
+                opt.textContent = "Col " + (c + 1);
+                sel.appendChild(opt);
+            }
+        });
+
+        const box = document.getElementById("columnMapperBox");
+        if (box) {
+            box.classList.remove("hidden");
+            box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+    } catch (_) {
+        showToast("Could not connect to server to preview PDF columns.", "error");
+    } finally {
+        setButtonLoading(btn, false, "Inspecting PDF...", "Map Columns Manually");
+    }
+}
+
+function closeColumnMapper() {
+    const box = document.getElementById("columnMapperBox");
+    if (box) box.classList.add("hidden");
+}
+
+async function runManualMappingExtract() {
+    const dateVal = document.getElementById("mapColDate")?.value;
+    const descVal = document.getElementById("mapColDescription")?.value;
+    const debitVal = document.getElementById("mapColDebit")?.value;
+    const creditVal = document.getElementById("mapColCredit")?.value;
+    const amtVal = document.getElementById("mapColAmount")?.value;
+    const typeVal = document.getElementById("mapColType")?.value;
+    const balVal = document.getElementById("mapColBalance")?.value;
+
+    if (dateVal === "" || descVal === "") {
+        showToast("Please select both Date and Description columns.", "error");
+        return;
+    }
+    if (debitVal === "" && creditVal === "" && amtVal === "") {
+        showToast("Select Debit/Credit columns or a Single Amount column.", "error");
+        return;
+    }
+
+    const mapping = {
+        Date: parseInt(dateVal, 10),
+        Description: parseInt(descVal, 10)
+    };
+    if (debitVal !== "") mapping.Debit = parseInt(debitVal, 10);
+    if (creditVal !== "") mapping.Credit = parseInt(creditVal, 10);
+    if (amtVal !== "") mapping.Amount = parseInt(amtVal, 10);
+    if (typeVal !== "") mapping.Type = parseInt(typeVal, 10);
+    if (balVal !== "") mapping.Balance = parseInt(balVal, 10);
+
+    await uploadPDF(mapping);
+}
+
+// === Wave 1: Private Founder Admin Panel ===
+async function loadAdminStats() {
+    try {
+        const res = await fetch(API + "/admin/stats", {
+            headers: authHeaders()
+        });
+        if (!res.ok) return;
+        const stats = await res.json();
+
+        document.getElementById("adminTotalUsers").textContent = String(stats.total_users ?? 0);
+        document.getElementById("adminPaidUsers").textContent = String(stats.active_paid_users ?? 0);
+        const tc = stats.tier_counts || {};
+        document.getElementById("adminTierBreakdown").textContent =
+            "Starter: " + (tc.starter || 0) + " · Pro: " + (tc.pro || 0) + " · Business: " + (tc.business || 0);
+        document.getElementById("adminTotalRevenue").textContent =
+            "\u20B9" + Number(stats.total_revenue_inr || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+        document.getElementById("adminMonthConversions").textContent = String(stats.month_conversions ?? 0);
+        document.getElementById("adminCurrentMonth").textContent = "Month: " + (stats.current_month || "");
+
+        const payments = stats.recent_payments || [];
+        const emptyEl = document.getElementById("adminPaymentsEmpty");
+        const wrapEl = document.getElementById("adminPaymentsWrap");
+        const tbody = document.getElementById("adminPaymentsRows");
+        if (!payments.length) {
+            if (emptyEl) emptyEl.classList.remove("hidden");
+            if (wrapEl) wrapEl.classList.add("hidden");
+            return;
+        }
+        if (emptyEl) emptyEl.classList.add("hidden");
+        if (wrapEl) wrapEl.classList.remove("hidden");
+        if (tbody) {
+            tbody.innerHTML = "";
+            payments.forEach(p => {
+                const tr = document.createElement("tr");
+                const dateStr = p.date ? new Date(p.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+                const planLabel = (p.plan_tier || "").toUpperCase() + (p.billing_cycle === "yearly" ? " (Yr)" : "");
+                const cells = [
+                    dateStr,
+                    p.email || "-",
+                    planLabel,
+                    "\u20B9" + Number(p.amount_inr || 0).toLocaleString("en-IN"),
+                    p.coupon_code || "—",
+                    (p.status || "").toUpperCase()
+                ];
+                cells.forEach(val => {
+                    const td = document.createElement("td");
+                    td.textContent = val;
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+    } catch (_) {
+        console.error("Failed to load admin stats.");
+    }
+}
+
+async function triggerExpiryReminders() {
+    const btn = document.getElementById("adminReminderBtn");
+    setButtonLoading(btn, true, "Checking plans...", "Send 3-Day Expiry Reminders");
+    try {
+        const res = await fetch(API + "/admin/send-expiry-reminders", {
+            method: "POST",
+            headers: authHeaders()
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.detail || "Could not run expiry reminder check.", "error");
+            return;
+        }
+        showToast(data.message || "Expiry reminders checked.", "success");
+    } catch (_) {
+        showToast("Server error while checking expiry reminders.", "error");
+    } finally {
+        setButtonLoading(btn, false, "Checking plans...", "Send 3-Day Expiry Reminders");
+    }
+}
+
+// === Wave 1: PWA Install Prompt & Service Worker ===
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById("installAppBtn");
+    if (btn) btn.classList.remove("hidden");
+});
+
+window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById("installAppBtn");
+    if (btn) btn.classList.add("hidden");
+    showToast("StatementFlow installed on your device!", "success");
+});
+
+async function promptInstallApp() {
+    if (!deferredInstallPrompt) {
+        showToast("Use your browser menu -> 'Add to Home screen' to install.", "info");
+        return;
+    }
+    deferredInstallPrompt.prompt();
+    try {
+        await deferredInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredInstallPrompt = null;
+    const btn = document.getElementById("installAppBtn");
+    if (btn) btn.classList.add("hidden");
+}
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+}
 </script>
 </body>
 </html>
