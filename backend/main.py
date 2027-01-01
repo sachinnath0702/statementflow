@@ -1,5 +1,8 @@
+import json
 import logging
 import os
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from io import BytesIO
 
@@ -36,6 +39,8 @@ from backend.database import (
 from backend.models import RevokedToken, Usage, User
 from backend.schemas import (
     AccountDeleteRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserLogin,
     UserPublic,
@@ -43,8 +48,11 @@ from backend.schemas import (
 )
 from backend.security import (
     create_access_token,
+    create_password_reset_token,
     decode_access_token,
+    decode_password_reset_token,
     hash_password,
+    password_fingerprint,
     verify_password
 )
 
@@ -238,6 +246,152 @@ def login_user(request: Request, user_data: UserLogin):
             "token_type": "bearer"
         }
 
+    finally:
+        db.close()
+
+
+
+
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "https://statementflow-1.onrender.com"
+).rstrip("/")
+
+
+def send_reset_email(to_email: str, user_name: str, reset_link: str) -> bool:
+    api_key = os.getenv("RESEND_API_KEY")
+    if not api_key:
+        logger.warning("RESEND_API_KEY is not configured; reset email not sent.")
+        return False
+
+    from_email = os.getenv(
+        "RESEND_FROM_EMAIL",
+        "StatementFlow <onboarding@resend.dev>"
+    )
+
+    payload = json.dumps({
+        "from": from_email,
+        "to": [to_email],
+        "subject": "Reset your StatementFlow password",
+        "html": (
+            f"<p>Hi {user_name},</p>"
+            "<p>We received a request to reset your StatementFlow password. "
+            "Click the button below to set a new password (link expires in 15 minutes):</p>"
+            f'<p><a href="{reset_link}" style="display:inline-block;padding:12px 20px;'
+            'background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;'
+            'font-weight:bold;">Reset Password</a></p>'
+            f"<p>Or copy this link into your browser:<br>{reset_link}</p>"
+            "<p>If you did not request this, you can safely ignore this email.</p>"
+        )
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "StatementFlow/1.0"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return 200 <= resp.status < 300
+    except (urllib.error.URLError, TimeoutError):
+        logger.exception("Failed to send password reset email via Resend")
+        return False
+
+
+@app.post("/forgot-password")
+@limiter.limit("3/minute")
+async def forgot_password(
+    request: Request,
+    payload: ForgotPasswordRequest
+):
+    generic_response = {
+        "message": (
+            "If an account with that email exists, "
+            "a password reset link has been sent."
+        )
+    }
+
+    db = get_database_session()
+    try:
+        normalized_email = str(payload.email).strip().lower()
+        user = db.query(User).filter(
+            User.email == normalized_email
+        ).first()
+
+        if not user or not user.is_active:
+            return generic_response
+
+        token = create_password_reset_token(user.id, user.password_hash)
+        reset_link = f"{FRONTEND_URL}/?reset_token={token}"
+        user_name = user.name
+    finally:
+        db.close()
+
+    await run_in_threadpool(
+        send_reset_email,
+        normalized_email,
+        user_name,
+        reset_link
+    )
+    return generic_response
+
+
+@app.post("/reset-password")
+@limiter.limit("5/minute")
+def reset_password(
+    request: Request,
+    payload: ResetPasswordRequest
+):
+    token_data = decode_password_reset_token(payload.token)
+    if not token_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or expired password reset link."
+        )
+
+    try:
+        user_id = int(token_data.get("sub"))
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid password reset link."
+        )
+
+    token_fp = token_data.get("pwd_fp")
+    if not token_fp:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid password reset link."
+        )
+
+    db = get_database_session()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid or expired password reset link."
+            )
+
+        # Single-use guarantee: token fingerprint must match current password hash
+        if password_fingerprint(user.password_hash) != token_fp:
+            raise HTTPException(
+                status_code=400,
+                detail="This reset link has already been used or is no longer valid."
+            )
+
+        user.password_hash = hash_password(payload.new_password)
+        db.commit()
+
+        return {
+            "message": "Password updated successfully! You can now log in."
+        }
     finally:
         db.close()
 

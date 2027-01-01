@@ -57,3 +57,21 @@ class AccountDeleteRequest(BaseModel):
         min_length=1,
         max_length=128
     )
+
+
+class ForgotPasswordRequest(BaseModel):
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+
+    token: str = Field(
+        min_length=10,
+        max_length=1024
+    )
+
+    new_password: str = Field(
+        min_length=12,
+        max_length=128
+    )
