@@ -492,7 +492,63 @@ function downloadCSV() {
     link.click();
     URL.revokeObjectURL(url);
 }
+function downloadExcel() {
+    if (!transactions.length) {
+        alert("No transactions available.");
+        return;
+    }
 
+    if (typeof XLSX === "undefined") {
+        alert("Excel library not loaded. Please refresh the page.");
+        return;
+    }
+
+    const workbook = XLSX.utils.book_new();
+
+    // Sheet 1: Transactions
+    const transactionSheet = XLSX.utils.json_to_sheet(
+        transactions,
+        {
+            header: [
+                "Date",
+                "Description",
+                "Debit",
+                "Credit",
+                "Balance",
+                "Category"
+            ]
+        }
+    );
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        transactionSheet,
+        "Transactions"
+    );
+
+    // Sheet 2: Summary
+    const summaryData = [
+        ["Statement Summary", "Value"],
+        ["Opening Balance", statementSummary.opening_balance ?? 0],
+        ["Total Debit", statementSummary.total_debit ?? 0],
+        ["Total Credit", statementSummary.total_credit ?? 0],
+        ["Closing Balance", statementSummary.closing_balance ?? 0],
+        ["Total Transactions", transactions.length]
+    ];
+
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        summarySheet,
+        "Summary"
+    );
+
+    XLSX.writeFile(
+        workbook,
+        "statementflow_report.xlsx"
+    );
+}
 async function logout() {
     const token = sessionStorage.getItem("sf_token");
 
