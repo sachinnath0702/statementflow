@@ -1,134 +1,232 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Privacy Policy for StatementFlow, the PDF bank statement converter prototype.">
     <title>Privacy Policy - StatementFlow</title>
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
         body {
-            font-family: Arial, sans-serif;
-            max-width: 850px;
-            margin: 40px auto;
-            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
             line-height: 1.7;
-            color: #222;
-            background: #f8fafc;
+            color: #1e293b;
+            background: #f4f7fb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: #0f1d38;
+            color: #ffffff;
+            padding: 16px 24px;
+            box-shadow: 0 2px 10px rgba(15, 29, 56, 0.14);
+        }
+        .header-inner {
+            max-width: 840px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            text-decoration: none;
+        }
+        .back-link {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            color: #ffffff;
+        }
+        .page-wrap {
+            flex: 1;
+            padding: 32px 20px 48px;
         }
         main {
-            background: white;
-            padding: 28px;
-            border-radius: 12px;
+            max-width: 840px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 34px 36px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
         }
-        h1, h2 { color: #173b70; }
-        a { color: #1769aa; }
+        h1 {
+            color: #0f1d38;
+            font-size: 30px;
+            margin-bottom: 6px;
+        }
+        .meta {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        h2 {
+            color: #0f1d38;
+            font-size: 19px;
+            margin: 26px 0 10px;
+        }
+        p {
+            margin-bottom: 12px;
+        }
+        ul {
+            margin: 8px 0 14px 22px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        footer {
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            padding: 20px 16px;
+            color: #64748b;
+            font-size: 13.5px;
+        }
+        @media (max-width: 600px) {
+            main {
+                padding: 22px 18px;
+            }
+        }
     </style>
 </head>
 <body>
-<main>
-    <h1>Privacy Policy</h1>
-    <p><strong>StatementFlow</strong></p>
-    <p>Last updated: January 1, 2027</p>
 
-    <h2>1. Introduction</h2>
-    <p>
-        StatementFlow is a bank statement conversion prototype.
-        This policy explains what information may be processed
-        when you use the service.
-    </p>
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo">StatementFlow</a>
+        <a href="index.html" class="back-link">&larr; Back to StatementFlow</a>
+    </div>
+</header>
 
-    <h2>2. Information We Collect</h2>
-    <ul>
-        <li>Account information such as name and email address.</li>
-        <li>Password information stored as a secure password hash.</li>
-        <li>Usage information such as monthly conversion counts.</li>
-        <li>Technical information that may be processed by our hosting
-            and infrastructure providers.</li>
-    </ul>
+<div class="page-wrap">
+    <main>
+        <h1>Privacy Policy</h1>
+        <p class="meta"><strong>StatementFlow</strong> &middot; Last updated: January 1, 2027</p>
 
-    <h2>3. PDF File Processing</h2>
-    <p>
-        The current upload handler reads PDF files into application
-        memory for processing and extracts transaction information.
-        The application code reviewed so far does not intentionally
-        save uploaded PDF files to the application database.
-    </p>
-    <p>
-        This does not guarantee that no temporary copies or technical
-        records can exist in hosting infrastructure, logs, or backups.
-        Our complete retention and deletion practices are still being
-        reviewed.
-    </p>
+        <h2>1. Introduction</h2>
+        <p>
+            StatementFlow is a bank statement conversion prototype.
+            This policy explains what information may be processed
+            when you use the service.
+        </p>
 
-    <h2>4. How We Use Information</h2>
-    <ul>
-        <li>To provide account registration and login.</li>
-        <li>To process uploaded PDF files.</li>
-        <li>To track monthly conversion usage.</li>
-        <li>To maintain and troubleshoot the service.</li>
-    </ul>
+        <h2>2. Information We Collect</h2>
+        <ul>
+            <li>Account information such as name and email address.</li>
+            <li>Password information stored as a secure password hash.</li>
+            <li>Usage information such as monthly conversion counts.</li>
+            <li>Technical information that may be processed by our hosting
+                and infrastructure providers.</li>
+        </ul>
 
-    <h2>5. Third-Party Services</h2>
-    <p>
-        StatementFlow currently uses third-party infrastructure and
-        services, including Render for hosting, Supabase for database
-        services, and a third-party JavaScript library for Excel export.
-        These providers may process technical information as needed
-        to provide their services.
-    </p>
+        <h2>3. PDF File Processing</h2>
+        <p>
+            The current upload handler reads PDF files into application
+            memory for processing and extracts transaction information.
+            The application code reviewed so far does not intentionally
+            save uploaded PDF files to the application database.
+        </p>
+        <p>
+            This does not guarantee that no temporary copies or technical
+            records can exist in hosting infrastructure, logs, or backups.
+            Our complete retention and deletion practices are still being
+            reviewed.
+        </p>
 
-    <h2>6. Data Security</h2>
-    <p>
-        We use measures such as password hashing and token-based
-        authentication. However, this prototype has not completed
-        a full independent security review. We cannot guarantee
-        absolute security.
-    </p>
+        <h2>4. How We Use Information</h2>
+        <ul>
+            <li>To provide account registration and login.</li>
+            <li>To process uploaded PDF files.</li>
+            <li>To track monthly conversion usage.</li>
+            <li>To maintain and troubleshoot the service.</li>
+        </ul>
 
-    <h2>7. Data Retention and Deletion</h2>
-    <p>
-        Users can request permanent account deletion through the Account Settings section of StatementFlow.
-        Account deletion requires password confirmation. Once the deletion request is successfully processed:
+        <h2>5. Third-Party Services</h2>
+        <p>
+            StatementFlow currently uses third-party infrastructure and
+            services, including Render for hosting, Supabase for database
+            services, and a third-party JavaScript library for Excel export.
+            These providers may process technical information as needed
+            to provide their services.
+        </p>
 
-        - The user's account record is deleted from the application database.
-        - Associated monthly usage records are deleted through database cascading.
-        - The deleted account can no longer authenticate using its previous account credentials.
+        <h2>6. Data Security</h2>
+        <p>
+            We use measures such as password hashing and token-based
+            authentication. However, this prototype has not completed
+            a full independent security review. We cannot guarantee
+            absolute security.
+        </p>
 
-        Important retention limitations:
-        Account deletion from the application database does not necessarily remove information immediately from infrastructure logs, temporary files, provider backups, or other technical records. Such information may remain subject to the retention practices of our hosting and infrastructure providers.
-        We are continuing to review our data retention and deletion practices. For privacy-related questions, contact support.statementflow@gmail.com.
-    </p>
+        <h2>7. Data Retention and Deletion</h2>
+        <p>
+            Users can request permanent account deletion through the Account Settings section of StatementFlow.
+            Account deletion requires password confirmation. Once the deletion request is successfully processed:
+        </p>
+        <ul>
+            <li>The user's account record is deleted from the application database.</li>
+            <li>Associated monthly usage records are deleted through database cascading.</li>
+            <li>The deleted account can no longer authenticate using its previous account credentials.</li>
+        </ul>
+        <p>
+            <strong>Important retention limitations:</strong> Account deletion from the application database does not necessarily remove information immediately from infrastructure logs, temporary files, provider backups, or other technical records. Such information may remain subject to the retention practices of our hosting and infrastructure providers.
+        </p>
+        <p>
+            We are continuing to review our data retention and deletion practices. For privacy-related questions, contact <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a>.
+        </p>
 
-    <h2>8. Prototype Notice</h2>
-    <p>
-        StatementFlow is currently a testing-stage prototype and is not intended for processing real customer financial documents.
-        Do not upload real bank statements, sensitive financial documents, or personal financial information. Use synthetic test files only.
-        The service has not completed a full production security, privacy, or compliance review. Do not rely on StatementFlow for financial decisions or official financial records.
-    </p>
+        <h2>8. Prototype Notice</h2>
+        <p>
+            StatementFlow is currently a testing-stage prototype and is not intended for processing real customer financial documents.
+            Do not upload real bank statements, sensitive financial documents, or personal financial information. Use synthetic test files only.
+            The service has not completed a full production security, privacy, or compliance review. Do not rely on StatementFlow for financial decisions or official financial records.
+        </p>
 
-    <h2>9. Children's Privacy</h2>
-    <p>
-        StatementFlow is not intended to collect personal information
-        from children. Users should not use the service if they are
-        below the age permitted by applicable laws without appropriate
-        parental or guardian involvement.
-    </p>
+        <h2>9. Children's Privacy</h2>
+        <p>
+            StatementFlow is not intended to collect personal information
+            from children. Users should not use the service if they are
+            below the age permitted by applicable laws without appropriate
+            parental or guardian involvement.
+        </p>
 
-    <h2>10. Changes to This Policy</h2>
-    <p>
-        We may update this policy as the service and its data practices
-        change. The latest version will be published on this page.
-    </p>
+        <h2>10. Changes to This Policy</h2>
+        <p>
+            We may update this policy as the service and its data practices
+            change. The latest version will be published on this page.
+        </p>
 
-    <h2>11. Contact Us</h2>
-    <p>
-        For privacy-related questions, contact:
-        <a href="mailto:support.statementflow@gmail.com">
-            support.statementflow@gmail.com
-        </a>
-    </p>
+        <h2>11. Contact Us</h2>
+        <p>
+            For privacy-related questions, contact:
+            <a href="mailto:support.statementflow@gmail.com">support.statementflow@gmail.com</a>
+        </p>
 
-    <p><a href="index.html">Back to StatementFlow</a></p>
-</main>
+        <p style="margin-top:24px;"><a href="index.html">&larr; Back to StatementFlow</a></p>
+    </main>
+</div>
+
+<footer>
+    <p>&copy; 2027 StatementFlow. All rights reserved.</p>
+</footer>
+
 </body>
 </html>

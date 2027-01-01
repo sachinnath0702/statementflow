@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -888,4 +887,790 @@ footer a:hover {
                 <div class="section-head">
                     <h2>Sample Extracted Output</h2>
                     <p>Preview of the summary totals and structured transaction table StatementFlow generates from a synthetic statement.</p>
-      
+                </div>
+
+                <div class="card">
+                    <div class="stats">
+                        <div class="stat">
+                            Opening Balance
+                            <strong>24,500.00</strong>
+                        </div>
+                        <div class="stat">
+                            Total Debit
+                            <strong>4,820.50</strong>
+                        </div>
+                        <div class="stat">
+                            Total Credit
+                            <strong>15,000.00</strong>
+                        </div>
+                        <div class="stat">
+                            Closing Balance
+                            <strong>34,679.50</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Debit</th>
+                                    <th>Credit</th>
+                                    <th>Balance</th>
+                                    <th>Category</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2027-01-02</td>
+                                    <td>ACME PAYROLL DIRECT DEPOSIT</td>
+                                    <td>-</td>
+                                    <td>15,000.00</td>
+                                    <td>39,500.00</td>
+                                    <td><span class="cat-pill">Income</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2027-01-04</td>
+                                    <td>CITY ELECTRIC UTILITY AUTOPAY</td>
+                                    <td>3,250.00</td>
+                                    <td>-</td>
+                                    <td>36,250.00</td>
+                                    <td><span class="cat-pill">Utilities</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2027-01-06</td>
+                                    <td>FRESH MART GROCERY #104</td>
+                                    <td>1,570.50</td>
+                                    <td>-</td>
+                                    <td>34,679.50</td>
+                                    <td><span class="cat-pill">Groceries</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HOW IT WORKS -->
+            <section id="how-it-works" class="section-block">
+                <div class="section-head">
+                    <h2>How It Works</h2>
+                    <p>Three steps from PDF statement to clean spreadsheet data.</p>
+                </div>
+
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <h3>Upload a PDF Statement</h3>
+                        <p>Select a synthetic PDF bank statement (up to 5 MB). Files are read in memory for extraction rather than saved to the database.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <h3>Review Summary &amp; Rows</h3>
+                        <p>Inspect opening balance, total debits, total credits, closing balance, and categorized transaction rows right in your dashboard.</p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <h3>Export CSV or Excel</h3>
+                        <p>Download a UTF-8 CSV or a formatted two-sheet Excel (.xlsx) workbook containing both Transactions and Summary tabs.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FREE PLAN -->
+            <section id="free-plan" class="section-block">
+                <div class="plan-card">
+                    <div>
+                        <h3>Free Prototype Plan</h3>
+                        <p>Create an account to test StatementFlow with up to <strong>10 PDF conversions per month</strong>, including CSV export, two-sheet Excel (.xlsx) export, and instant usage tracking.</p>
+                    </div>
+                    <div class="plan-price">
+                        <div class="price">$0</div>
+                        <div class="period">10 PDFs / month</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- POST-LOGIN DASHBOARD -->
+        <div id="dashboard" class="hidden">
+
+            <div class="card">
+                <div class="dash-header-row">
+                    <div>
+                        <h2 style="margin-bottom:4px;">Dashboard</h2>
+                        <p id="welcome" style="color:var(--muted);">Welcome!</p>
+                    </div>
+                    <div id="usage" class="usage-pill">Loading usage...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom:6px;">Upload Bank Statement</h2>
+                <p style="margin-bottom:12px;"><small>Upload a synthetic test PDF (max 5 MB) while testing.</small></p>
+
+                <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+
+                <button id="uploadBtn" type="button" onclick="uploadPDF()" style="max-width:240px;">Convert PDF</button>
+
+                <p id="message"></p>
+            </div>
+
+            <div id="results" class="hidden">
+
+                <div class="card">
+                    <h2 style="margin-bottom:14px;">Statement Summary</h2>
+
+                    <div class="stats" style="margin-bottom:0;">
+                        <div class="stat">
+                            Opening Balance
+                            <strong id="opening">-</strong>
+                        </div>
+                        <div class="stat">
+                            Total Debit
+                            <strong id="debit">-</strong>
+                        </div>
+                        <div class="stat">
+                            Total Credit
+                            <strong id="credit">-</strong>
+                        </div>
+                        <div class="stat">
+                            Closing Balance
+                            <strong id="closing">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="dash-header-row">
+                        <h2 style="margin-bottom:0;">Extracted Transactions</h2>
+                        <div class="action-row" style="margin:0;">
+                            <button type="button" onclick="downloadCSV()">Download CSV</button>
+                            <button type="button" onclick="downloadExcel()">Download Excel (.xlsx)</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Debit</th>
+                                    <th>Credit</th>
+                                    <th>Balance</th>
+                                    <th>Category</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="card danger-card">
+                <h2>Account Settings</h2>
+                <p style="color:var(--muted);font-size:14px;margin-bottom:12px;">
+                    Permanently delete your StatementFlow account and associated usage records.
+                </p>
+
+                <button type="button" class="danger-btn" style="max-width:220px;" onclick="showDeleteAccount()">
+                    Delete Account
+                </button>
+
+                <div id="deleteAccountForm" class="hidden" style="margin-top:16px;max-width:420px;">
+                    <p style="font-size:14px;margin-bottom:8px;"><strong>Confirm your password to continue.</strong></p>
+
+                    <div class="password-wrap">
+                        <input
+                            type="password"
+                            id="deletePassword"
+                            placeholder="Enter your account password"
+                            autocomplete="current-password"
+                        >
+                        <button type="button" class="toggle-pw" onclick="togglePassword('deletePassword', this)">Show</button>
+                    </div>
+
+                    <div class="action-row">
+                        <button type="button" class="danger-btn" onclick="deleteAccount()">
+                            Permanently Delete My Account
+                        </button>
+                        <button type="button" class="secondary" onclick="hideDeleteAccount()">
+                            Cancel
+                        </button>
+                    </div>
+
+                    <p id="deleteMessage" style="margin-top:10px;font-size:13.5px;color:var(--danger);"></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="mailto:support.statementflow@gmail.com">Contact Support</a>
+    </div>
+    <p>&copy; 2027 StatementFlow. All rights reserved.</p>
+</footer>
+
+<!-- Excel library -->
+<script
+    src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+    integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
+    crossorigin="anonymous">
+</script>
+<script>
+
+const API = "https://statementflow-xy36.onrender.com";
+
+let transactions = [];
+let statementSummary = {};
+
+// UI Helpers
+
+function setAuthMessage(text, type = "info") {
+    const box = document.getElementById("authMessage");
+    if (!text) {
+        box.textContent = "";
+        box.className = "status-box hidden";
+        return;
+    }
+    box.textContent = text;
+    box.className = "status-box status-" + type;
+}
+
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "Show" : "Hide";
+}
+
+function showForgotPasswordNote() {
+    document.getElementById("forgotNote").classList.toggle("hidden");
+}
+
+function focusAuth(mode) {
+    if (mode === "register") {
+        showRegister();
+    } else {
+        showLogin();
+    }
+    document.getElementById("authSection").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// Authentication UI
+
+function showRegister() {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("registerForm").classList.remove("hidden");
+    document.getElementById("tabLogin").classList.remove("active");
+    document.getElementById("tabRegister").classList.add("active");
+    setAuthMessage("");
+}
+
+function showLogin() {
+    document.getElementById("registerForm").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+    document.getElementById("tabRegister").classList.remove("active");
+    document.getElementById("tabLogin").classList.add("active");
+    setAuthMessage("");
+}
+
+function message(text) {
+    document.getElementById("message").textContent = text;
+}
+
+// Support Enter key inside login & register inputs
+document.getElementById("loginForm").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        login();
+    }
+});
+
+document.getElementById("registerForm").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        register();
+    }
+});
+
+// Register
+
+async function register() {
+    const termsChecked = document.getElementById("regTerms").checked;
+    if (!termsChecked) {
+        setAuthMessage("Please agree to the Terms & Conditions and Privacy Policy to register.", "error");
+        return;
+    }
+
+    const data = {
+        name: document.getElementById("regName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        password: document.getElementById("regPassword").value
+    };
+
+    if (!data.name || !data.email || data.password.length < 12) {
+        setAuthMessage("Please enter your name, a valid email, and a password of at least 12 characters.", "error");
+        return;
+    }
+
+    const btn = document.getElementById("registerSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Creating account...";
+    setAuthMessage("Connecting to server (may take a moment if waking up)...", "info");
+
+    try {
+        const response = await fetch(API + "/register", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            setAuthMessage(result.detail || "Registration failed.", "error");
+            return;
+        }
+
+        showLogin();
+        setAuthMessage("Registration successful! Please login with your new account.", "success");
+
+    } catch (error) {
+        setAuthMessage("Could not connect to server. Please try again.", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Register";
+    }
+}
+
+// Login
+
+async function login() {
+    const data = {
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+    };
+
+    if (!data.email || !data.password) {
+        setAuthMessage("Please enter your email and password.", "error");
+        return;
+    }
+
+    const btn = document.getElementById("loginSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Signing in...";
+    setAuthMessage("Connecting to server (may take a moment if waking up)...", "info");
+
+    try {
+        const response = await fetch(API + "/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            setAuthMessage(result.detail || "Login failed.", "error");
+            return;
+        }
+
+        sessionStorage.setItem("sf_token", result.access_token);
+        setAuthMessage("");
+        await openDashboard();
+
+    } catch (error) {
+        setAuthMessage("Could not connect to server. Please try again.", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Login";
+    }
+}
+
+// Authentication headers
+
+function authHeaders() {
+    return {
+        "Authorization": "Bearer " + sessionStorage.getItem("sf_token")
+    };
+}
+
+// Dashboard
+
+async function openDashboard() {
+    try {
+        const response = await fetch(API + "/dashboard", {
+            headers: authHeaders()
+        });
+
+        if (!response.ok) {
+            await logout();
+            return;
+        }
+
+        const data = await response.json();
+
+        document.getElementById("landingSection").classList.add("hidden");
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("publicNav").classList.add("hidden");
+        document.getElementById("navLoginBtn").classList.add("hidden");
+        document.getElementById("navRegisterBtn").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        document.getElementById("welcome").textContent =
+            "Welcome, " + data.user.name;
+
+        await loadUsage();
+
+    } catch (error) {
+        setAuthMessage("Dashboard connection failed. Please try logging in again.", "error");
+    }
+}
+
+// Usage
+
+async function loadUsage() {
+    try {
+        const response = await fetch(API + "/usage", {
+            headers: authHeaders()
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            message(data.detail || "Could not load usage.");
+            return;
+        }
+
+        document.getElementById("usage").textContent =
+            "Monthly usage: " + data.conversion_count +
+            " / " + data.monthly_limit +
+            " | Remaining: " + data.remaining;
+
+    } catch (error) {
+        message("Could not load usage.");
+    }
+}
+
+// PDF Upload
+
+async function uploadPDF() {
+    const file = document.getElementById("pdfFile").files[0];
+
+    if (!file) {
+        message("Please select a PDF file.");
+        return;
+    }
+
+    if (file.type !== "application/pdf") {
+        message("Please select a valid PDF.");
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        message("Maximum file size is 5 MB.");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const btn = document.getElementById("uploadBtn");
+    btn.disabled = true;
+    btn.textContent = "Converting...";
+    message("Processing PDF...");
+
+    try {
+        const response = await fetch(API + "/upload-pdf", {
+            method: "POST",
+            headers: authHeaders(),
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            message(data.detail || "PDF conversion failed.");
+            return;
+        }
+
+        transactions = data.transactions || [];
+        statementSummary = data.summary || {};
+
+        document.getElementById("opening").textContent =
+            statementSummary.opening_balance ?? "-";
+
+        document.getElementById("debit").textContent =
+            statementSummary.total_debit ?? "-";
+
+        document.getElementById("credit").textContent =
+            statementSummary.total_credit ?? "-";
+
+        document.getElementById("closing").textContent =
+            statementSummary.closing_balance ?? "-";
+
+        const tbody = document.getElementById("transactionRows");
+        tbody.replaceChildren();
+
+        transactions.forEach(item => {
+            const tr = document.createElement("tr");
+
+            [
+                item.Date,
+                item.Description,
+                item.Debit,
+                item.Credit,
+                item.Balance,
+                item.Category
+            ].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value ?? "-";
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById("results").classList.remove("hidden");
+        message("PDF converted successfully!");
+        document.getElementById("pdfFile").value = "";
+
+        await loadUsage();
+
+    } catch (error) {
+        message("Server connection failed.");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Convert PDF";
+    }
+}
+
+// CSV Export
+
+function downloadCSV() {
+    if (!transactions.length) {
+        alert("No transactions available.");
+        return;
+    }
+
+    const columns = [
+        "Date", "Description", "Debit",
+        "Credit", "Balance", "Category"
+    ];
+
+    const escapeCSV = value => {
+        let text = String(value ?? "");
+
+        if (/^[\s]*[=+\-@]/.test(text)) {
+            text = "'" + text;
+        }
+
+        return '"' + text.replace(/"/g, '""') + '"';
+    };
+
+    const rows = [
+        columns.map(escapeCSV).join(","),
+        ...transactions.map(item =>
+            columns.map(col => escapeCSV(item[col])).join(",")
+        )
+    ];
+
+    const blob = new Blob(
+        ["\uFEFF" + rows.join("\n")],
+        {type: "text/csv;charset=utf-8;"}
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "statementflow_transactions.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
+// Excel Export - Two Sheets
+
+function downloadExcel() {
+    if (!transactions.length) {
+        alert("No transactions available.");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert("Excel library not loaded. Please check your internet connection and refresh.");
+        return;
+    }
+
+    const workbook = XLSX.utils.book_new();
+
+    // Sheet 1: Transactions
+    const columns = [
+        "Date",
+        "Description",
+        "Debit",
+        "Credit",
+        "Balance",
+        "Category"
+    ];
+
+    const safeExcelValue = value => {
+        if (typeof value !== "string") {
+            return value ?? "";
+        }
+
+        if (/^[\s]*[=+\-@]/.test(value)) {
+            return "'" + value;
+        }
+
+        return value;
+    };
+
+    const transactionData = [
+        columns,
+        ...transactions.map(item =>
+            columns.map(col => safeExcelValue(item[col]))
+        )
+    ];
+
+    const transactionSheet = XLSX.utils.aoa_to_sheet(transactionData);
+
+    transactionSheet["!cols"] = [
+        {wch: 15},
+        {wch: 30},
+        {wch: 15},
+        {wch: 15},
+        {wch: 15},
+        {wch: 20}
+    ];
+
+    XLSX.utils.book_append_sheet(workbook, transactionSheet, "Transactions");
+
+    // Sheet 2: Summary
+    const summaryData = [
+        ["Statement Summary", "Value"],
+        ["Opening Balance", statementSummary.opening_balance ?? 0],
+        ["Total Debit", statementSummary.total_debit ?? 0],
+        ["Total Credit", statementSummary.total_credit ?? 0],
+        ["Closing Balance", statementSummary.closing_balance ?? 0],
+        ["Total Transactions", transactions.length]
+    ];
+
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+
+    summarySheet["!cols"] = [
+        {wch: 25},
+        {wch: 20}
+    ];
+
+    XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
+
+    XLSX.writeFile(workbook, "statementflow_report.xlsx");
+}
+
+// Account Deletion UI
+
+function showDeleteAccount() {
+    document.getElementById("deleteAccountForm").classList.remove("hidden");
+    document.getElementById("deletePassword").value = "";
+    document.getElementById("deleteMessage").textContent = "";
+}
+
+function hideDeleteAccount() {
+    document.getElementById("deleteAccountForm").classList.add("hidden");
+}
+
+// Delete Account API
+
+async function deleteAccount() {
+    const password = document.getElementById("deletePassword").value;
+    const deleteMessage = document.getElementById("deleteMessage");
+
+    if (!password) {
+        deleteMessage.textContent = "Please enter your password.";
+        return;
+    }
+
+    const confirmed = confirm(
+        "Are you sure? Your account and usage records will be permanently deleted."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deleteMessage.textContent = "Deleting account...";
+
+    try {
+        const response = await fetch(API + "/account", {
+            method: "DELETE",
+            headers: {
+                ...authHeaders(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            deleteMessage.textContent = data.detail || "Account deletion failed.";
+            return;
+        }
+
+        sessionStorage.removeItem("sf_token");
+        transactions = [];
+        statementSummary = {};
+
+        alert("Your account has been deleted successfully.");
+        location.reload();
+
+    } catch (error) {
+        deleteMessage.textContent = "Server connection failed. Please try again.";
+    }
+}
+
+// Logout
+
+async function logout() {
+    const token = sessionStorage.getItem("sf_token");
+
+    try {
+        if (token) {
+            await fetch(API + "/logout", {
+                method: "POST",
+                headers: authHeaders()
+            });
+        }
+    } catch (error) {
+        console.error("Logout request failed.");
+    }
+
+    sessionStorage.removeItem("sf_token");
+    transactions = [];
+    statementSummary = {};
+    location.reload();
+}
+
+// Restore session
+
+if (sessionStorage.getItem("sf_token")) {
+    openDashboard();
+}
+
+</script>
+</body>
+</html>
