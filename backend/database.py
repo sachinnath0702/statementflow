@@ -31,8 +31,11 @@ def get_database_engine():
         )
 
     engine = create_engine(
-        database_url,
-        pool_pre_ping=True
+    database_url,
+    pool_pre_ping=True,
+    connect_args={
+        "sslmode": "require"
+    }
     )
 
     return engine
