@@ -2150,6 +2150,202 @@ footer a:hover {
     height: 1px;
     background: var(--border);
 }
+
+/* === LEFT 3-LINE SIDEBAR DRAWER & USER FORMS MODAL === */
+.header-left-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.hamburger-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+.hamburger-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: none;
+}
+.sf-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 1200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+.sf-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+.sf-side-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(310px, 86vw);
+    background: var(--card-bg);
+    color: var(--text);
+    border-right: 1px solid var(--border);
+    box-shadow: 12px 0 36px rgba(15, 23, 42, 0.22);
+    z-index: 1201;
+    transform: translateX(-105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+.sf-side-drawer.open {
+    transform: translateX(0);
+}
+.sf-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+}
+.sf-drawer-close {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--heading);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+.sf-drawer-section {
+    padding: 12px 14px 4px;
+}
+.sf-drawer-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0 10px 6px;
+}
+.sf-drawer-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--heading);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.sf-drawer-item:hover {
+    background: var(--pill-bg);
+    color: var(--primary);
+    transform: none;
+}
+.sf-drawer-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--primary);
+}
+.sf-form-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    z-index: 1300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.sf-form-modal-backdrop.hidden {
+    display: none;
+}
+.sf-form-modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    padding: 22px;
+}
+.sf-form-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0 16px;
+}
+.sf-form-tab {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+}
+.sf-form-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+.sf-form-group {
+    margin-bottom: 12px;
+}
+.sf-form-group label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 5px;
+}
+.sf-form-group input,
+.sf-form-group select,
+.sf-form-group textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--heading);
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+.sf-form-group textarea {
+    min-height: 92px;
+    resize: vertical;
+}
 </style>
 </head>
 
@@ -2163,10 +2359,15 @@ footer a:hover {
 
 <header>
     <div class="header-inner">
-        <a href="index.html" class="logo">
-            <img src="logo.png" alt="StatementFlow" class="logo-img">
-            <span>Statement<span class="logo-accent">Flow</span></span>
-        </a>
+        <div class="header-left-group">
+            <button id="menuDrawerBtn" type="button" class="hamburger-btn" onclick="openSideDrawer()" aria-label="Open navigation menu" title="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <a href="index.html" class="logo">
+                <img src="logo.png" alt="StatementFlow" class="logo-img">
+                <span>Statement<span class="logo-accent">Flow</span></span>
+            </a>
+        </div>
 
         <nav id="publicNav" class="nav-links" aria-label="Primary">
             <a href="#sample-output">Sample Output</a>
@@ -2188,6 +2389,89 @@ footer a:hover {
         </div>
     </div>
 </header>
+
+<!-- LEFT 3-LINE SIDEBAR NAVIGATION DRAWER -->
+<div id="sfDrawerBackdrop" class="sf-drawer-backdrop" onclick="closeSideDrawer()"></div>
+<aside id="sfSideDrawer" class="sf-side-drawer" aria-label="Site navigation">
+    <div class="sf-drawer-head">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:var(--heading);">
+            <img src="logo.png" alt="" style="width:26px;height:26px;border-radius:6px;">
+            <span>StatementFlow</span>
+        </div>
+        <button type="button" class="sf-drawer-close" onclick="closeSideDrawer()" aria-label="Close menu">&times;</button>
+    </div>
+
+    <div class="sf-drawer-section">
+        <div class="sf-drawer-label">Navigation</div>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('home')">Home / PDF Converter</button>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('pricing')">Pricing &amp; Plans <span class="sf-drawer-badge">10 Free</span></button>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('sample')">Interactive Sample Output</button>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('faq')">FAQs</button>
+    </div>
+
+    <div class="sf-drawer-section">
+        <div class="sf-drawer-label">User Forms</div>
+        <button type="button" class="sf-drawer-item" onclick="openUserFormModal('contact')">Contact &amp; Support Form</button>
+        <button type="button" class="sf-drawer-item" onclick="openUserFormModal('bank_request')">Request New Bank Format</button>
+        <button type="button" class="sf-drawer-item" onclick="openUserFormModal('enterprise')">CA / Enterprise Bulk Plan</button>
+        <button type="button" class="sf-drawer-item" onclick="openUserFormModal('feedback')">Feedback &amp; Feature Request</button>
+    </div>
+
+    <div class="sf-drawer-section">
+        <div class="sf-drawer-label">Bank Converters</div>
+        <a class="sf-drawer-item" href="sbi-statement-to-excel.html">SBI Statement to Excel</a>
+        <a class="sf-drawer-item" href="hdfc-statement-to-excel.html">HDFC Statement to Excel</a>
+        <a class="sf-drawer-item" href="icici-statement-to-excel.html">ICICI Statement to Excel</a>
+        <a class="sf-drawer-item" href="axis-statement-to-excel.html">Axis Bank to Excel</a>
+    </div>
+
+    <div id="drawerAccountSection" class="sf-drawer-section hidden">
+        <div class="sf-drawer-label">My Account</div>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('referral')">Refer &amp; Earn (+5 PDFs)</button>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('billing')">Billing History</button>
+    </div>
+</aside>
+
+<!-- MULTI-FORM USER MODAL -->
+<div id="sfFormModalBackdrop" class="sf-form-modal-backdrop hidden" onclick="if(event.target===this) closeUserFormModal()">
+    <div class="sf-form-modal" role="dialog" aria-modal="true" aria-labelledby="sfFormModalTitle">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+                <h3 id="sfFormModalTitle" style="margin:0;font-size:19px;color:var(--heading);">Contact &amp; Support</h3>
+                <p id="sfFormModalSubtitle" style="margin:3px 0 0;font-size:13px;color:var(--muted);">Send a message directly to the StatementFlow team.</p>
+            </div>
+            <button type="button" class="sf-drawer-close" onclick="closeUserFormModal()" aria-label="Close form">&times;</button>
+        </div>
+
+        <div class="sf-form-tabs" role="tablist">
+            <button type="button" class="sf-form-tab active" data-form-tab="contact" onclick="switchUserFormTab('contact')">Contact</button>
+            <button type="button" class="sf-form-tab" data-form-tab="bank_request" onclick="switchUserFormTab('bank_request')">Request Bank</button>
+            <button type="button" class="sf-form-tab" data-form-tab="enterprise" onclick="switchUserFormTab('enterprise')">CA / Bulk Plan</button>
+            <button type="button" class="sf-form-tab" data-form-tab="feedback" onclick="switchUserFormTab('feedback')">Feedback</button>
+        </div>
+
+        <form id="sfUserDynamicForm" onsubmit="submitPublicUserForm(event)">
+            <input type="hidden" id="sfFormTypeInput" value="contact">
+            <div class="sf-form-group">
+                <label for="sfFormName">Your Name *</label>
+                <input id="sfFormName" type="text" required placeholder="e.g. Rahul Sharma" maxlength="120">
+            </div>
+            <div class="sf-form-group">
+                <label for="sfFormEmail">Email Address *</label>
+                <input id="sfFormEmail" type="email" required placeholder="you@example.com" maxlength="160">
+            </div>
+            <div id="sfFormExtraFields"></div>
+            <div class="sf-form-group">
+                <label id="sfFormMessageLabel" for="sfFormMessage">Message *</label>
+                <textarea id="sfFormMessage" required placeholder="Tell us how we can help..." maxlength="2500"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+                <button type="button" class="secondary btn-inline" onclick="closeUserFormModal()">Cancel</button>
+                <button id="sfFormSubmitBtn" type="submit" class="btn-inline">Submit Form</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <div class="main-wrap">
     <div class="container">
@@ -5774,6 +6058,195 @@ async function submitUserFeedback() {
         }
     } catch (_) {}
 })();
+
+// === LEFT 3-LINE SIDEBAR DRAWER & MULTI-FORM CONTROLLER ===
+function openSideDrawer() {
+    const drawer = document.getElementById("sfSideDrawer");
+    const backdrop = document.getElementById("sfDrawerBackdrop");
+    const acctSec = document.getElementById("drawerAccountSection");
+    if (acctSec) acctSec.classList.toggle("hidden", !sessionStorage.getItem("sf_token"));
+    if (drawer) drawer.classList.add("open");
+    if (backdrop) backdrop.classList.add("open");
+}
+
+function closeSideDrawer() {
+    const drawer = document.getElementById("sfSideDrawer");
+    const backdrop = document.getElementById("sfDrawerBackdrop");
+    if (drawer) drawer.classList.remove("open");
+    if (backdrop) backdrop.classList.remove("open");
+}
+
+function drawerJump(target) {
+    closeSideDrawer();
+    const isLoggedIn = Boolean(sessionStorage.getItem("sf_token"));
+    let el = null;
+    if (target === "home") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+    } else if (target === "pricing") {
+        el = document.getElementById(isLoggedIn ? "upgradeCard" : "pricing");
+    } else if (target === "sample") {
+        el = document.getElementById("sample-output");
+    } else if (target === "faq") {
+        el = document.getElementById("faq");
+    } else if (target === "referral") {
+        el = document.getElementById("referralCard");
+    } else if (target === "billing") {
+        el = document.getElementById("billingHistoryCard");
+    }
+    if (el && !el.classList.contains("hidden")) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+}
+
+const SF_FORM_CONFIGS = {
+    contact: {
+        title: "Contact & Support",
+        subtitle: "Have a question or need help? Message the StatementFlow team.",
+        msgLabel: "Message *",
+        msgPlaceholder: "Describe your question or issue...",
+        fields: [
+            { id: "extra_topic", label: "Topic", type: "select", options: ["General Question", "Billing & Payments", "Account & Login", "Technical Support"] }
+        ]
+    },
+    bank_request: {
+        title: "Request New Bank Format",
+        subtitle: "Want us to optimize StatementFlow for your bank? Tell us below.",
+        msgLabel: "Layout Details / Notes *",
+        msgPlaceholder: "e.g. Multi-line narration, password PDF, or scanned columns...",
+        fields: [
+            { id: "extra_bank", label: "Bank Name *", type: "text", placeholder: "e.g. Canara Bank, Chase, Kotak Mahindra", required: true },
+            { id: "extra_country", label: "Country", type: "text", placeholder: "e.g. India, USA, UK, UAE" },
+            { id: "extra_stmt_type", label: "Statement Type", type: "select", options: ["Digital Bank PDF", "Password-Protected PDF", "Scanned PDF / Phone Photo"] }
+        ]
+    },
+    enterprise: {
+        title: "CA / Enterprise Bulk Plan",
+        subtitle: "Need 500+ PDFs/month or custom accounting exports for your firm?",
+        msgLabel: "Firm Requirements *",
+        msgPlaceholder: "Tell us about your monthly statement volume and export workflow...",
+        fields: [
+            { id: "extra_firm", label: "Firm / Company Name *", type: "text", placeholder: "e.g. Sharma & Associates CA", required: true },
+            { id: "extra_volume", label: "Estimated Monthly PDFs", type: "select", options: ["100 - 500 PDFs/mo", "500 - 2,000 PDFs/mo", "2,000+ PDFs/mo"] },
+            { id: "extra_software", label: "Accounting Software", type: "select", options: ["Tally Prime / ERP", "Zoho Books", "QuickBooks", "Microsoft Excel / Custom"] }
+        ]
+    },
+    feedback: {
+        title: "Feedback & Feature Request",
+        subtitle: "Help us make StatementFlow even better for you.",
+        msgLabel: "Your Feedback / Idea *",
+        msgPlaceholder: "What feature or improvement would save you the most time?",
+        fields: [
+            { id: "extra_category", label: "Category", type: "select", options: ["Feature Idea", "UI / Experience", "Bug Report", "Testimonial / Review"] },
+            { id: "extra_rating", label: "Overall Experience", type: "select", options: ["5 - Excellent", "4 - Good", "3 - Average", "2 - Needs Work", "1 - Poor"] }
+        ]
+    }
+};
+
+function openUserFormModal(type = "contact") {
+    closeSideDrawer();
+    switchUserFormTab(type);
+    const backdrop = document.getElementById("sfFormModalBackdrop");
+    if (backdrop) backdrop.classList.remove("hidden");
+}
+
+function closeUserFormModal() {
+    const backdrop = document.getElementById("sfFormModalBackdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+}
+
+function switchUserFormTab(type) {
+    const cfg = SF_FORM_CONFIGS[type] || SF_FORM_CONFIGS.contact;
+    document.getElementById("sfFormTypeInput").value = type;
+    document.getElementById("sfFormModalTitle").textContent = cfg.title;
+    document.getElementById("sfFormModalSubtitle").textContent = cfg.subtitle;
+    document.getElementById("sfFormMessageLabel").textContent = cfg.msgLabel;
+    document.getElementById("sfFormMessage").placeholder = cfg.msgPlaceholder;
+
+    document.querySelectorAll("[data-form-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-form-tab") === type);
+    });
+
+    const extraWrap = document.getElementById("sfFormExtraFields");
+    extraWrap.innerHTML = "";
+    cfg.fields.forEach(f => {
+        const grp = document.createElement("div");
+        grp.className = "sf-form-group";
+        const lbl = document.createElement("label");
+        lbl.setAttribute("for", f.id);
+        lbl.textContent = f.label;
+        grp.appendChild(lbl);
+        if (f.type === "select") {
+            const sel = document.createElement("select");
+            sel.id = f.id;
+            sel.setAttribute("data-extra-label", f.label.replace(" *", ""));
+            f.options.forEach(opt => {
+                const o = document.createElement("option");
+                o.value = opt;
+                o.textContent = opt;
+                sel.appendChild(o);
+            });
+            grp.appendChild(sel);
+        } else {
+            const inp = document.createElement("input");
+            inp.id = f.id;
+            inp.type = "text";
+            inp.placeholder = f.placeholder || "";
+            if (f.required) inp.required = true;
+            inp.setAttribute("data-extra-label", f.label.replace(" *", ""));
+            grp.appendChild(inp);
+        }
+        extraWrap.appendChild(grp);
+    });
+}
+
+async function submitPublicUserForm(ev) {
+    ev.preventDefault();
+    const btn = document.getElementById("sfFormSubmitBtn");
+    const defaultLabel = "Submit Form";
+    if (btn) setButtonLoading(btn, true, "Sending...", defaultLabel);
+
+    const formType = document.getElementById("sfFormTypeInput").value;
+    const name = document.getElementById("sfFormName").value.trim();
+    const email = document.getElementById("sfFormEmail").value.trim();
+    const message = document.getElementById("sfFormMessage").value.trim();
+    const fields = {};
+    document.querySelectorAll("#sfFormExtraFields [data-extra-label]").forEach(el => {
+        const val = (el.value || "").trim();
+        if (val) fields[el.getAttribute("data-extra-label")] = val;
+    });
+
+    try {
+        const res = await fetch(API + "/public/form-submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ form_type: formType, name, email, fields, message })
+        });
+        const txt = await res.text();
+        let data = {};
+        try { data = JSON.parse(txt); } catch (_) { data = { detail: txt.slice(0, 140) }; }
+        if (!res.ok) {
+            showToast(data.detail || "Could not submit form. Please try again.", "error");
+            return;
+        }
+        showToast(data.message || "Form submitted successfully!", "success");
+        document.getElementById("sfUserDynamicForm").reset();
+        closeUserFormModal();
+    } catch (_) {
+        showToast("Could not connect to server. Please try again in a moment.", "error");
+    } finally {
+        if (btn) setButtonLoading(btn, false, "", defaultLabel);
+    }
+}
+
+document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+        closeSideDrawer();
+        closeUserFormModal();
+    }
+});
 </script>
 </body>
 </html>
