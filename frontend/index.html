@@ -2869,6 +2869,28 @@ footer a:hover {
                             <button type="button" class="billing-toggle-btn active" data-billing-toggle="monthly" onclick="setBillingCycle('monthly')">Monthly</button>
                             <button type="button" class="billing-toggle-btn" data-billing-toggle="yearly" onclick="setBillingCycle('yearly')">Yearly <span class="save-badge">Save 20%</span></button>
                         </div>
+                        <div class="currency-bar" style="margin:0;">
+                            <label for="dashCurrencySelect">Currency:</label>
+                            <select id="dashCurrencySelect" onchange="onCurrencyChange(this.value)" aria-label="Select dashboard billing currency">
+                                <option value="INR">INR (&#8377;) &ndash; India</option>
+                                <option value="USD">USD ($) &ndash; US / Global</option>
+                                <option value="EUR">EUR (&euro;) &ndash; Europe</option>
+                                <option value="GBP">GBP (&pound;) &ndash; United Kingdom</option>
+                                <option value="AED">AED &ndash; UAE</option>
+                                <option value="SAR">SAR &ndash; Saudi Arabia</option>
+                                <option value="CAD">CAD (CA$) &ndash; Canada</option>
+                                <option value="AUD">AUD (A$) &ndash; Australia</option>
+                                <option value="SGD">SGD (S$) &ndash; Singapore</option>
+                                <option value="MYR">MYR (RM) &ndash; Malaysia</option>
+                                <option value="PKR">PKR (Rs) &ndash; Pakistan</option>
+                                <option value="BDT">BDT (&#2547;) &ndash; Bangladesh</option>
+                                <option value="NPR">NPR &ndash; Nepal</option>
+                                <option value="JPY">JPY (&yen;) &ndash; Japan</option>
+                                <option value="BRL">BRL (R$) &ndash; Brazil</option>
+                                <option value="ZAR">ZAR (R) &ndash; South Africa</option>
+                                <option value="NGN">NGN (&#8358;) &ndash; Nigeria</option>
+                            </select>
+                        </div>
                         <span id="planExpiryBadge" class="usage-pill hidden"></span>
                     </div>
                 </div>
@@ -4593,6 +4615,8 @@ function applyCurrency(code) {
 
     const selectEl = document.getElementById("currencySelect");
     if (selectEl) selectEl.value = chosen;
+    const dashSelectEl = document.getElementById("dashCurrencySelect");
+    if (dashSelectEl) dashSelectEl.value = chosen;
 
     const noteEl = document.getElementById("currencyFootnote");
     if (noteEl) noteEl.textContent = rates.note + (isYearly ? " Showing annual billing with 20% savings." : "");
@@ -4636,9 +4660,15 @@ async function startUpgradeCheckout(plan) {
 
     try {
         const selectedCurrency = (
-            document.getElementById("currencySelect")?.value
+            document.getElementById("dashCurrencySelect")?.value
+            || document.getElementById("currencySelect")?.value
             || (() => { try { return localStorage.getItem("sf_currency") || "INR"; } catch (_) { return "INR"; } })()
         ).toUpperCase();
+
+        const safeJson = async (resp) => {
+            const txt = await resp.text();
+            try { return JSON.parse(txt); } catch (_) { return { detail: txt ? txt.slice(0, 140) : ("HTTP " + resp.status) }; }
+        };
 
         // International non-INR checkout via Dodo Payments (Merchant of Record) when configured
         if (selectedCurrency !== "INR" && window.__sfIntlBillingEnabled) {
@@ -4654,7 +4684,7 @@ async function startUpgradeCheckout(plan) {
                     coupon_code: appliedCouponCode || null
                 })
             });
-            const dodoData = await dodoRes.json();
+            const dodoData = await safeJson(dodoRes);
             if (!dodoRes.ok || !dodoData.checkout_url) {
                 showToast(dodoData.detail || "Could not start international checkout.", "error");
                 return;
@@ -4672,7 +4702,7 @@ async function startUpgradeCheckout(plan) {
             },
             body: JSON.stringify({ plan, billing_cycle: currentBillingCycle, coupon_code: appliedCouponCode || null })
         });
-        const order = await res.json();
+        const order = await safeJson(res);
 
         if (!res.ok) {
             showToast(order.detail || "Could not start checkout.", "error");
@@ -4729,8 +4759,8 @@ async function startUpgradeCheckout(plan) {
             showToast((resp.error && resp.error.description) || "Payment was not completed.", "error");
         });
         rzp.open();
-    } catch (_) {
-        showToast("Could not connect to billing server.", "error");
+    } catch (err) {
+        showToast((err && err.message && err.message !== "Failed to fetch") ? ("Billing error: " + err.message) : "Could not connect to billing server. Please wait 5 seconds and tap again.", "error");
     } finally {
         if (btn) setButtonLoading(btn, false, "", defaultLabel);
     }
