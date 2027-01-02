@@ -4635,6 +4635,35 @@ async function startUpgradeCheckout(plan) {
     if (btn) setButtonLoading(btn, true, "Opening checkout...", defaultLabel);
 
     try {
+        const selectedCurrency = (
+            document.getElementById("currencySelect")?.value
+            || (() => { try { return localStorage.getItem("sf_currency") || "INR"; } catch (_) { return "INR"; } })()
+        ).toUpperCase();
+
+        // International non-INR checkout via Dodo Payments (Merchant of Record) when configured
+        if (selectedCurrency !== "INR" && window.__sfIntlBillingEnabled) {
+            const dodoRes = await fetch(API + "/billing/dodo/create-checkout", {
+                method: "POST",
+                headers: {
+                    ...authHeaders(),
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    plan,
+                    billing_cycle: currentBillingCycle,
+                    coupon_code: appliedCouponCode || null
+                })
+            });
+            const dodoData = await dodoRes.json();
+            if (!dodoRes.ok || !dodoData.checkout_url) {
+                showToast(dodoData.detail || "Could not start international checkout.", "error");
+                return;
+            }
+            showToast("Redirecting to secure international checkout...", "info");
+            window.location.href = dodoData.checkout_url;
+            return;
+        }
+
         const res = await fetch(API + "/billing/create-order", {
             method: "POST",
             headers: {
@@ -5418,6 +5447,7 @@ document.querySelectorAll(".pricing-grid .pricing-card").forEach(card => {
 
 // === Wave 2: Continue with Google + Visitor Analytics (GA4 & Microsoft Clarity) ===
 window.__sfGoogleEnabled = false;
+window.__sfIntlBillingEnabled = false;
 
 async function handleGoogleCredentialResponse(response) {
     const credential = response && response.credential;
@@ -5531,6 +5561,7 @@ async function initPublicIntegrations() {
         if (ocrPill) {
             ocrPill.textContent = cfg.ocr_enabled ? "OCR Ready" : "OCR Setup Pending";
         }
+        window.__sfIntlBillingEnabled = Boolean(cfg.international_billing_enabled);
     } catch (_) {
         // Silent fallback if backend is waking up; retry once after 6s
         setTimeout(async () => {
@@ -5700,6 +5731,19 @@ async function submitUserFeedback() {
         setButtonLoading(btn, false, "Sending...", "Send Feedback");
     }
 }
+
+// === International Payment Return Handler (Dodo Payments) ===
+(function handleDodoReturn() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("payment") === "dodo_success") {
+            showToast("International payment received! Your plan will activate within seconds.", "success");
+            params.delete("payment");
+            const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+            window.history.replaceState({}, document.title, cleanUrl);
+        }
+    } catch (_) {}
+})();
 </script>
 </body>
 </html>
