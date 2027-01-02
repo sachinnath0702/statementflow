@@ -2820,6 +2820,8 @@ footer a:hover {
                             <button type="button" onclick="downloadCSV()">Download CSV</button>
                             <button type="button" onclick="downloadExcel()">Download Excel (.xlsx)</button>
                             <button type="button" class="secondary" onclick="downloadTallyCSV()">Tally / CA CSV</button>
+                            <button type="button" class="secondary" onclick="downloadZohoBooksCSV()">Zoho Books CSV</button>
+                            <button type="button" class="secondary" onclick="downloadQuickBooksCSV()">QuickBooks CSV</button>
                             <button type="button" class="secondary" onclick="openFinancialSummaryReport()">Summary PDF</button>
                         </div>
                     </div>
@@ -3003,6 +3005,38 @@ footer a:hover {
                         </thead>
                         <tbody id="adminPaymentsRows"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <div id="referralCard" class="card">
+                <div class="dash-header-row" style="margin-bottom:10px;">
+                    <div>
+                        <span class="pricing-badge" style="margin-bottom:6px;display:inline-block;">Referral Bonus</span>
+                        <h2 style="margin-bottom:2px;color:var(--heading);">Invite Friends &amp; Earn +5 Free PDFs</h2>
+                        <p style="font-size:13.5px;color:var(--muted);margin:0;">Share your invite link — when a friend signs up, <strong>both of you</strong> get +5 bonus PDF conversions!</p>
+                    </div>
+                    <span id="referralStatsBadge" class="usage-pill">0 invited &middot; +0 bonus PDFs</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
+                    <input id="referralLinkInput" type="text" readonly value="" style="flex:1;min-width:220px;margin:0;font-size:13px;" aria-label="Your referral link">
+                    <button type="button" class="btn-inline" onclick="copyReferralLink()">Copy Link</button>
+                    <button type="button" class="secondary btn-inline" onclick="shareReferralWhatsApp()">Share on WhatsApp</button>
+                </div>
+            </div>
+
+            <div id="feedbackCard" class="card">
+                <div class="dash-header-row" style="margin-bottom:10px;">
+                    <div>
+                        <h2 style="margin-bottom:2px;color:var(--heading);">Report a Bank Layout / Send Feedback</h2>
+                        <p style="font-size:13px;color:var(--muted);margin:0;">Facing an issue with a specific bank PDF or want a new feature? Let us know in 1 click.</p>
+                    </div>
+                </div>
+                <div style="display:grid;gap:10px;max-width:560px;">
+                    <input id="feedbackBankInput" type="text" placeholder="Bank name or topic (e.g. PNB, Kotak, Feature Idea)" maxlength="80" style="margin:0;">
+                    <textarea id="feedbackMsgInput" rows="3" placeholder="Tell us what happened or what you'd like improved..." maxlength="1500" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;font-size:14px;resize:vertical;"></textarea>
+                    <div>
+                        <button id="feedbackSubmitBtn" type="button" class="btn-inline" onclick="submitUserFeedback()">Send Feedback</button>
+                    </div>
                 </div>
             </div>
 
@@ -3468,10 +3502,12 @@ async function register() {
         return;
     }
 
+    const storedRef = (() => { try { return localStorage.getItem("sf_ref_code") || ""; } catch (_) { return ""; } })();
     const data = {
         name: document.getElementById("regName").value.trim(),
         email: document.getElementById("regEmail").value.trim(),
-        password: document.getElementById("regPassword").value
+        password: document.getElementById("regPassword").value,
+        referral_code: storedRef || null
     };
 
     if (!data.name || !data.email || data.password.length < 12) {
@@ -3581,6 +3617,14 @@ async function openDashboard() {
 
         currentUserName = data.user.name || "";
         currentUserEmail = data.user.email || "";
+        const refInput = document.getElementById("referralLinkInput");
+        if (refInput && data.referral_link) refInput.value = data.referral_link;
+        const refBadge = document.getElementById("referralStatsBadge");
+        if (refBadge) {
+            const cnt = Number(data.referrals_count || 0);
+            const bonus = Number(data.bonus_pdfs || 0);
+            refBadge.textContent = cnt + " invited · +" + bonus + " bonus PDFs";
+        }
         document.getElementById("welcome").textContent = "Welcome, " + data.user.name;
 
         await loadUsage();
@@ -5388,7 +5432,10 @@ async function handleGoogleCredentialResponse(response) {
         const res = await fetch(API + "/auth/google", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ credential })
+            body: JSON.stringify({
+                credential,
+                referral_code: (() => { try { return localStorage.getItem("sf_ref_code") || null; } catch (_) { return null; } })()
+            })
         });
         const data = await res.json();
         if (!res.ok || !data.access_token) {
@@ -5501,6 +5548,159 @@ async function initPublicIntegrations() {
 }
 
 initPublicIntegrations();
+
+// === Pro Growth Pack: Capture ?ref= Referral Code ===
+(function captureReferralParam() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const ref = (params.get("ref") || "").trim().toUpperCase();
+        if (ref && /^SF-[A-Z0-9]{4,12}$/.test(ref)) {
+            localStorage.setItem("sf_ref_code", ref);
+            showToast("Referral code " + ref + " applied! Sign up to claim +5 bonus PDFs.", "info");
+        }
+    } catch (_) {}
+})();
+
+function copyReferralLink() {
+    const input = document.getElementById("referralLinkInput");
+    const link = input ? input.value : "";
+    if (!link) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+            showToast("Referral link copied! Share it with friends.", "success");
+        }).catch(() => {
+            input.select();
+            document.execCommand("copy");
+            showToast("Referral link copied!", "success");
+        });
+    } else {
+        input.select();
+        document.execCommand("copy");
+        showToast("Referral link copied!", "success");
+    }
+}
+
+function shareReferralWhatsApp() {
+    const link = document.getElementById("referralLinkInput")?.value || "https://statementflow-1.onrender.com/";
+    const text = "Convert bank statement PDFs (SBI, HDFC, ICICI, Axis) into clean Excel & Tally CSV in seconds! Sign up with my link and we both get +5 free PDF conversions: " + link;
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
+}
+
+function safeCsvCell(value) {
+    let text = String(value ?? "");
+    if (/^[\s]*[=+\-@]/.test(text)) {
+        text = "'" + text;
+    }
+    return '"' + text.replace(/"/g, '""') + '"';
+}
+
+// === Zoho Books CSV Export (Formula-Injection Safe) ===
+function downloadZohoBooksCSV() {
+    if (!transactions.length) {
+        showToast("No transactions to export.", "error");
+        return;
+    }
+    const headers = ["Date", "Withdrawals", "Deposits", "Payee", "Description", "Reference Number"];
+    const rows = [headers.join(",")];
+    transactions.forEach((tx, idx) => {
+        const debit = parseNumericAmount(tx.Debit);
+        const credit = parseNumericAmount(tx.Credit);
+        const cols = [
+            safeCsvCell(tx.Date || ""),
+            safeCsvCell(debit > 0 ? debit.toFixed(2) : ""),
+            safeCsvCell(credit > 0 ? credit.toFixed(2) : ""),
+            safeCsvCell(tx.Category || "Bank Entry"),
+            safeCsvCell(tx.Description || ""),
+            safeCsvCell("SF-" + String(idx + 1).padStart(4, "0"))
+        ];
+        rows.push(cols.join(","));
+    });
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "statementflow_zoho_books.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Zoho Books CSV downloaded!", "success");
+}
+
+// === QuickBooks CSV Export (3-Column Bank Feed, Formula-Injection Safe) ===
+function downloadQuickBooksCSV() {
+    if (!transactions.length) {
+        showToast("No transactions to export.", "error");
+        return;
+    }
+    const headers = ["Date", "Description", "Amount"];
+    const rows = [headers.join(",")];
+    transactions.forEach(tx => {
+        const iso = normalizeTxDateIso(tx.Date);
+        let qbDate = tx.Date || "";
+        if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+            const [y, m, d] = iso.split("-");
+            qbDate = d + "/" + m + "/" + y;
+        }
+        const debit = parseNumericAmount(tx.Debit);
+        const credit = parseNumericAmount(tx.Credit);
+        const netAmt = credit > 0 ? credit : (debit > 0 ? -debit : 0);
+        const cols = [
+            safeCsvCell(qbDate),
+            safeCsvCell(tx.Description || ""),
+            safeCsvCell(netAmt.toFixed(2))
+        ];
+        rows.push(cols.join(","));
+    });
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "statementflow_quickbooks.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("QuickBooks CSV downloaded!", "success");
+}
+
+// === In-App Feedback / Report Bank Layout ===
+async function submitUserFeedback() {
+    const bankInput = document.getElementById("feedbackBankInput");
+    const msgInput = document.getElementById("feedbackMsgInput");
+    const btn = document.getElementById("feedbackSubmitBtn");
+    const bankName = (bankInput?.value || "").trim();
+    const msg = (msgInput?.value || "").trim();
+
+    if (bankName.length < 2 || msg.length < 5) {
+        showToast("Please enter a bank name/topic and a short message.", "error");
+        return;
+    }
+
+    setButtonLoading(btn, true, "Sending...", "Send Feedback");
+    try {
+        const res = await fetch(API + "/feedback", {
+            method: "POST",
+            headers: {
+                ...authHeaders(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ bank_name: bankName, message: msg })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.detail || "Could not send feedback right now.", "error");
+            return;
+        }
+        if (bankInput) bankInput.value = "";
+        if (msgInput) msgInput.value = "";
+        showToast(data.message || "Feedback sent! Thank you.", "success");
+    } catch (_) {
+        showToast("Server error while sending feedback.", "error");
+    } finally {
+        setButtonLoading(btn, false, "Sending...", "Send Feedback");
+    }
+}
 </script>
 </body>
 </html>
