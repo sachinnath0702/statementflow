@@ -41,6 +41,7 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.conversion import extract_statement, get_table_candidates
 from backend.ocr_fallback import extract_statement_with_ocr, is_ocr_configured
+from backend.dodo_billing import create_dodo_checkout_session, is_dodo_configured, verify_dodo_webhook_signature, USD_CENTS_MAP
 from backend.database import (
     get_database_engine,
     get_database_session
@@ -598,7 +599,8 @@ def get_public_config():
         "google_client_id": GOOGLE_CLIENT_ID,
         "ga4_measurement_id": GA4_MEASUREMENT_ID,
         "clarity_project_id": CLARITY_PROJECT_ID,
-        "ocr_enabled": is_ocr_configured()
+        "ocr_enabled": is_ocr_configured(),
+        "international_billing_enabled": is_dodo_configured()
     }
 
 
@@ -1988,3 +1990,130 @@ async def submit_feedback(
         )
 
     return {"message": "Thank you! Your feedback has been sent to our team."}
+
+
+@app.post("/billing/dodo/create-checkout")
+@limiter.limit("10/minute")
+async def create_dodo_checkout(
+    request: Request,
+    payload: CreateOrderRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    if not is_dodo_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="International checkout is being configured. You can switch to INR (Razorpay) or try again shortly."
+        )
+
+    db = get_database_session()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            raise HTTPException(status_code=404, detail="User not found")
+        user_email = user.email
+        user_name = user.name
+    finally:
+        db.close()
+
+    return_url = f"{FRONTEND_URL}/?payment=dodo_success"
+    try:
+        session_info = await run_in_threadpool(
+            create_dodo_checkout_session,
+            user_id=user_id,
+            user_email=user_email,
+            user_name=user_name,
+            plan=payload.plan,
+            billing_cycle=payload.billing_cycle,
+            return_url=return_url,
+            coupon_code=payload.coupon_code
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return session_info
+
+
+@app.post("/billing/dodo/webhook")
+async def dodo_payments_webhook(request: Request):
+    raw_body = await request.body()
+    wh_id = request.headers.get("webhook-id", "")
+    wh_ts = request.headers.get("webhook-timestamp", "")
+    wh_sig = request.headers.get("webhook-signature", "")
+
+    if not verify_dodo_webhook_signature(raw_body, wh_id, wh_ts, wh_sig):
+        raise HTTPException(status_code=401, detail="Invalid Dodo webhook signature.")
+
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON payload.")
+
+    event_type = str(event.get("type") or "").strip().lower()
+    if event_type not in {"payment.succeeded", "subscription.active", "subscription.renewed"}:
+        return {"status": "ignored", "event_type": event_type}
+
+    data = event.get("data") or {}
+    meta = data.get("metadata") or {}
+    plan = str(meta.get("plan") or "pro").strip().lower()
+    if plan not in {"starter", "pro", "business"}:
+        plan = "pro"
+    billing_cycle = "yearly" if str(meta.get("billing_cycle") or "").lower() == "yearly" else "monthly"
+    try:
+        duration_days = int(meta.get("duration_days") or (365 if billing_cycle == "yearly" else 30))
+    except Exception:
+        duration_days = 365 if billing_cycle == "yearly" else 30
+
+    payment_ref = str(data.get("payment_id") or data.get("subscription_id") or wh_id or "").strip()
+    order_key = f"dodo_{payment_ref}" if payment_ref else f"dodo_{int(time.time())}"
+    coupon_code = str(meta.get("coupon_code") or "").strip().upper() or None
+
+    db = get_database_session()
+    try:
+        # Idempotency check
+        existing = db.query(PaymentOrder).filter(PaymentOrder.razorpay_order_id == order_key).first()
+        if existing and existing.status == "paid":
+            return {"status": "already_processed"}
+
+        user = None
+        raw_uid = meta.get("user_id")
+        if raw_uid and str(raw_uid).isdigit():
+            user = db.query(User).filter(User.id == int(raw_uid)).first()
+        if not user:
+            cust_email = ((data.get("customer") or {}).get("email") or "").strip().lower()
+            if cust_email:
+                user = db.query(User).filter(User.email == cust_email).first()
+        if not user:
+            return {"status": "user_not_found"}
+
+        now_utc = datetime.now(timezone.utc)
+        base_expiry = user.plan_expires_at if (user.plan_expires_at and user.plan_expires_at > now_utc) else now_utc
+        user.plan_tier = plan
+        user.plan_expires_at = base_expiry + timedelta(days=duration_days)
+        user.expiry_reminder_sent_for = None
+
+        amount_minor = int(data.get("total_amount") or USD_CENTS_MAP.get((plan, billing_cycle), 1200))
+        currency = str(data.get("currency") or "USD").upper()[:10]
+
+        if not existing:
+            order = PaymentOrder(
+                user_id=user.id,
+                plan_tier=plan,
+                amount_paise=amount_minor,
+                currency=currency,
+                billing_cycle=billing_cycle,
+                duration_days=duration_days,
+                coupon_code=coupon_code,
+                razorpay_order_id=order_key,
+                razorpay_payment_id=payment_ref or order_key,
+                status="paid",
+                paid_at=now_utc
+            )
+            db.add(order)
+        else:
+            existing.status = "paid"
+            existing.paid_at = now_utc
+
+        db.commit()
+        return {"status": "activated", "plan": plan, "user_id": user.id}
+    finally:
+        db.close()
