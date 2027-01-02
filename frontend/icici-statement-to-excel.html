@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Convert ICICI Bank Statement PDF to Excel, CSV & Tally — StatementFlow</title>
+<meta name="description" content="Convert ICICI Bank iMobile and Internet Banking PDF statements to Excel (.xlsx), CSV, and Tally/CA format. Supports Dr/Cr single-column & multi-column layouts plus OCR.">
+<link rel="canonical" href="https://statementflow-1.onrender.com/icici-statement-to-excel.html">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1d38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StatementFlow">
+<meta property="og:title" content="Convert ICICI Bank Statement PDF to Excel, CSV & Tally — StatementFlow">
+<meta property="og:description" content="Convert ICICI Bank iMobile and Internet Banking PDF statements to Excel (.xlsx), CSV, and Tally/CA format. Supports Dr/Cr single-column & multi-column layouts plus OCR.">
+<meta property="og:url" content="https://statementflow-1.onrender.com/icici-statement-to-excel.html">
+<meta property="og:image" content="https://statementflow-1.onrender.com/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can StatementFlow handle ICICI Bank's Dr/Cr amount format?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Our smart Indian bank parser automatically detects single-column Amount + Dr/Cr suffixes or Type columns and splits them cleanly into Debit and Credit columns."}}, {"@type": "Question", "name": "How do I unlock a password-protected ICICI statement PDF?", "acceptedAnswer": {"@type": "Answer", "text": "Enter your ICICI statement password in the optional PDF Password box before clicking Convert PDF. Passwords are used only in memory and never logged."}}, {"@type": "Question", "name": "Does it work for ICICI Current Account &amp; Business statements?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Both savings and current account statements work, and high-volume users can upgrade to Pro (150 PDFs/mo) or Business (500 PDFs/mo)."}}, {"@type": "Question", "name": "Can I filter ICICI transactions by date or category before exporting?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Use the From Date - To Date filter, keyword search, and category filter directly in the dashboard, or edit any row's category inline."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "StatementFlow — ICICI Bank Statement Converter", "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "url": "https://statementflow-1.onrender.com/icici-statement-to-excel.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
+<script>
+(function() {
+    try {
+        var saved = localStorage.getItem("sf_theme");
+        if (saved === "dark" || (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+        }
+    } catch (_) {}
+})();
+</script>
+<style>
+:root {
+    --bg: #f6f8fc;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --header-bg: #0f1d38;
+    --heading: #0f172a;
+    --text: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --pill-bg: #eff6ff;
+    --pill-text: #1d4ed8;
+    --pill-border: #bfdbfe;
+}
+[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-alt: #1e293b;
+    --header-bg: #090f1d;
+    --heading: #f8fafc;
+    --text: #cbd5e1;
+    --muted: #94a3b8;
+    --border: #1f2937;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --pill-bg: rgba(59, 130, 246, 0.16);
+    --pill-text: #93c5fd;
+    --pill-border: rgba(59, 130, 246, 0.35);
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+}
+header {
+    background: var(--header-bg);
+    color: #fff;
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.header-inner {
+    max-width: 1020px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 19px;
+}
+.logo img {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+.logo-accent { color: #60a5fa; }
+.cta-btn {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    transition: background 0.18s ease, transform 0.15s ease;
+}
+.cta-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.cta-btn.large { padding: 14px 26px; font-size: 16px; border-radius: 12px; }
+.wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+}
+.hero-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 28px;
+    text-align: center;
+    margin-bottom: 28px;
+}
+.eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--pill-border);
+    margin-bottom: 14px;
+}
+h1 {
+    margin: 0 0 12px;
+    font-size: clamp(26px, 4vw, 38px);
+    line-height: 1.2;
+    color: var(--heading);
+    letter-spacing: -0.02em;
+}
+.hero-sub {
+    max-width: 700px;
+    margin: 0 auto 24px;
+    font-size: 16px;
+    color: var(--muted);
+}
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 24px;
+    margin-bottom: 24px;
+}
+h2 {
+    margin: 0 0 14px;
+    font-size: 22px;
+    color: var(--heading);
+}
+.steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+}
+.step {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+}
+.step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+.step h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--heading); }
+.step p { margin: 0; font-size: 14px; color: var(--muted); }
+.feat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+.feat-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+}
+.feat-card h3 { margin: 0 0 6px; font-size: 15.5px; color: var(--heading); }
+.feat-card p { margin: 0; font-size: 14px; color: var(--muted); }
+.tip-box {
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-top: 14px;
+    font-size: 14.5px;
+}
+.faq-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: var(--surface-alt);
+}
+.faq-item summary {
+    font-weight: 700;
+    color: var(--heading);
+    cursor: pointer;
+    font-size: 15px;
+}
+.faq-item p {
+    margin: 10px 0 0;
+    font-size: 14.5px;
+    color: var(--muted);
+}
+.bank-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+.bank-pill {
+    display: inline-block;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--heading);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.bank-pill:hover { border-color: var(--primary); color: var(--primary); }
+footer {
+    text-align: center;
+    padding: 28px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+}
+footer a { color: var(--primary); text-decoration: none; margin: 0 8px; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+    <div class="header-inner">
+        <a href="index.html" class="logo">
+            <img src="logo.png" alt="StatementFlow">
+            <span>Statement<span class="logo-accent">Flow</span></span>
+        </a>
+        <a href="index.html#authSection" class="cta-btn">Convert ICICI PDF Free &rarr;</a>
+    </div>
+</header>
+
+<main class="wrap">
+    <section class="hero-box">
+        <span class="eyebrow">ICICI Bank &middot; Excel, CSV &amp; Tally Converter</span>
+        <h1>Convert ICICI Bank Statement PDF to Excel, CSV &amp; Tally</h1>
+        <p class="hero-sub">Convert ICICI Internet Banking and iMobile Pay PDF statements — including single-column Amount (Dr/Cr) and multi-column formats — into clean Excel, CSV, and Tally reports.</p>
+        <a href="index.html#authSection" class="cta-btn large">Start Free (10 PDFs / Month) &rarr;</a>
+        <p style="font-size:13px;color:var(--muted);margin:14px 0 0;">No credit card required &middot; 100% In-Memory Parsing &middot; Continue with Google supported</p>
+    </section>
+
+    <section class="card">
+        <h2>How to Convert ICICI Statement PDF to Excel in 3 Steps</h2>
+        <div class="steps">
+            <div class="step">
+                <span class="step-num">1</span>
+                <h3>Download Your ICICI PDF</h3>
+                <p>Sign in to <strong>ICICI Internet Banking</strong> or <strong>iMobile Pay</strong> &rarr; <em>Bank Accounts &rarr; View Detailed Statement</em> &rarr; select period &rarr; export as <strong>PDF</strong>.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">2</span>
+                <h3>Upload to StatementFlow</h3>
+                <p>Drop one or multiple ICICI PDFs (or scanned photos) in the dashboard. Enter the PDF password if your statement is encrypted.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">3</span>
+                <h3>Export Excel, CSV or Tally</h3>
+                <p>Review Opening/Closing balances, spending charts, and categories — then export 2-sheet Excel (.xlsx), UTF-8 CSV, or Tally/CA CSV in 1 click.</p>
+            </div>
+        </div>
+        <div class="tip-box">
+            <strong>Password-Protected ICICI PDFs:</strong> ICICI monthly email statements often use a password combining the <strong>first 4 letters of your name (lowercase)</strong> and your <strong>birth date &amp; month (DDMM)</strong>. Enter it in StatementFlow&rsquo;s optional password box to unlock in memory.
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Built Specifically for ICICI Bank Statements</h2>
+        <div class="feat-grid">
+            <div class="feat-card">
+            <h3>Single-Column Dr/Cr &amp; Dual-Column Smart Parser</h3>
+            <p>Handles both ICICI&rsquo;s separate Withdrawal/Deposit columns and combined Amount + Dr/Cr Type layouts automatically.</p>
+        </div><div class="feat-card">
+            <h3>Custom Column Mapper Fallback</h3>
+            <p>Have an older corporate or wealth ICICI statement layout? Use Map Columns Manually to pick columns in 10 seconds.</p>
+        </div><div class="feat-card">
+            <h3>Printable Financial Summary Report</h3>
+            <p>Generate a clean 1-click printable PDF summary with Opening/Closing balances, Net Cashflow, and Top Spending Categories.</p>
+        </div><div class="feat-card">
+            <h3>Zero Storage &amp; Fast Exports</h3>
+            <p>100% in-memory extraction with CSV, 2-sheet Excel (.xlsx), and Tally/CA CSV downloads.</p>
+        </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Frequently Asked Questions (ICICI to Excel)</h2>
+        <details class="faq-item">
+            <summary>Can StatementFlow handle ICICI Bank&rsquo;s Dr/Cr amount format?</summary>
+            <p>Yes. Our smart Indian bank parser automatically detects single-column Amount + Dr/Cr suffixes or Type columns and splits them cleanly into Debit and Credit columns.</p>
+        </details><details class="faq-item">
+            <summary>How do I unlock a password-protected ICICI statement PDF?</summary>
+            <p>Enter your ICICI statement password in the optional PDF Password box before clicking Convert PDF. Passwords are used only in memory and never logged.</p>
+        </details><details class="faq-item">
+            <summary>Does it work for ICICI Current Account &amp; Business statements?</summary>
+            <p>Yes. Both savings and current account statements work, and high-volume users can upgrade to Pro (150 PDFs/mo) or Business (500 PDFs/mo).</p>
+        </details><details class="faq-item">
+            <summary>Can I filter ICICI transactions by date or category before exporting?</summary>
+            <p>Yes. Use the From Date &ndash; To Date filter, keyword search, and category filter directly in the dashboard, or edit any row&rsquo;s category inline.</p>
+        </details>
+    </section>
+
+    <section class="card">
+        <h2>Other Supported Indian Bank Converters</h2>
+        <p style="margin:0;font-size:14.5px;color:var(--muted);">StatementFlow also works with PNB, Bank of Baroda, Kotak Mahindra, Yes Bank, Canara Bank, and international statements via auto-detection or our Custom Column Mapper.</p>
+        <div class="bank-links">
+            <a href="sbi-statement-to-excel.html" class="bank-pill">SBI Statement to Excel</a><a href="hdfc-statement-to-excel.html" class="bank-pill">HDFC Statement to Excel</a><a href="axis-statement-to-excel.html" class="bank-pill">Axis Statement to Excel</a>
+            <a href="index.html#pricing" class="bank-pill">View Pricing (Free &ndash; Business)</a>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div style="margin-bottom:8px;">
+        <a href="index.html">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="refund.html">Refund Policy</a>
+        <a href="mailto:support.statementflow@gmail.com">Contact Support</a>
+    </div>
+    <p style="margin:0;">&copy; 2027 StatementFlow &middot; Jodhpur, Rajasthan, India &middot; All rights reserved.</p>
+</footer>
+</body>
+</html>
