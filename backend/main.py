@@ -49,6 +49,7 @@ from backend.models import PaymentOrder, RevokedToken, Usage, User
 from backend.schemas import (
     AccountDeleteRequest,
     CreateOrderRequest,
+    FeedbackRequest,
     ForgotPasswordRequest,
     GoogleAuthRequest,
     ResetPasswordRequest,
@@ -126,6 +127,52 @@ def is_admin_email(email: str | None) -> bool:
     return bool(email and email.strip().lower() in ADMIN_EMAILS)
 
 
+REFERRAL_BONUS_PER_SIGNUP = 5
+MAX_REFERRAL_BONUS_PDFS = 50
+
+
+def _generate_referral_code() -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "SF-" + "".join(secrets.choice(alphabet) for _ in range(6))
+
+
+def _ensure_user_referral_code(db, user: User) -> str:
+    if user.referral_code:
+        return user.referral_code
+    for _ in range(10):
+        code = _generate_referral_code()
+        exists = db.query(User.id).filter(User.referral_code == code).first()
+        if not exists:
+            user.referral_code = code
+            db.commit()
+            return code
+    fallback = f"SF-U{user.id}"
+    user.referral_code = fallback
+    db.commit()
+    return fallback
+
+
+def _apply_referral_bonus(db, new_user: User, raw_code: str | None) -> bool:
+    code = (raw_code or "").strip().upper()
+    if not code or new_user.referred_by_id is not None:
+        return False
+    referrer = db.query(User).filter(User.referral_code == code, User.is_active == True).first()
+    if not referrer or referrer.id == new_user.id:
+        return False
+
+    new_user.referred_by_id = referrer.id
+    new_user.bonus_pdfs = min(
+        MAX_REFERRAL_BONUS_PDFS,
+        int(new_user.bonus_pdfs or 0) + REFERRAL_BONUS_PER_SIGNUP
+    )
+    referrer.bonus_pdfs = min(
+        MAX_REFERRAL_BONUS_PDFS,
+        int(referrer.bonus_pdfs or 0) + REFERRAL_BONUS_PER_SIGNUP
+    )
+    db.commit()
+    return True
+
+
 def calculate_order_pricing(
     plan: str,
     billing_cycle: str = "monthly",
@@ -199,6 +246,18 @@ def ensure_billing_schema() -> None:
             conn.execute(text(
                 "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
                 "expiry_reminder_sent_for TIMESTAMPTZ"
+            ))
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "referral_code VARCHAR(24)"
+            ))
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "referred_by_id INTEGER"
+            ))
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS "
+                "bonus_pdfs INTEGER NOT NULL DEFAULT 0"
             ))
         PaymentOrder.__table__.create(bind=engine, checkfirst=True)
         with engine.begin() as conn:
@@ -436,6 +495,8 @@ def register_user(request: Request, user_data: UserRegister, background_tasks: B
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
+        _ensure_user_referral_code(db, new_user)
+        _apply_referral_bonus(db, new_user, user_data.referral_code)
         background_tasks.add_task(send_welcome_email, new_user.email, new_user.name)
 
         return new_user
@@ -570,6 +631,8 @@ async def google_login(
             db.add(user)
             db.commit()
             db.refresh(user)
+            _ensure_user_referral_code(db, user)
+            _apply_referral_bonus(db, user, payload.referral_code)
             background_tasks.add_task(send_welcome_email, user.email, user.name)
         else:
             if not user.is_active:
@@ -1196,10 +1259,14 @@ def user_dashboard(
                 "plan_tier": plan_tier
             },
             "is_admin": is_admin_email(user.email),
+            "referral_code": _ensure_user_referral_code(db, user),
+            "referral_link": f"{FRONTEND_URL}/?ref={user.referral_code}",
+            "bonus_pdfs": int(getattr(user, "bonus_pdfs", 0) or 0),
+            "referrals_count": int(db.query(func.count(User.id)).filter(User.referred_by_id == user.id).scalar() or 0),
             "account_status": "active",
             "subscription": plan_tier,
             "plan_name": plan_cfg["name"],
-            "monthly_limit": plan_cfg["monthly_limit"],
+            "monthly_limit": plan_cfg["monthly_limit"] + int(getattr(user, "bonus_pdfs", 0) or 0),
             "max_file_mb": plan_cfg["max_file_mb"],
             "plan_expires_at": (
                 user.plan_expires_at.isoformat()
@@ -1237,12 +1304,14 @@ def get_user_usage(
             usage.conversion_count if usage else 0
         )
 
-        monthly_limit = plan_cfg["monthly_limit"]
+        bonus_pdfs = int(getattr(user, "bonus_pdfs", 0) or 0)
+        monthly_limit = plan_cfg["monthly_limit"] + bonus_pdfs
 
         return {
             "month": current_month,
             "conversion_count": conversion_count,
             "monthly_limit": monthly_limit,
+            "bonus_pdfs": bonus_pdfs,
             "remaining": max(
                 0,
                 monthly_limit - conversion_count
@@ -1298,7 +1367,7 @@ async def upload_pdf(
             if not user_obj or not user_obj.is_active:
                 raise HTTPException(status_code=404, detail="User not found")
             _, plan_cfg = get_effective_plan(user_obj)
-            monthly_limit = plan_cfg["monthly_limit"]
+            monthly_limit = plan_cfg["monthly_limit"] + int(getattr(user_obj, "bonus_pdfs", 0) or 0)
             max_file_mb = plan_cfg["max_file_mb"]
 
             existing_usage = db_check.query(Usage).filter(
@@ -1870,3 +1939,52 @@ async def trigger_expiry_reminders(
         "message": f"Expiry reminder check complete. Sent {sent} email(s).",
         "sent_count": sent
     }
+
+
+@app.post("/feedback")
+@limiter.limit("5/minute")
+async def submit_feedback(
+    request: Request,
+    payload: FeedbackRequest,
+    user_id: int = Depends(get_authenticated_user_id)
+):
+    db = get_database_session()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            raise HTTPException(status_code=404, detail="User not found")
+        user_name = user.name or "User"
+        user_email = user.email
+        plan_tier = user.plan_tier or "free"
+    finally:
+        db.close()
+
+    support_email = os.getenv("BREVO_SENDER_EMAIL", "support.statementflow@gmail.com").strip()
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+    safe_bank = html.escape(payload.bank_name.strip())
+    safe_msg = html.escape(payload.message.strip()).replace("\n", "<br>")
+    subject = f"[StatementFlow Feedback] {payload.bank_name.strip()[:50]}"
+    html_body = (
+        f"<h3>New User Feedback / Bank Layout Report</h3>"
+        f"<p><strong>User:</strong> {html.escape(user_name)} ({html.escape(user_email)}) &middot; Plan: {html.escape(plan_tier)}</p>"
+        f"<p><strong>Bank / Topic:</strong> {safe_bank}</p>"
+        f"<p><strong>Message:</strong><br>{safe_msg}</p>"
+    )
+    text_body = (
+        f"User: {user_name} ({user_email}) | Plan: {plan_tier}\n"
+        f"Bank / Topic: {payload.bank_name.strip()}\n"
+        f"Message:\n{payload.message.strip()}"
+    )
+
+    if brevo_key:
+        await run_in_threadpool(
+            _send_via_brevo,
+            brevo_key,
+            support_email,
+            "StatementFlow Support",
+            subject,
+            html_body,
+            text_body
+        )
+
+    return {"message": "Thank you! Your feedback has been sent to our team."}

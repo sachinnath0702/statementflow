@@ -16,6 +16,8 @@ class UserRegister(BaseModel):
         max_length=128
     )
 
+    referral_code: str | None = Field(default=None, max_length=24)
+
     @field_validator("name")
     @classmethod
     def validate_name(cls, value):
@@ -103,3 +105,10 @@ class VerifyPaymentRequest(BaseModel):
 class GoogleAuthRequest(BaseModel):
 
     credential: str = Field(min_length=20, max_length=8192)
+    referral_code: str | None = Field(default=None, max_length=24)
+
+
+class FeedbackRequest(BaseModel):
+
+    bank_name: str = Field(min_length=2, max_length=80)
+    message: str = Field(min_length=5, max_length=1500)

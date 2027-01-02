@@ -39,6 +39,12 @@ class User(Base):
 
     expiry_reminder_sent_for = Column(DateTime(timezone=True), nullable=True)
 
+    referral_code = Column(String(24), unique=True, index=True, nullable=True)
+
+    referred_by_id = Column(Integer, nullable=True)
+
+    bonus_pdfs = Column(Integer, default=0, nullable=False)
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
