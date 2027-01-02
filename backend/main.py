@@ -40,6 +40,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from backend.conversion import extract_statement, get_table_candidates
+from backend.ocr_fallback import extract_statement_with_ocr, is_ocr_configured
 from backend.database import (
     get_database_engine,
     get_database_session
@@ -535,7 +536,8 @@ def get_public_config():
     return {
         "google_client_id": GOOGLE_CLIENT_ID,
         "ga4_measurement_id": GA4_MEASUREMENT_ID,
-        "clarity_project_id": CLARITY_PROJECT_ID
+        "clarity_project_id": CLARITY_PROJECT_ID,
+        "ocr_enabled": is_ocr_configured()
     }
 
 
@@ -1266,14 +1268,26 @@ async def upload_pdf(
     file: UploadFile = File(...),
     pdf_password: str | None = Form(default=None),
     manual_mapping: str | None = Form(default=None),
+    use_ocr: str | None = Form(default=None),
     user_id: int = Depends(get_authenticated_user_id)
 ):
     try:
-        if file.content_type != "application/pdf":
+        allowed_types = {
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/webp"
+        }
+        mime_type = (file.content_type or "").lower()
+        if mime_type == "image/jpg":
+            mime_type = "image/jpeg"
+        if mime_type not in allowed_types:
             raise HTTPException(
                 status_code=400,
-                detail="Only PDF files are allowed"
+                detail="Only PDF, JPG, PNG, or WEBP statement files are allowed"
             )
+        is_image_upload = mime_type.startswith("image/")
 
         # Pre-check plan quota & file size limit before reading/parsing PDF
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
@@ -1314,7 +1328,7 @@ async def upload_pdf(
                 detail=f"PDF file is too large. Your plan limit is {max_file_mb} MB."
             )
 
-        if not pdf_bytes.startswith(b"%PDF-"):
+        if not is_image_upload and not pdf_bytes.startswith(b"%PDF-"):
             raise HTTPException(
                 status_code=400,
                 detail="Invalid PDF file."
@@ -1343,13 +1357,39 @@ async def upload_pdf(
                     detail="Invalid custom column mapping."
                 )
 
-        # Offload CPU-bound pdfplumber parsing to threadpool so event loop stays responsive
-        df, summary = await run_in_threadpool(
-            extract_statement,
-            BytesIO(pdf_bytes),
-            manual_mapping=parsed_mapping,
-            pdf_password=clean_password
-        )
+        force_ocr = is_image_upload or str(use_ocr or "").strip().lower() in {"1", "true", "yes"}
+        used_ocr = False
+
+        if force_ocr:
+            df, summary = await run_in_threadpool(
+                extract_statement_with_ocr,
+                pdf_bytes,
+                mime_type=mime_type,
+                filename=file.filename or "statement.pdf"
+            )
+            used_ocr = True
+        else:
+            # Offload CPU-bound pdfplumber parsing to threadpool so event loop stays responsive
+            try:
+                df, summary = await run_in_threadpool(
+                    extract_statement,
+                    BytesIO(pdf_bytes),
+                    manual_mapping=parsed_mapping,
+                    pdf_password=clean_password
+                )
+            except ValueError as parse_err:
+                err_msg = str(parse_err)
+                is_pw_err = "password" in err_msg.lower()
+                if not is_pw_err and not parsed_mapping and is_ocr_configured():
+                    df, summary = await run_in_threadpool(
+                        extract_statement_with_ocr,
+                        pdf_bytes,
+                        mime_type="application/pdf",
+                        filename=file.filename or "statement.pdf"
+                    )
+                    used_ocr = True
+                else:
+                    raise
 
         if "Date" not in df.columns:
             raise ValueError("Required Date column is missing.")
@@ -1408,6 +1448,7 @@ async def upload_pdf(
         return {
             "message": "Transactions extracted successfully",
             "status": "processed",
+            "ocr_used": used_ocr,
             "total_transactions": len(transactions),
             "summary": summary,
             "transactions": transactions
