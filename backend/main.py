@@ -190,7 +190,7 @@ def calculate_order_pricing(
         duration_days = 365
     else:
         base_paise = base_monthly
-        duration_days = getattr(order, "duration_days", None) or plan_cfg["duration_days"] or 30
+        duration_days = plan_cfg["duration_days"] or 30
 
     applied_coupon = None
     discount_pct = 0
