@@ -1992,6 +1992,82 @@ async def submit_feedback(
     return {"message": "Thank you! Your feedback has been sent to our team."}
 
 
+@app.post("/public/form-submit")
+@limiter.limit("5/minute")
+async def submit_public_website_form(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid form payload.")
+
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Invalid form payload.")
+
+    allowed_types = {
+        "contact": "Contact & Support",
+        "bank_request": "New Bank Format Request",
+        "enterprise": "CA / Enterprise Bulk Inquiry",
+        "feedback": "Product Feedback & Feature Request",
+    }
+    form_type = str(body.get("form_type") or "contact").strip().lower()
+    if form_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Unsupported form type.")
+
+    name = str(body.get("name") or "").strip()[:120]
+    email = str(body.get("email") or "").strip()[:160]
+    message = str(body.get("message") or "").strip()[:2500]
+    extra = body.get("fields") if isinstance(body.get("fields"), dict) else {}
+
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="Please enter your name.")
+    if "@" not in email or "." not in email:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(message) < 5 and not extra:
+        raise HTTPException(status_code=400, detail="Please enter a few details before submitting.")
+
+    form_label = allowed_types[form_type]
+    support_email = os.getenv("BREVO_SENDER_EMAIL", "support.statementflow@gmail.com").strip()
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+
+    extra_html_rows = ""
+    extra_text_rows = ""
+    for k, v in list(extra.items())[:10]:
+        ks = str(k).strip()[:60]
+        vs = str(v).strip()[:400]
+        if ks and vs:
+            extra_html_rows += f"<p><strong>{html.escape(ks)}:</strong> {html.escape(vs)}</p>"
+            extra_text_rows += f"{ks}: {vs}\n"
+
+    subject = f"[StatementFlow {form_label}] from {name[:40]}"
+    html_body = (
+        f"<h3>New {html.escape(form_label)}</h3>"
+        f"<p><strong>Name:</strong> {html.escape(name)}</p>"
+        f"<p><strong>Email:</strong> {html.escape(email)}</p>"
+        f"{extra_html_rows}"
+        f"<p><strong>Message / Notes:</strong><br>{html.escape(message or '-').replace(chr(10), '<br>')}</p>"
+    )
+    text_body = (
+        f"Form: {form_label}\n"
+        f"Name: {name}\n"
+        f"Email: {email}\n"
+        f"{extra_text_rows}"
+        f"Message:\n{message or '-'}"
+    )
+
+    if brevo_key:
+        await run_in_threadpool(
+            _send_via_brevo,
+            brevo_key,
+            support_email,
+            "StatementFlow Support",
+            subject,
+            html_body,
+            text_body
+        )
+
+    return {"message": f"Thank you! Your {form_label.lower()} has been sent to our team."}
+
+
 @app.post("/billing/dodo/create-checkout")
 @limiter.limit("10/minute")
 async def create_dodo_checkout(
