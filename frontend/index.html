@@ -2656,7 +2656,7 @@ footer a:hover {
                     </div>
                 </div>
 
-                <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf" multiple>
+                <input type="file" id="pdfFile" class="hidden" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" multiple>
 
                 <div style="max-width:420px;margin:6px 0 12px;">
                     <label class="field-label" for="pdfPassword">PDF Password (optional)</label>
@@ -2665,6 +2665,14 @@ footer a:hover {
                         <button type="button" class="toggle-pw" onclick="togglePassword('pdfPassword', this)">Show</button>
                     </div>
                     <small>Used only in memory to unlock your PDF — never saved.</small>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;">
+                    <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--heading);cursor:pointer;margin:0;">
+                        <input id="useOcrMode" type="checkbox" style="width:16px;height:16px;margin:0;accent-color:var(--primary);cursor:pointer;">
+                        <span>Scanned / Photo PDF (OCR Mode)</span>
+                    </label>
+                    <span id="ocrStatusPill" class="pricing-badge" style="margin:0;font-size:10.5px;">Auto-OCR</span>
                 </div>
 
                 <div id="uploadProgress" class="progress-track hidden">
@@ -3945,10 +3953,15 @@ async function uploadPDF(manualMappingObj = null) {
     }
 
     for (const file of files) {
-        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-        if (!isPdf) {
-            message("Only PDF files are supported: " + file.name);
-            showToast("Only PDF files are supported.", "error");
+        const lowerName = file.name.toLowerCase();
+        const isSupported = (
+            file.type === "application/pdf" || lowerName.endsWith(".pdf") ||
+            file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp" ||
+            lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") || lowerName.endsWith(".png") || lowerName.endsWith(".webp")
+        );
+        if (!isSupported) {
+            message("Only PDF, JPG, PNG, or WEBP statement files are supported: " + file.name);
+            showToast("Only PDF, JPG, PNG, or WEBP files are supported.", "error");
             return;
         }
         if (file.size > currentMaxFileMb * 1024 * 1024) {
@@ -3959,6 +3972,8 @@ async function uploadPDF(manualMappingObj = null) {
     }
 
     const pdfPassword = (document.getElementById("pdfPassword")?.value || "");
+    const forceOcrChecked = Boolean(document.getElementById("useOcrMode")?.checked);
+    let anyOcrUsed = false;
     const btn = document.getElementById("uploadBtn");
     const progress = document.getElementById("uploadProgress");
     setButtonLoading(btn, true, files.length > 1 ? "Merging PDFs..." : "Converting PDF...", "Convert PDF");
@@ -3989,6 +4004,9 @@ async function uploadPDF(manualMappingObj = null) {
             if (manualMappingObj) {
                 formData.append("manual_mapping", JSON.stringify(manualMappingObj));
             }
+            if (forceOcrChecked) {
+                formData.append("use_ocr", "true");
+            }
 
             const response = await fetch(API + "/upload-pdf", {
                 method: "POST",
@@ -4013,6 +4031,7 @@ async function uploadPDF(manualMappingObj = null) {
                 break;
             }
 
+            if (data.ocr_used) anyOcrUsed = true;
             const txs = data.transactions || [];
             const sum = data.summary || {};
             const currentFileSigs = [];
@@ -4078,6 +4097,13 @@ async function uploadPDF(manualMappingObj = null) {
                     badgeEl.classList.remove("hidden");
                 }
                 showToast("Removed " + duplicatesRemoved + " overlapping duplicate transaction" + (duplicatesRemoved > 1 ? "s" : "") + " while merging.", "info");
+            } else if (anyOcrUsed) {
+                const badgeEl = document.getElementById("batchInfoBadge");
+                if (badgeEl) {
+                    badgeEl.textContent = "OCR Extracted";
+                    badgeEl.classList.remove("hidden");
+                }
+                showToast("Scanned statement extracted with OCR!", "success");
             }
 
             document.getElementById("results").classList.remove("hidden");
@@ -5448,6 +5474,10 @@ async function initPublicIntegrations() {
         if (cfg.google_client_id) loadGoogleIdentity(cfg.google_client_id);
         if (cfg.ga4_measurement_id) loadGA4(cfg.ga4_measurement_id);
         if (cfg.clarity_project_id) loadClarity(cfg.clarity_project_id);
+        const ocrPill = document.getElementById("ocrStatusPill");
+        if (ocrPill) {
+            ocrPill.textContent = cfg.ocr_enabled ? "OCR Ready" : "OCR Setup Pending";
+        }
     } catch (_) {
         // Silent fallback if backend is waking up; retry once after 6s
         setTimeout(async () => {
