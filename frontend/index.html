@@ -2344,33 +2344,90 @@ footer a:hover {
     color: var(--primary, #2563eb);
 }
 
-/* === FLOATING BACK-TO-TOP BUTTON === */
-.sf-back-to-top {
-    position: fixed;
-    right: 18px;
-    bottom: 22px;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 50%;
+/* === 30-SECOND PRODUCT DEMO VIDEO SECTION === */
+.demo-video-card {
+    background: var(--surface, #ffffff);
     border: 1px solid var(--border, #e2e8f0);
-    background: var(--primary, #2563eb);
-    color: #ffffff;
-    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.32);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 1100;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(10px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
 }
-.sf-back-to-top.visible {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0);
+.demo-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0b1120;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+}
+.demo-video-frame video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+.demo-video-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--muted, #475569);
+}
+
+/* === MOBILE NAVBAR OVERFLOW FIX (KEEP LOGIN ALWAYS VISIBLE) === */
+@media (max-width: 640px) {
+    .header-inner {
+        padding: 10px 12px !important;
+        gap: 6px !important;
+    }
+    .header-left-group {
+        gap: 7px;
+        min-width: 0;
+    }
+    .hamburger-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+    .logo {
+        font-size: 16.5px !important;
+        gap: 6px !important;
+    }
+    .logo-img {
+        width: 26px !important;
+        height: 26px !important;
+    }
+    .nav-actions {
+        gap: 6px !important;
+        flex-shrink: 0;
+    }
+    .theme-btn {
+        width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+    }
+    #installAppBtn {
+        display: none !important;
+    }
+    #navLoginBtn,
+    #navRegisterBtn,
+    #logoutBtn {
+        padding: 7px 11px !important;
+        font-size: 13px !important;
+        white-space: nowrap;
+    }
+    #navRegisterBtn {
+        display: none !important;
+    }
+    .demo-video-card {
+        padding: 12px;
+        border-radius: 16px;
+    }
 }
 </style>
 </head>
@@ -2445,6 +2502,7 @@ footer a:hover {
         <div class="sf-drawer-label">Navigation</div>
         <button type="button" class="sf-drawer-item" onclick="drawerJump('home')">Home / PDF Converter</button>
         <button type="button" class="sf-drawer-item" onclick="drawerJump('pricing')">Pricing &amp; Plans <span class="sf-drawer-badge">10 Free</span></button>
+        <button type="button" class="sf-drawer-item" onclick="drawerJump('demo-video')">Watch 30s Demo Film <span class="sf-drawer-badge">HD</span></button>
         <button type="button" class="sf-drawer-item" onclick="drawerJump('sample')">Interactive Sample Output</button>
         <button type="button" class="sf-drawer-item" onclick="drawerJump('faq')">FAQs</button>
         <button type="button" class="sf-drawer-item" onclick="drawerJump('contact')">Contact &amp; Support</button>
@@ -2465,9 +2523,7 @@ footer a:hover {
     </div>
 </aside>
 
-<button id="sfBackToTop" type="button" class="sf-back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top" title="Back to top">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-</button>
+
 
 <div class="main-wrap">
     <div class="container">
@@ -2618,6 +2674,31 @@ footer a:hover {
                     <span class="bank-pill">PNB</span>
                     <span class="bank-pill">Bank of Baroda</span>
                     <span class="bank-pill">Global Multi-Page PDFs</span>
+                </div>
+            </section>
+
+            <!-- 30-SECOND PRODUCT DEMO VIDEO -->
+            <section id="demo-video" class="section-block">
+                <div class="section-head">
+                    <div>
+                        <span class="eyebrow" style="margin-bottom:8px;display:inline-block;">30-Second Product Film</span>
+                        <h2>Watch StatementFlow in Action</h2>
+                        <p>See how messy bank statement PDFs &amp; scanned photos turn into clean Excel, Tally, Zoho Books &amp; QuickBooks files in under 10 seconds.</p>
+                    </div>
+                    <a href="#authSection" class="btn btn-inline" onclick="showRegister()">Try 10 PDFs Free</a>
+                </div>
+
+                <div class="demo-video-card">
+                    <div class="demo-video-frame">
+                        <video controls playsinline preload="metadata" poster="demo-poster.jpg">
+                            <source src="statementflow-demo.mp4" type="video/mp4">
+                            Your browser does not support HTML5 video playback.
+                        </video>
+                    </div>
+                    <div class="demo-video-meta">
+                        <span><strong>100% In-Memory:</strong> Zero server storage &middot; Password PDFs &amp; OCR Photos supported.</span>
+                        <span><strong>Exports:</strong> 2-Sheet Excel (.xlsx), Tally, Zoho Books &amp; QuickBooks CSV</span>
+                    </div>
                 </div>
             </section>
 
@@ -6083,6 +6164,8 @@ function drawerJump(target) {
         return;
     } else if (target === "pricing") {
         el = document.getElementById(isLoggedIn ? "upgradeCard" : "pricing");
+    } else if (target === "demo-video") {
+        el = document.getElementById("demo-video");
     } else if (target === "sample") {
         el = document.getElementById("sample-output");
     } else if (target === "faq") {
@@ -6107,8 +6190,6 @@ window.addEventListener("scroll", function () {
     const pct = Math.min(100, Math.max(0, (scrollTop / docH) * 100));
     const bar = document.getElementById("sfScrollProgress");
     if (bar) bar.style.width = pct.toFixed(1) + "%";
-    const topBtn = document.getElementById("sfBackToTop");
-    if (topBtn) topBtn.classList.toggle("visible", scrollTop > 320);
 }, { passive: true });
 
 document.addEventListener("keydown", function (e) {
